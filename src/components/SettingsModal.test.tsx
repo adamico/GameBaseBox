@@ -182,8 +182,6 @@ function makeSettings(
     displayResolution: 'default',
     windowWidth: 1200,
     windowHeight: 800,
-    mouseHoverSelection: true,
-    scrollNavigation: true,
     menuSoundEffects: false,
     c64RasterLines: true,
     themeId: 'arcade-void',
@@ -394,7 +392,7 @@ describe('SettingsView platform emulator settings', () => {
     expect(screen.getByText(/Theme & UI \[F1\]/)).toBeTruthy();
     expect(screen.getByText(/Display & Video \[F3\]/)).toBeTruthy();
     expect(screen.getByText(/Media & Gallery \[F5\]/)).toBeTruthy();
-    expect(screen.getByText(/Input & Interaction \[F7\]/)).toBeTruthy();
+    expect(screen.getByText(/Content Filter \[F7\]/)).toBeTruthy();
   });
 
   test('does not show C64 key hints in other themes', () => {

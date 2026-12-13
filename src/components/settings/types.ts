@@ -6,7 +6,6 @@ export type SettingsTabId =
   | 'appearance'
   | 'display'
   | 'media'
-  | 'interaction'
   | 'content'
   | `platform-paths:${PlatformId}`
   | 'maintenance'
@@ -21,7 +20,6 @@ const STATIC_SETTINGS_TABS: SettingsTabOption[] = [
   { id: 'appearance', label: '🎨 Theme & UI' },
   { id: 'display', label: '🖥️ Display & Video' },
   { id: 'media', label: '🖼️ Media & Gallery' },
-  { id: 'interaction', label: '🖱️ Input & Interaction' },
   { id: 'content', label: '🔞 Content Filter' },
   { id: 'about', label: 'ℹ️ About & Credits' },
 ];
@@ -51,10 +49,9 @@ export function getSettingsTabs(settings: Pick<Settings, 'platformSettings'>): S
     STATIC_SETTINGS_TABS[0], // appearance
     STATIC_SETTINGS_TABS[1], // display
     STATIC_SETTINGS_TABS[2], // media
-    STATIC_SETTINGS_TABS[3], // interaction
-    STATIC_SETTINGS_TABS[4], // content
+    STATIC_SETTINGS_TABS[3], // content
     ...platformTabs,
-    STATIC_SETTINGS_TABS[5], // about
+    STATIC_SETTINGS_TABS[4], // about
   ];
 }
 
@@ -70,8 +67,6 @@ export function getSettingsItemCount(tabId: SettingsTabId): number {
       return 14;
     case 'media':
       return 3;
-    case 'interaction':
-      return 4;
     case 'content':
       return 1;
     case 'about':
@@ -93,8 +88,6 @@ export type EditableSettings = Pick<
   | 'isFullscreen'
   | 'fullscreenDensity'
   | 'displayResolution'
-  | 'mouseHoverSelection'
-  | 'scrollNavigation'
   | 'menuSoundEffects'
   | 'uiSoundSet'
   | 'c64RasterLines'
@@ -119,8 +112,6 @@ export function getEditableSettings(settings: Settings): EditableSettings {
     isFullscreen: settings.isFullscreen,
     fullscreenDensity: settings.fullscreenDensity,
     displayResolution: settings.displayResolution,
-    mouseHoverSelection: settings.mouseHoverSelection,
-    scrollNavigation: settings.scrollNavigation,
     menuSoundEffects: settings.menuSoundEffects,
     uiSoundSet: settings.uiSoundSet === 'synthesized' ? 'synthesized' : 'original',
     c64RasterLines: settings.c64RasterLines ?? true,

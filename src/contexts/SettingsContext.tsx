@@ -37,8 +37,6 @@ export interface Settings {
   displayResolution: string; // presets like "720p", "1080p", "default"
   windowWidth: number;
   windowHeight: number;
-  mouseHoverSelection: boolean;
-  scrollNavigation: boolean;
   menuSoundEffects: boolean;
   uiSoundSet?: 'original' | 'synthesized';
   c64RasterLines: boolean;
@@ -95,8 +93,6 @@ export const defaultSettings: Settings = {
   displayResolution: 'default',
   windowWidth: 1200,
   windowHeight: 800,
-  mouseHoverSelection: true,
-  scrollNavigation: true,
   menuSoundEffects: true,
   uiSoundSet: 'original',
   c64RasterLines: true,
@@ -285,6 +281,9 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
         'theGamesDbApiKey',
         'activeScraper',
         'scrapedMediaPath',
+        // Retired by ADR 0001: hover and the wheel never move Focus.
+        'mouseHoverSelection',
+        'scrollNavigation',
       ] as const;
       legacyScraperFields.forEach((field) => {
         if (field in sanitizedLocal) {

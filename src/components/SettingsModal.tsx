@@ -11,7 +11,6 @@ import { AboutSettingsTab } from './settings/AboutSettingsTab';
 import { AppearanceSettingsTab } from './settings/AppearanceSettingsTab';
 import { DisplaySettingsTab } from './settings/DisplaySettingsTab';
 import { MediaSettingsTab } from './settings/MediaSettingsTab';
-import { InteractionSettingsTab } from './settings/InteractionSettingsTab';
 import { ContentSettingsTab } from './settings/ContentSettingsTab';
 import { MaintenanceSettingsTab } from './settings/MaintenanceSettingsTab';
 import { PathsSettingsTab } from './settings/PathsSettingsTab';
@@ -444,8 +443,6 @@ export function SettingsView({ onBack, onOpenTigerHeli }: SettingsViewProps) {
         return t('settings.display');
       case 'media':
         return t('settings.media');
-      case 'interaction':
-        return t('settings.interaction');
       case 'content':
         return t('settings.content');
       case 'about':
@@ -583,9 +580,6 @@ export function SettingsView({ onBack, onOpenTigerHeli }: SettingsViewProps) {
             )}
             {activeTab === 'media' && (
               <MediaSettingsTab draft={draft} setField={setField} {...contentNavProps} />
-            )}
-            {activeTab === 'interaction' && (
-              <InteractionSettingsTab draft={draft} setField={setField} {...contentNavProps} />
             )}
             {activeTab === 'content' && (
               <ContentSettingsTab draft={draft} setField={setField} {...contentNavProps} />

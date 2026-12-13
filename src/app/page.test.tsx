@@ -147,8 +147,6 @@ describe('Home first-run setup', () => {
       displayResolution: 'default',
       windowWidth: 1200,
       windowHeight: 800,
-      mouseHoverSelection: true,
-      scrollNavigation: true,
       menuSoundEffects: true,
       c64RasterLines: true,
       themeId: 'arcade-void',
