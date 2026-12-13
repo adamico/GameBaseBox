@@ -707,7 +707,6 @@ export function UnifiedLibraryView({
           key={`${filters.genre ?? 'none'}:${filters.subGenre ?? 'none'}:${isSubGenrePickerOpen ? 'open' : 'closed'}`}
           isOpen={isSubGenrePickerOpen}
           onClose={() => setIsSubGenrePickerOpen(false)}
-          onGamepadInput={onGamepadInput}
           onSelect={(subGenre) => {
             handleFiltersChange({ ...filters, subGenre });
             setIsSubGenrePickerOpen(false);
