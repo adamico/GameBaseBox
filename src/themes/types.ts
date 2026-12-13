@@ -9,6 +9,8 @@ export interface ThemeColors {
   outlineVariant: string;
   text: string;
   textMuted: string;
+  /** Fill for a focused tile's title strip and its focus ring; `primary` when omitted. */
+  focus?: string;
 }
 
 export interface ThemeTypography {
