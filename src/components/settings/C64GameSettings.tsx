@@ -8,28 +8,32 @@ import type { C64Layers, C64Overrides, C64Resolved } from '../../types/c64';
 import { C64OverridesEditor } from './C64OverridesEditor';
 import { useGamepad } from '../../hooks/useGamepad';
 import { Dialog } from '../ui/Dialog';
+import { useTranslation } from '../../i18n';
 
 function GameEditor({ gameId, layers, onChange }: { gameId: string; layers: C64Layers; onChange: (value: C64Overrides) => void }) {
-  const [preview, setPreview] = useState<{ key: string; resolved?: C64Resolved; error?: string }>();
+  const { t } = useTranslation();
+  const [preview, setPreview] = useState<{ key: string; resolved?: C64Resolved; inherited?: C64Resolved; error?: string }>();
   const key = JSON.stringify(layers);
-  const resolved = preview?.key === key ? preview.resolved : undefined;
-  const error = preview?.key === key ? preview.error : undefined;
+  const current = preview?.key === key ? preview : undefined;
   useEffect(() => {
     let cancelled = false;
-    getC64LaunchSettings(gameId, layers).then(value => { if (!cancelled) setPreview({ key, resolved: value }); }).catch(error => { if (!cancelled) setPreview({ key, error: String(error) }); });
+    // The inherited values are what the launch would use with no Emulation override for this game.
+    Promise.all([getC64LaunchSettings(gameId, layers), getC64LaunchSettings(gameId, { ...layers, game: {} })])
+      .then(([resolved, inherited]) => { if (!cancelled) setPreview({ key, resolved, inherited }); })
+      .catch(error => { if (!cancelled) setPreview({ key, error: String(error) }); });
     return () => { cancelled = true; };
   }, [gameId, layers, key]);
   return <>
-    <C64OverridesEditor value={layers.game} scope="game" resolved={resolved} onChange={onChange} />
-    {!resolved && !error && <p role="status" className="text-xs text-theme-text-muted">Reading game settings…</p>}
-    {error && <p role="status" className="text-xs text-theme-text-muted">{error}</p>}
+    <C64OverridesEditor value={layers.game} scope="game" resolved={current?.resolved} inherited={current?.inherited} onChange={onChange} />
+    {!current && <p role="status" className="text-xs text-theme-text-muted">{t('emulation.reading')}</p>}
+    {current?.error && <p role="status" className="text-xs text-theme-text-muted">{current.error}</p>}
   </>;
 }
 
 /** Controller navigation inside the Dialog: D-pad moves between controls, Left/Right/A change a select, A presses a button. */
 function ControllerNavigation() {
   useGamepad({ onButtonDown: button => {
-    const elements = Array.from(document.activeElement?.closest('[role="dialog"]')?.querySelectorAll<HTMLElement>('select, button') ?? []);
+    const elements = Array.from(document.activeElement?.closest('[role="dialog"]')?.querySelectorAll<HTMLElement>('select:not(:disabled), button:not(:disabled)') ?? []);
     const index = elements.indexOf(document.activeElement as HTMLElement);
     if (button === 'UP' || button === 'DOWN') elements[(index + (button === 'UP' ? -1 : 1) + elements.length) % elements.length]?.focus();
     if (['LEFT', 'RIGHT', 'A'].includes(button)) {
@@ -45,6 +49,7 @@ function ControllerNavigation() {
 
 export function C64GameSettings({ gameId, className }: { gameId: string; className?: string }) {
   const { settings, updateSettings } = useSettings();
+  const { t } = useTranslation();
   const [open, setOpen] = useState(false);
   const id = useId();
   const preferences = settings.c64Emulation;
@@ -57,11 +62,11 @@ export function C64GameSettings({ gameId, className }: { gameId: string; classNa
   };
   return <>
     <button id="c64-emulation-settings" type="button" aria-haspopup="dialog" aria-expanded={open} onClick={() => setOpen(true)}
-      className={`min-h-11 rounded-theme border border-theme-outline-variant bg-theme-surface/60 px-3 text-xs font-semibold text-theme-text focus-visible:outline-2 focus-visible:outline-theme-primary ${className ?? ''}`}>Emulation settings</button>
-    {open && <Dialog title="C64 emulation settings" onClose={() => setOpen(false)}><div id={id} className="space-y-3">
+      className={`min-h-11 rounded-theme border border-theme-outline-variant bg-theme-surface/60 px-3 text-xs font-semibold text-theme-text focus-visible:outline-2 focus-visible:outline-theme-primary ${className ?? ''}`}>{t('emulation.button')}</button>
+    {open && <Dialog title={t('emulation.dialogTitle')} onClose={() => setOpen(false)}><div id={id} className="space-y-3">
       <ControllerNavigation />
       <GameEditor gameId={gameId} layers={layers} onChange={save} />
-      <p className="text-xs text-theme-text-muted">Saved automatically. Overrides stay separate from imported GameBase data and do not affect embedded play.</p>
+      <p className="text-xs text-theme-text-muted">{t('emulation.saved')}</p>
     </div></Dialog>}
   </>;
 }

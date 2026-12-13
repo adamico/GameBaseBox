@@ -128,7 +128,7 @@ pub fn resolve(metadata: &Metadata, layers: &Layers) -> Result<Resolved, String>
         .filter(|line| !line.is_empty() && !line.starts_with([';', '#']))
     {
         let Some((key, value)) = line.split_once('=') else {
-            warnings.push(format!("Unrecognised GEMUS instruction: {line}"));
+            warnings.push(format!("GameBase launch instruction not recognised: {line}"));
             continue;
         };
         let key = key.trim().to_ascii_lowercase();
@@ -162,7 +162,7 @@ pub fn resolve(metadata: &Metadata, layers: &Layers) -> Result<Resolved, String>
             _ => false,
         };
         if !supported {
-            warnings.push(format!("GEMUS instruction not applied: {line}"));
+            warnings.push(format!("GameBase launch instruction not applied: {line}"));
         }
     }
     let true_drive = choose(
@@ -186,7 +186,7 @@ pub fn resolve(metadata: &Metadata, layers: &Layers) -> Result<Resolved, String>
         }
     }
     if true_drive.value == Some(false) && virtual_devices.value == Some(false) {
-        warnings.push("True-drive emulation and virtual device traps are both disabled; disk games may not load.".into());
+        warnings.push("Accurate disk drive and Fast disk loading are both off, so disk games may not load.".into());
     }
     Ok(Resolved {
         region: choose(

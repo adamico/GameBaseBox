@@ -148,17 +148,29 @@ export const CONTRAST_SCREENS: ContrastScreen[] = [
     ],
   },
   {
-    name: 'dialog',
+    name: 'emulation settings dialog',
     open: async (page) => {
       await openListView(page);
       await listRows(page).first().locator('[data-library-game-button]').click();
       await page.getByRole('button', { name: 'Emulation settings', exact: true }).click();
       await expect(dialog(page)).toBeVisible();
+      // An Emulation override enables Reset overrides, so it is measured enabled.
+      await dialog(page).getByLabel('Region', { exact: true }).selectOption('ntsc');
+      await expect(dialog(page).getByRole('button', { name: 'Reset overrides' })).toBeEnabled();
+      // Leave the Region field so its select is measured without the focus ring.
+      await dialog(page).getByRole('heading').click();
     },
     targets: [
       { name: 'dialog title', locate: (page) => dialog(page).getByRole('heading') },
       { name: 'dialog close icon', locate: (page) => dialog(page).getByRole('button', { name: 'Close' }), kind: 'non-text' },
-      { name: 'dialog note', locate: (page) => dialog(page).getByText(/^Saved automatically/) },
+      { name: 'legend', locate: (page) => dialog(page).locator('legend') },
+      { name: 'field label', locate: (page) => dialog(page).getByText('Region', { exact: true }) },
+      { name: 'field help', locate: (page) => dialog(page).getByText(/^PAL for European games/) },
+      { name: 'field value', locate: (page) => dialog(page).getByLabel('Region', { exact: true }) },
+      { name: 'inherited field value', locate: (page) => dialog(page).getByLabel('Accurate disk drive') },
+      { name: 'Effective line', locate: (page) => dialog(page).getByText(/^Effective: NTSC/) },
+      { name: 'Reset overrides', locate: (page) => dialog(page).getByRole('button', { name: 'Reset overrides' }) },
+      { name: 'dialog note', locate: (page) => dialog(page).getByText('Saved automatically.', { exact: true }) },
     ],
   },
   {
