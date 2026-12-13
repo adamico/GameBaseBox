@@ -94,9 +94,9 @@ export function LibraryHeader({
                 placeholder={t('library.quickSearch')}
                 value={searchInput}
                 onChange={(event) => onSearchChange(event.target.value)}
-                className={`${controlHeight('md')} w-full rounded-[var(--theme-radius-lg)] border border-[var(--theme-outline)] bg-[var(--theme-background)] px-4 text-sm font-bold text-[var(--theme-text)] transition-colors placeholder:text-[var(--theme-text-muted)] focus:border-[var(--theme-primary)] ${FOCUS_RING} sm:w-56 xl:w-72 ${isC64Edition ? 'pr-10 font-mono uppercase tracking-[0.14em]' : ''}`}
+                className={`peer ${controlHeight('md')} w-full rounded-[var(--theme-radius-lg)] border border-[var(--theme-outline)] bg-[var(--theme-background)] px-4 text-sm font-bold text-[var(--theme-text)] transition-colors placeholder:text-[var(--theme-text-muted)] focus:border-[var(--theme-primary)] ${FOCUS_RING} sm:w-56 xl:w-72 ${isC64Edition ? 'pr-10 font-mono uppercase tracking-[0.14em]' : ''}`}
               />
-              {isC64Edition ? <span aria-hidden="true" className="pointer-events-none absolute right-4 top-1/2 h-5 w-2 -translate-y-1/2 bg-[var(--theme-primary)] animate-[cursor-blink_1s_steps(1,end)_infinite]" data-testid="c64-search-cursor" /> : null}
+              {isC64Edition ? <span aria-hidden="true" className="pointer-events-none absolute right-4 top-1/2 hidden h-5 w-2 -translate-y-1/2 bg-[var(--theme-primary)] peer-focus:block animate-[cursor-blink_1s_steps(1,end)_infinite]" data-testid="c64-search-cursor" /> : null}
             </div>
 
             <div role="group" aria-label={t('library.viewMode')} aria-keyshortcuts="V" className="flex items-center gap-1">
