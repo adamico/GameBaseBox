@@ -27,7 +27,7 @@ import {
 import { PLATFORM_PROFILES } from '../lib/platform-capabilities';
 import { useTranslation } from '../i18n';
 import { ArrowLeft, Check, FolderCog, Image, Info, Monitor, Palette, Settings as SettingsIcon, ShieldAlert, Wrench, type LucideIcon } from 'lucide-react';
-import { Button, FOCUS_RING } from './ui/Button';
+import { Button, FOCUS_RING, FOCUS_RING_SHOWN } from './ui/Button';
 import { Icon } from './ui/Icon';
 import { Dialog } from './ui/Dialog';
 
@@ -413,7 +413,7 @@ export function SettingsView({ onBack, onOpenTigerHeli }: SettingsViewProps) {
             <Button
               onClick={onBack}
               size="sm"
-              className={keyFocusVisible && navZone === 'header' ? 'outline-solid outline-2 outline-offset-2 outline-theme-primary' : ''}
+              className={keyFocusVisible && navZone === 'header' ? FOCUS_RING_SHOWN : ''}
             >
               <Icon icon={ArrowLeft} size="sm" />
               <span className="hidden sm:inline">{t('common.backToLibrary')}</span>
@@ -462,7 +462,7 @@ export function SettingsView({ onBack, onOpenTigerHeli }: SettingsViewProps) {
                         isActive
                           ? 'bg-theme-primary-container text-theme-text'
                           : 'text-theme-text-muted hover:bg-theme-surface hover:text-theme-text'
-                      } ${isFocused ? 'outline-solid outline-2 outline-offset-2 outline-theme-primary' : ''}`}
+                      } ${isFocused ? FOCUS_RING_SHOWN : ''}`}
                     >
                       <Icon icon={TAB_ICONS[tab.id] ?? FolderCog} />
                       <span className="min-w-0 flex-1 truncate">{getTabLabel(tab)}</span>

@@ -3,6 +3,7 @@ import { useEffect, useRef } from 'react';
 import { getThemeListPresentation } from '../themes/list-presentations';
 import { getC64ViewingPath, getCyberpunkViewingPath } from '../lib/c64-viewing-path';
 import { useTranslation } from '../i18n';
+import { FOCUS_RING, FOCUS_RING_INSET } from './ui/Button';
 import type { GameFilters } from '../lib/tauri-bridge';
 
 
@@ -158,7 +159,7 @@ export function ListView({
                 <th key={column} scope="col" className={width}
                   aria-sort={sortBy === column ? (sortDirection === 'asc' ? 'ascending' : 'descending') : undefined}>
                   <button type="button" onClick={() => onSort(column)}
-                    className={`w-full cursor-pointer px-3 py-3 text-left uppercase ${isCyberpunk ? 'hover:underline' : 'hover:text-[var(--theme-text)]'} focus-visible:outline-2 focus-visible:outline-[var(--theme-primary)] focus-visible:outline-offset-[-2px]`}>
+                    className={`w-full cursor-pointer px-3 py-3 text-left uppercase ${isCyberpunk ? 'hover:underline' : 'hover:text-[var(--theme-text)]'} ${FOCUS_RING_INSET}`}>
                     {label}
                   </button>
                 </th>
@@ -196,7 +197,7 @@ export function ListView({
                         aria-current={isFocused ? 'true' : undefined}
                         onFocus={() => onGameFocus?.(index)}
                         onClick={(event) => { event.stopPropagation(); onSelectGame(game); }}
-                        className="truncate text-left focus-visible:outline-2 focus-visible:outline-[var(--theme-primary)]">
+                        className={`truncate text-left ${FOCUS_RING}`}>
                         {game.name}
                       </button>
                     </div>

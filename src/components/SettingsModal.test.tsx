@@ -4,6 +4,7 @@ import { installFakeGamepad, press, runFrame } from '../test/fake-gamepad';
 import { createDefaultPlatformSettingsMap } from '../lib/platform-capabilities';
 import type { Settings } from '../contexts/SettingsContext';
 import { SettingsView } from './SettingsModal';
+import { FOCUS_RING_SHOWN } from './ui/Button';
 import { PlatformReimportProvider } from '../contexts/PlatformReimportContext';
 
 const updateSettings = vi.fn();
@@ -246,12 +247,12 @@ describe('SettingsView platform emulator settings', () => {
 
     pressKey('ArrowDown');
     pressKey('ArrowUp');
-    expect(firstCategory.className).toContain('outline-theme-primary');
+    expect(firstCategory.className).toContain(FOCUS_RING_SHOWN);
 
     fireEvent.mouseMove(window, { clientX: 10, clientY: 10 });
     fireEvent.mouseMove(window, { clientX: 200, clientY: 200 });
     fireEvent.wheel(window);
-    expect(firstCategory.className).toContain('outline-theme-primary');
+    expect(firstCategory.className).toContain(FOCUS_RING_SHOWN);
   });
 
   test('is a Dialog that closes on Esc, the Close button and controller B', () => {

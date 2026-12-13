@@ -36,6 +36,16 @@ export function controlHeight(size: ControlSize = 'md') {
 export const FOCUS_RING =
   'focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--theme-primary)]';
 
+/** The focus ring drawn inside the control, for cells whose container clips outside it. */
+export const FOCUS_RING_INSET =
+  'focus-visible:outline-solid focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[var(--theme-primary)]';
+
+/**
+ * The focus ring drawn unconditionally, for Focus kept in state rather than in
+ * DOM focus. Callers decide when it shows (after key input, ADR 0001).
+ */
+export const FOCUS_RING_SHOWN = 'outline-solid outline-2 outline-offset-2 outline-[var(--theme-primary)]';
+
 const BASE =
   `inline-flex shrink-0 cursor-pointer select-none items-center justify-center gap-2 whitespace-nowrap rounded-[var(--theme-radius-lg)] border font-bold transition-colors ${FOCUS_RING} active:brightness-90 disabled:pointer-events-none disabled:cursor-not-allowed disabled:opacity-50`;
 
