@@ -72,6 +72,7 @@
     "allOf": "{genre} すべて",
     "subGenresOf": "{genre} のサブジャンル",
     "pickGenreFirst": "先にジャンルを選択してください",
+    "letterJump": "文字へジャンプ",
     "removeFilter": "{filter} フィルターを解除",
     "removeSearchFilter": "検索「{query}」を解除",
     "resultCount": "{total} 本中 {count} 本",

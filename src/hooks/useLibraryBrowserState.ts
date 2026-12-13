@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useSettings, Settings } from '../contexts/SettingsContext';
 import { useFavorites } from './useFavorites';
 import { Game } from '../types/game';
@@ -10,6 +10,12 @@ import { followFocusedCard } from '../lib/rail-scroll';
 export type LibraryViewMode = 'grid' | 'list' | 'settings';
 const LIBRARY_PAGE_SIZE = 120;
 const PAGE_PREFETCH_THRESHOLD = 16;
+
+/** The Letter jump's letter for a game: A–Z, or '#' for anything else. */
+export function getLetterJumpLetter(name: string): string {
+  const first = name.trim().charAt(0).toUpperCase();
+  return first >= 'A' && first <= 'Z' ? first : '#';
+}
 
 export function getLibraryRefreshToken(settings: Settings): string {
   const library = settings.platformSettings[settings.activePlatformId]?.library;
@@ -28,6 +34,11 @@ export function useLibraryBrowserState() {
   const [selectedGame, setSelectedGame] = useState<Game | null>(null);
   const [filters, setFilters] = useState<GameFilters>({});
   const [games, setGames] = useState<Game[]>([]);
+  const gamesRef = useRef<Game[]>([]);
+  useLayoutEffect(() => {
+    gamesRef.current = games;
+  }, [games]);
+  const [jumpLetter, setJumpLetter] = useState<string | undefined>(undefined);
   const [focusedIndex, setFocusedIndex] = useState(-1);
   const [sortCol, setSortCol] = useState<GameSortColumn>('name');
   const [sortDir, setSortDir] = useState<'asc' | 'desc'>('asc');
@@ -200,12 +211,8 @@ export function useLibraryBrowserState() {
       setFilters((previous) => {
         const trimmed = searchInput.trim();
         const searchQuery = trimmed.length >= 2 ? searchInput : undefined;
-        const nextFilters = { ...previous, searchQuery };
         // Search narrows the genre Filters rather than replacing them.
-        if (searchQuery) {
-          nextFilters.letter = undefined;
-        }
-        return nextFilters;
+        return { ...previous, searchQuery };
       });
     }, 400);
 
@@ -267,6 +274,49 @@ export function useLibraryBrowserState() {
     handleGameSelect(game);
   }, [handleGameSelect, settings.activePlatformId]);
 
+  /**
+   * Letter jump: navigation, not a Filter. Finds the first game in the Library
+   * that starts with `letter`, loading further pages until it is found, and
+   * moves Focus there. Resolves to that game's index, or -1 when none matches.
+   */
+  const jumpToLetter = useCallback(async (letter: string): Promise<number> => {
+    setJumpLetter(letter);
+    const generation = queryGenerationRef.current;
+    const matches = (game: Game) => getLetterJumpLetter(game.name) === letter;
+
+    let index = gamesRef.current.findIndex(matches);
+    while (index < 0 && libraryEnabled && hasMorePagesRef.current) {
+      if (isLoadingNextPageRef.current) {
+        // A page is already on its way; let it land before reading on.
+        await new Promise((resolve) => setTimeout(resolve, 16));
+        if (generation !== queryGenerationRef.current) return -1;
+        index = gamesRef.current.findIndex(matches);
+        continue;
+      }
+
+      isLoadingNextPageRef.current = true;
+      try {
+        const loaded = gamesRef.current;
+        const nextPage = await getDbGames(LIBRARY_PAGE_SIZE, loaded.length, queryFilters, settings.activePlatformId);
+        if (generation !== queryGenerationRef.current) return -1;
+        hasMorePagesRef.current = nextPage.length === LIBRARY_PAGE_SIZE;
+        const nextGames = [...loaded, ...nextPage];
+        gamesRef.current = nextGames;
+        setGames(nextGames);
+        index = nextGames.findIndex(matches);
+      } finally {
+        if (generation === queryGenerationRef.current) {
+          isLoadingNextPageRef.current = false;
+        }
+      }
+    }
+
+    if (index >= 0) {
+      setFocusedIndex(index);
+    }
+    return index;
+  }, [libraryEnabled, queryFilters, settings.activePlatformId]);
+
   const handleSort = useCallback((column: keyof Game) => {
     if (column !== 'name' && column !== 'year' && column !== 'publisher' && column !== 'parentGenre') return;
     const newDirection = sortCol === column && sortDir === 'asc' ? 'desc' : 'asc';
@@ -303,6 +353,8 @@ export function useLibraryBrowserState() {
     games,
     handleGameSelect,
     handleSort,
+    jumpLetter,
+    jumpToLetter,
     loadNextPage,
     mounted,
     openTigerHeliFromSettings,

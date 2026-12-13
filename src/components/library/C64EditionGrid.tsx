@@ -219,6 +219,7 @@ export function C64EditionGrid({
                   key={`${section.id}-${game.id}-${index}`}
                   className={`group relative cursor-pointer border-4 bg-black p-1 transition-colors ${focused ? 'border-[var(--theme-focus)] outline-solid outline-[3px] outline-offset-2 outline-[var(--theme-focus)]' : 'border-[var(--theme-outline-variant)] hover:border-[var(--theme-primary)]'}`}
                   data-focused={focused ? 'true' : 'false'}
+                  data-library-index={alphabetSections ? undefined : index}
                   data-testid="c64-rom-card"
                   onClick={() => onSelectGame(game)}
                   style={{ contentVisibility: 'auto', containIntrinsicSize: '0 300px' }}

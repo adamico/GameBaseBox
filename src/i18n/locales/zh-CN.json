@@ -72,6 +72,7 @@
     "allOf": "全部 {genre}",
     "subGenresOf": "{genre} 子类型",
     "pickGenreFirst": "请先选择类型",
+    "letterJump": "跳转到字母",
     "removeFilter": "移除 {filter} 筛选",
     "removeSearchFilter": "移除搜索“{query}”",
     "resultCount": "{count} / {total} 款游戏",

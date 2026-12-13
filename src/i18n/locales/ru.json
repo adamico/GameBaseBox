@@ -72,6 +72,7 @@
     "allOf": "Все: {genre}",
     "subGenresOf": "Поджанры: {genre}",
     "pickGenreFirst": "Сначала выберите жанр",
+    "letterJump": "Переход к букве",
     "removeFilter": "Убрать фильтр {filter}",
     "removeSearchFilter": "Убрать поиск «{query}»",
     "resultCount": "{count} из {total} игр",

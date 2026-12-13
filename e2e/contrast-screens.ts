@@ -48,6 +48,7 @@ const header = (page: Page) => page.getByTestId('library-header');
 const settingsMenu = (page: Page) => page.getByRole('navigation', { name: /categories/i });
 const themeCard = (page: Page) => page.locator('.settings-card', { has: page.getByRole('button', { name: 'Arcade Void' }) });
 const filterBar = (page: Page) => page.getByTestId('filter-bar');
+const letterJump = (page: Page) => page.getByRole('navigation', { name: 'Letter jump' });
 const popover = (page: Page) => page.getByRole('dialog', { name: 'Arcade sub-genres' });
 const c64Cards = (page: Page) => page.getByTestId('c64-rom-card');
 const c64FocusedCard = (page: Page) => c64Cards(page).and(page.locator('[data-focused="true"]'));
@@ -103,6 +104,19 @@ export const CONTRAST_SCREENS: ContrastScreen[] = [
       { name: 'search Filter tag', locate: (page) => filterBar(page).getByTestId('search-filter-tag').locator('span') },
       { name: 'Result count', locate: (page) => filterBar(page).getByTestId('result-count') },
       { name: 'Clear', locate: (page) => filterBar(page).getByRole('button', { name: 'Clear', exact: true }) },
+    ],
+  },
+  {
+    name: 'A–Z bar',
+    open: async (page) => {
+      await openLibrary(page);
+      await letterJump(page).getByRole('button', { name: 'C', exact: true }).click();
+      await expect(letterJump(page).getByRole('button', { name: 'C', exact: true })).toHaveAttribute('aria-current', 'location');
+      await page.mouse.move(400, 400);
+    },
+    targets: [
+      { name: 'letter', locate: (page) => letterJump(page).getByRole('button', { name: 'A', exact: true }) },
+      { name: 'last jumped letter', locate: (page) => letterJump(page).getByRole('button', { name: 'C', exact: true }) },
     ],
   },
   {

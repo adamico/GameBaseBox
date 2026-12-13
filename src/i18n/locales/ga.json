@@ -72,6 +72,7 @@
     "allOf": "Gach {genre}",
     "subGenresOf": "Fo-sheánraí {genre}",
     "pickGenreFirst": "Roghnaigh seánra ar dtús",
+    "letterJump": "Léim go litir",
     "removeFilter": "Bain an scagaire {filter}",
     "removeSearchFilter": "Bain an cuardach “{query}”",
     "resultCount": "{count} as {total} cluiche",

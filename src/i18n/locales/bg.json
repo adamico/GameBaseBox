@@ -72,6 +72,7 @@
     "allOf": "Всички {genre}",
     "subGenresOf": "Поджанрове на {genre}",
     "pickGenreFirst": "Първо изберете жанр",
+    "letterJump": "Скок до буква",
     "removeFilter": "Премахване на филтъра {filter}",
     "removeSearchFilter": "Премахване на търсенето „{query}“",
     "resultCount": "{count} от {total} игри",

@@ -72,6 +72,7 @@
     "allOf": "Vse: {genre}",
     "subGenresOf": "Podzvrsti: {genre}",
     "pickGenreFirst": "Najprej izberite zvrst",
+    "letterJump": "Skok na črko",
     "removeFilter": "Odstrani filter {filter}",
     "removeSearchFilter": "Odstrani iskanje »{query}«",
     "resultCount": "{count} od {total} iger",

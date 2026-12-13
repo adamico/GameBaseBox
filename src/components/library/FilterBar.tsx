@@ -45,7 +45,7 @@ export function FilterBar({
   const formatNumber = (value?: number) => (value === undefined ? '…' : new Intl.NumberFormat(language).format(value));
 
   const search = filters.searchQuery?.trim() ?? '';
-  const isFiltered = Boolean(filters.genre || filters.subGenre || search || filters.letter);
+  const isFiltered = Boolean(filters.genre || filters.subGenre || search);
   const genreLabel = t('library.genre');
   const subGenreLabel = t('library.subGenre');
 
@@ -66,7 +66,6 @@ export function FilterBar({
       genre: undefined,
       subGenre: undefined,
       searchQuery: undefined,
-      letter: undefined,
     }));
     genreButton.current?.focus();
   };

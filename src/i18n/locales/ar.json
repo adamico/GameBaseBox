@@ -72,6 +72,7 @@
     "allOf": "كل {genre}",
     "subGenresOf": "الأنواع الفرعية لـ {genre}",
     "pickGenreFirst": "اختر نوعًا أولًا",
+    "letterJump": "الانتقال إلى حرف",
     "removeFilter": "إزالة عامل التصفية {filter}",
     "removeSearchFilter": "إزالة البحث “{query}”",
     "resultCount": "{count} من {total} لعبة",
