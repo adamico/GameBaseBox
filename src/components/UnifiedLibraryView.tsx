@@ -96,6 +96,8 @@ interface UnifiedLibraryViewProps {
 
   // Fullscreen state persistence
   sessionState?: BigBoxSessionState | null;
+  /** Called once BigBox mode's rails have loaded, so the Launch splash can end. */
+  onBigBoxReady?: () => void;
   onSessionChange?: (session: BigBoxSessionState) => void;
   onRequestExit?: (snapshot: { dontAskAgain: boolean; focusedGameId: string | null; railId: string | null }) => void;
 }
@@ -140,6 +142,7 @@ export function UnifiedLibraryView({
   librarySize,
   persistWindowSize,
   sessionState,
+  onBigBoxReady,
   onSessionChange,
   onRequestExit,
 }: UnifiedLibraryViewProps) {
@@ -198,6 +201,10 @@ export function UnifiedLibraryView({
     searchInput: filters.searchQuery ?? '',
     loadFlatLibrary: usesRailGridNavigation,
   });
+
+  useEffect(() => {
+    if (usesBigBoxData && !bigboxLoading) onBigBoxReady?.();
+  }, [bigboxLoading, onBigBoxReady, usesBigBoxData]);
 
   const finalGenres = usesBigBoxData ? bigboxGenres : windowGenres;
   const finalSubGenres = usesBigBoxData ? bigboxSubGenres : windowSubGenres;

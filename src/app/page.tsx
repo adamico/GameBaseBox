@@ -77,10 +77,15 @@ function ImportedLibraryContent() {
   } = useLibraryBrowserState();
   const [genres, setGenres] = useState<string[]>([]);
   const [subGenres, setSubGenres] = useState<string[]>([]);
+  // BigBox mode's grid loads its own rails; the Library is ready once they land.
+  const [bigBoxReady, setBigBoxReady] = useState(false);
+  const markBigBoxReady = useCallback(() => setBigBoxReady(true), []);
+  const waitsForBigBox = settings.isFullscreen && !selectedGame
+    && (viewMode === 'settings' ? settings.lastViewMode || 'grid' : viewMode) === 'grid';
   const launchSplash = useLaunchSplash({
     enabled: isLaunchSplashEnabled(settings),
     settingsLoaded,
-    libraryReady: isLibraryReady,
+    libraryReady: isLibraryReady && (!waitsForBigBox || bigBoxReady),
   });
   const [listGameCount, setListGameCount] = useState<number | undefined>(undefined);
   const [librarySize, setLibrarySize] = useState<number | undefined>(undefined);
@@ -216,6 +221,7 @@ function ImportedLibraryContent() {
         librarySize={librarySize}
         persistWindowSize={persistWindowSize}
         sessionState={bigBoxSession}
+        onBigBoxReady={markBigBoxReady}
         onSessionChange={setBigBoxSession}
         onRequestExit={({ dontAskAgain, focusedGameId, railId }) => {
           flushSync(() => {
