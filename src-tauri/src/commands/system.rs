@@ -265,17 +265,17 @@ fn linux_opener_commands(
     commands
 }
 
-/// Starts the first opener command that `start` manages to start. When none
-/// starts, reports the last error.
+/// Starts the first opener command that `start` manages to start and returns
+/// it. When none starts, reports the last error.
 #[cfg(target_os = "linux")]
 fn start_first_opener(
     commands: Vec<std::process::Command>,
     mut start: impl FnMut(&mut std::process::Command) -> std::io::Result<()>,
-) -> Result<(), String> {
+) -> Result<std::process::Command, String> {
     let mut last_error = "No system opener command is available".to_string();
     for mut command in commands {
         match start(&mut command) {
-            Ok(()) => return Ok(()),
+            Ok(()) => return Ok(command),
             Err(error) => last_error = error.to_string(),
         }
     }
@@ -306,10 +306,15 @@ fn open_with_system_default(app: &tauri::AppHandle, path: &str) -> Result<(), St
     #[cfg(target_os = "linux")]
     {
         let _ = app;
-        start_first_opener(
-            linux_opener_commands(path, crate::child_env::apply),
+        // Plan the cleaned environment once and log it only for the opener
+        // that actually starts, not for every candidate.
+        let changes = crate::child_env::changes();
+        let started = start_first_opener(
+            linux_opener_commands(path, |command| changes.apply_to(command)),
             start_detached,
-        )
+        )?;
+        changes.log_for(&started);
+        Ok(())
     }
     #[cfg(not(target_os = "linux"))]
     {
@@ -521,7 +526,7 @@ mod tests {
         }
 
         #[test]
-        fn the_first_opener_that_starts_is_used_and_later_ones_are_not_tried() {
+        fn the_first_opener_that_starts_is_used_returned_and_later_ones_are_not_tried() {
             let mut tried = Vec::new();
             let result =
                 start_first_opener(launchers(&["xdg-open", "gio", "gnome-open"]), |command| {
@@ -533,7 +538,8 @@ mod tests {
                         Ok(())
                     }
                 });
-            assert_eq!(result, Ok(()));
+            let started = result.map(|command| command.get_program().to_owned());
+            assert_eq!(started, Ok("gio".into()));
             assert_eq!(tried, ["xdg-open", "gio"]);
         }
 
@@ -545,7 +551,10 @@ mod tests {
                     format!("{} not found", command.get_program().to_string_lossy()),
                 ))
             });
-            assert_eq!(result, Err("kde-open not found".to_string()));
+            assert_eq!(
+                result.map(|command| command.get_program().to_owned()),
+                Err("kde-open not found".to_string())
+            );
         }
     }
 }

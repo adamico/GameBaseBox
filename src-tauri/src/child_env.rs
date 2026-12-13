@@ -23,22 +23,20 @@ pub fn command(program: impl AsRef<OsStr>) -> Command {
 /// Applies the cleaned environment to a command GBBox did not build with
 /// [`command`].
 pub fn apply(command: &mut Command) {
+    let changes = changes();
+    changes.log_for(command);
+    changes.apply_to(command);
+}
+
+/// Plans the environment changes from the real process environment, for
+/// callers that put the same changes onto several candidate commands.
+pub fn changes() -> EnvChanges {
     // Variables that are not valid UTF-8 cannot be AppImage paths GBBox knows
     // about; they are inherited unchanged.
     let vars = std::env::vars_os()
         .filter_map(|(name, value)| Some((name.into_string().ok()?, value.into_string().ok()?)));
     let appdir = std::env::var("APPDIR").ok();
-    let changes = plan(vars, appdir.as_deref());
-    if crate::is_debug_mode() && changes != EnvChanges::default() {
-        let rewritten: Vec<&str> = changes.set.iter().map(|(name, _)| name.as_str()).collect();
-        println!(
-            "[DEBUG] Cleaned AppImage environment for '{}': unset [{}], rewritten [{}]",
-            command.get_program().to_string_lossy(),
-            changes.unset.join(", "),
-            rewritten.join(", ")
-        );
-    }
-    changes.apply_to(command);
+    plan(vars, appdir.as_deref())
 }
 
 /// Changes to make to the inherited environment of a launched program.
@@ -58,6 +56,20 @@ impl EnvChanges {
         }
         for (name, value) in &self.set {
             command.env(name, value);
+        }
+    }
+
+    /// Prints the debug line for these changes on `command`, in debug mode and
+    /// only when there is something to clean.
+    pub fn log_for(&self, command: &Command) {
+        if crate::is_debug_mode() && *self != EnvChanges::default() {
+            let rewritten: Vec<&str> = self.set.iter().map(|(name, _)| name.as_str()).collect();
+            println!(
+                "[DEBUG] Cleaned AppImage environment for '{}': unset [{}], rewritten [{}]",
+                command.get_program().to_string_lossy(),
+                self.unset.join(", "),
+                rewritten.join(", ")
+            );
         }
     }
 }
