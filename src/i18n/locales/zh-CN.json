@@ -1,6 +1,7 @@
 {
   "common": {
     "save": "保存",
+    "saved": "已保存",
     "saveConfiguration": "保存配置",
     "cancel": "取消",
     "close": "关闭",
@@ -245,13 +246,13 @@
   "settings": {
     "title": "设置",
     "categoriesTitle": "配置分类",
-    "appearance": "🎨 外观与界面",
-    "display": "🖥️ 显示与视频",
-    "media": "🖼️ 媒体与画廊",
-    "content": "🔞 内容过滤",
-    "scrapers": "🌐 元数据抓取",
-    "maintenance": "🛠️ 系统维护",
-    "about": "ℹ️ 关于与致谢",
+    "appearance": "外观与界面",
+    "display": "显示与视频",
+    "media": "媒体与画廊",
+    "content": "内容过滤",
+    "scrapers": "元数据抓取",
+    "maintenance": "系统维护",
+    "about": "关于与致谢",
     "platformPaths": "平台路径",
     "languageLabel": "界面语言",
     "languageDescription": "选择用户界面的显示语言。",

@@ -1,6 +1,7 @@
 {
   "common": {
     "save": "Guardar",
+    "saved": "Guardado",
     "saveConfiguration": "Guardar configuración",
     "cancel": "Cancelar",
     "close": "Cerrar",
@@ -245,13 +246,13 @@
   "settings": {
     "title": "Ajustes",
     "categoriesTitle": "Categorías de configuración",
-    "appearance": "🎨 Tema e interfaz",
-    "display": "🖥️ Pantalla y vídeo",
-    "media": "🖼️ Medios y galería",
-    "content": "🔞 Filtro de contenido",
-    "scrapers": "🌐 Scrapers",
-    "maintenance": "🛠️ Mantenimiento",
-    "about": "ℹ️ Acerca de y créditos",
+    "appearance": "Tema e interfaz",
+    "display": "Pantalla y vídeo",
+    "media": "Medios y galería",
+    "content": "Filtro de contenido",
+    "scrapers": "Scrapers",
+    "maintenance": "Mantenimiento",
+    "about": "Acerca de y créditos",
     "platformPaths": "Rutas de plataformas",
     "languageLabel": "Idioma",
     "languageDescription": "Selecciona el idioma de la interfaz.",

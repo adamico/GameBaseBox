@@ -1,6 +1,7 @@
 {
   "common": {
     "save": "Speichern",
+    "saved": "Gespeichert",
     "saveConfiguration": "Konfiguration speichern",
     "cancel": "Abbrechen",
     "close": "Schließen",
@@ -245,13 +246,13 @@
   "settings": {
     "title": "Einstellungen",
     "categoriesTitle": "Konfigurationskategorien",
-    "appearance": "🎨 Design & UI",
-    "display": "🖥️ Anzeige & Video",
-    "media": "🖼️ Medien & Galerie",
-    "content": "🔞 Inhaltsfilter",
-    "scrapers": "🌐 Scraper",
-    "maintenance": "🛠️ Wartung",
-    "about": "ℹ️ Über & Mitwirkende",
+    "appearance": "Design & UI",
+    "display": "Anzeige & Video",
+    "media": "Medien & Galerie",
+    "content": "Inhaltsfilter",
+    "scrapers": "Scraper",
+    "maintenance": "Wartung",
+    "about": "Über & Mitwirkende",
     "platformPaths": "Plattform-Pfade",
     "languageLabel": "Sprache",
     "languageDescription": "Wählen Sie die Anzeigesprache der Benutzeroberfläche.",

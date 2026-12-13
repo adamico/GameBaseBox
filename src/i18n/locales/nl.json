@@ -1,6 +1,7 @@
 {
   "common": {
     "save": "Opslaan",
+    "saved": "Opgeslagen",
     "saveConfiguration": "Configuratie opslaan",
     "cancel": "Annuleren",
     "close": "Sluiten",
@@ -245,13 +246,13 @@
   "settings": {
     "title": "Instellingen",
     "categoriesTitle": "Configuratiecategorieën",
-    "appearance": "🎨 Vormgeving & UI",
-    "display": "🖥️ Scherm & Video",
-    "media": "🖼️ Media & Galerij",
-    "content": "🔞 Inhoudsfilter",
-    "scrapers": "🌐 Scrapers",
-    "maintenance": "🛠️ Onderhoud",
-    "about": "ℹ️ Over & Credits",
+    "appearance": "Vormgeving & UI",
+    "display": "Scherm & Video",
+    "media": "Media & Galerij",
+    "content": "Inhoudsfilter",
+    "scrapers": "Scrapers",
+    "maintenance": "Onderhoud",
+    "about": "Over & Credits",
     "platformPaths": "Platformpaden",
     "languageLabel": "Taal",
     "languageDescription": "Selecteer de interfacetaal.",

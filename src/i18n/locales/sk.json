@@ -1,6 +1,7 @@
 {
   "common": {
     "save": "Uložiť",
+    "saved": "Uložené",
     "saveConfiguration": "Uložiť konfiguráciu",
     "cancel": "Zrušiť",
     "close": "Zavrieť",
@@ -245,13 +246,13 @@
   "settings": {
     "title": "Ustawienia",
     "categoriesTitle": "Kategorie konfiguracji",
-    "appearance": "🎨 Wygląd i interfejs",
-    "display": "🖥️ Ekran i wideo",
-    "media": "🖼️ Multimedia i galeria",
-    "content": "🔞 Filtr treści",
-    "scrapers": "🌐 Pobieranie metadanych",
-    "maintenance": "🛠️ Konserwacja",
-    "about": "ℹ️ O programie i twórcy",
+    "appearance": "Wygląd i interfejs",
+    "display": "Ekran i wideo",
+    "media": "Multimedia i galeria",
+    "content": "Filtr treści",
+    "scrapers": "Pobieranie metadanych",
+    "maintenance": "Konserwacja",
+    "about": "O programie i twórcy",
     "platformPaths": "Ścieżki platform",
     "languageLabel": "Język",
     "languageDescription": "Wybierz język interfejsu użytkownika.",
