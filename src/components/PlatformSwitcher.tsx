@@ -68,8 +68,8 @@ export function PlatformSwitcher({
       }`
     : 'flex items-center gap-2 text-xs font-black uppercase tracking-[0.16em]';
   const selectClass = framed
-    ? 'min-w-36 cursor-pointer rounded-[var(--theme-radius-sm)] border border-[var(--theme-outline-variant)] bg-[var(--theme-background)] px-2 py-1 text-sm font-black normal-case tracking-normal text-[var(--theme-text)] outline-none transition-colors hover:border-[var(--theme-primary)] focus:border-[var(--theme-primary)] focus-visible:ring-2 focus-visible:ring-[var(--theme-primary)]'
-    : `${controlHeight('md')} w-48 cursor-pointer rounded-[var(--theme-radius-lg)] border border-[var(--theme-outline)] bg-[var(--theme-background)] px-3 text-sm font-black normal-case tracking-normal text-[var(--theme-text)] transition-colors hover:border-[var(--theme-primary)] ${FOCUS_RING}`;
+    ? 'min-w-36 cursor-pointer rounded-[var(--theme-radius-sm)] border border-[var(--theme-outline-variant)] bg-[var(--theme-background)] py-1 pl-2 pr-8 text-sm font-black normal-case tracking-normal text-[var(--theme-text)] outline-none transition-colors hover:border-[var(--theme-primary)] focus:border-[var(--theme-primary)] focus-visible:ring-2 focus-visible:ring-[var(--theme-primary)]'
+    : `${controlHeight('md')} w-48 cursor-pointer rounded-[var(--theme-radius-lg)] border border-[var(--theme-outline)] bg-[var(--theme-background)] pl-3 pr-8 text-sm font-black normal-case tracking-normal text-[var(--theme-text)] transition-colors hover:border-[var(--theme-primary)] ${FOCUS_RING}`;
 
   return (
     <label
