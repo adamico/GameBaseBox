@@ -25,6 +25,7 @@ import { useBigBoxScrollSync } from '../hooks/useBigBoxScrollSync';
 import { useFullscreenLayoutMetrics } from '../hooks/useFullscreenLayoutMetrics';
 import { SUPPORTED_PLATFORMS } from '../lib/platform-capabilities';
 import { getC64NavigationRails } from '../lib/c64-navigation-rails';
+import { getNextLetterJump, LETTER_JUMP_LETTERS } from '../lib/library-navigation';
 
 // Windowed Subcomponents
 import { LibraryHeader } from './library/LibraryHeader';
@@ -75,6 +76,10 @@ interface UnifiedLibraryViewProps {
   focusedIndex: number;
   setFocusedIndex: React.Dispatch<React.SetStateAction<number>>;
   loadNextPage: () => void;
+  /** The letter of the last Letter jump, if any. */
+  jumpLetter?: string;
+  /** Letter jump: scrolls to the first game with `letter`; resolves to its index or -1. */
+  onLetterJump?: (letter: string) => Promise<number>;
   handleSort: (column: keyof Game) => void;
   shelfRef?: React.RefObject<HTMLDivElement | null>;
   toggleFocusedFavorite: () => boolean;
@@ -85,6 +90,8 @@ interface UnifiedLibraryViewProps {
   genres: string[];
   subGenres: string[];
   listGameCount?: number;
+  /** Games in the Library after the content filter. */
+  librarySize?: number;
   persistWindowSize?: (size: { width: number; height: number }) => void;
 
   // Fullscreen state persistence
@@ -118,6 +125,8 @@ export function UnifiedLibraryView({
   focusedIndex,
   setFocusedIndex,
   loadNextPage,
+  jumpLetter,
+  onLetterJump,
   handleSort,
   shelfRef,
   toggleFocusedFavorite,
@@ -128,6 +137,7 @@ export function UnifiedLibraryView({
   genres: windowGenres,
   subGenres: windowSubGenres,
   listGameCount,
+  librarySize,
   persistWindowSize,
   sessionState,
   onSessionChange,
@@ -389,11 +399,7 @@ export function UnifiedLibraryView({
 
   const handleFiltersChange = useCallback((nextFilters: React.SetStateAction<GameFilters>) => {
     const resolvedFilters = typeof nextFilters === 'function' ? (nextFilters as (prev: GameFilters) => GameFilters)(filters) : nextFilters;
-    if (
-      filters.genre !== resolvedFilters.genre ||
-      filters.subGenre !== resolvedFilters.subGenre ||
-      filters.letter !== resolvedFilters.letter
-    ) {
+    if (filters.genre !== resolvedFilters.genre || filters.subGenre !== resolvedFilters.subGenre) {
       void playUiSoundEffect('search-filter', 0.42);
     }
     if (isSubGenrePickerOpen) {
@@ -401,6 +407,32 @@ export function UnifiedLibraryView({
     }
     onFiltersChange(nextFilters);
   }, [filters, isSubGenrePickerOpen, onFiltersChange]);
+
+  // The jumped-to game may sit on a page the jump has just loaded, so the
+  // scroll waits until that game is drawn.
+  const letterJumpScrollIndexRef = useRef<number | null>(null);
+  const scrollToLetterJump = useCallback(() => {
+    const index = letterJumpScrollIndexRef.current;
+    if (index === null) return;
+    const card = document.querySelector<HTMLElement>(
+      `[data-library-scroll-container] [data-library-index="${index}"]`,
+    );
+    if (!card) return;
+    letterJumpScrollIndexRef.current = null;
+    card.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  }, []);
+  useEffect(scrollToLetterJump, [games, scrollToLetterJump]);
+  const handleLetterJump = useCallback((letter: string) => {
+    void playUiSoundEffect('search-filter', 0.42);
+    void onLetterJump?.(letter).then((index) => {
+      if (index < 0) return;
+      letterJumpScrollIndexRef.current = index;
+      requestAnimationFrame(scrollToLetterJump);
+    });
+  }, [onLetterJump, scrollToLetterJump]);
+  const stepLetterJump = useCallback((direction: 'forward' | 'backward') => {
+    handleLetterJump(getNextLetterJump(jumpLetter, direction, LETTER_JUMP_LETTERS));
+  }, [handleLetterJump, jumpLetter]);
 
   const handleSelectRandomGame = useCallback(() => {
     void (async () => {
@@ -530,7 +562,6 @@ export function UnifiedLibraryView({
     handleGameSelect: handleSelectGame,
     filters,
     setFilters: handleFiltersChange,
-    setSearchInput: onSearchChange,
     focusedIndex,
     setFocusedIndex,
     toggleFocusedFavorite,
@@ -566,6 +597,7 @@ export function UnifiedLibraryView({
     onLetterJump: () => {
       void playUiSoundEffect('search-filter', 0.42);
     },
+    onLetterJumpStep: stepLetterJump,
     onNavigationMove: () => {
       void playUiSoundEffect('menu-move-1', 0.3);
     },
@@ -703,8 +735,7 @@ export function UnifiedLibraryView({
                 totalGameCount={listGameCount}
                 favoriteCount={favorites.length}
                 themeId={theme.id}
-                alphabetLabel={filters.letter}
-                searchInput={searchInput}
+                                searchInput={searchInput}
               />
             </div>
           ) : (
@@ -728,8 +759,7 @@ export function UnifiedLibraryView({
                 isC64Edition ? (
                   <C64EditionGrid
                     activeAlphabetRailId={currentRail?.type === 'alphabet' ? currentRail.id : null}
-                    alphabetLabel={filters.letter}
-                    alphabetSections={navigationRails
+                                        alphabetSections={navigationRails
                       .filter((r) => r.type === 'alphabet')
                       .map((r) => ({ id: r.id, label: r.letter ?? r.title, games: r.games }))}
                     classicGames={c64ClassicGames}
@@ -749,8 +779,7 @@ export function UnifiedLibraryView({
                 ) : (
                   <CyberpunkCrtGrid
                     activeAlphabetRailId={currentRail?.type === 'alphabet' ? currentRail.id : null}
-                    alphabetLabel={filters.letter}
-                    alphabetSections={navigationRails
+                                        alphabetSections={navigationRails
                       .filter((r) => r.type === 'alphabet')
                       .map((r) => ({ id: r.id, label: r.letter ?? r.title, games: r.games }))}
                     classicGames={c64ClassicGames}
@@ -854,29 +883,20 @@ export function UnifiedLibraryView({
         activePlatformId={settings.activePlatformId}
         viewMode={viewMode}
         onSelectRandomGame={handleSelectRandomGame}
+        resultCount={listGameCount}
+        librarySize={librarySize}
       />
 
       <div data-library-scroll-container className="no-scrollbar relative z-10 flex-1 overflow-y-auto overflow-x-hidden pl-8 pr-4">
         {(theme.layout.alphabetNavType === 'jump-bar' || theme.id === 'c64-edition' || theme.id === 'cyberpunk-crt') && (
-          <AlphabetJumpBar
-            activeLetter={filters.letter}
-            onLetterSelect={(l) => {
-              handleFiltersChange({
-                ...filters,
-                letter: filters.letter === l ? undefined : l,
-                searchQuery: undefined,
-              });
-              onSearchChange('');
-            }}
-          />
+          <AlphabetJumpBar activeLetter={jumpLetter} onLetterSelect={handleLetterJump} />
         )}
 
         {viewMode === 'grid' ? (
           usesRailGridNavigation ? (
             isC64Edition ? (
               <C64EditionGrid
-                alphabetLabel={filters.letter}
-                classicGames={classicGames}
+                                classicGames={classicGames}
                 favoriteGames={favoriteGames}
                 focusedIndex={windowedGridFocusIndex}
                 games={games}
@@ -890,8 +910,7 @@ export function UnifiedLibraryView({
               />
             ) : (
               <CyberpunkCrtGrid
-                alphabetLabel={filters.letter}
-                classicGames={classicGames}
+                                classicGames={classicGames}
                 favoriteGames={favoriteGames}
                 focusedIndex={windowedGridFocusIndex}
                 games={games}
@@ -983,8 +1002,7 @@ export function UnifiedLibraryView({
               totalGameCount={listGameCount}
               favoriteCount={favorites.length}
               themeId={theme.id}
-              alphabetLabel={filters.letter}
-              searchInput={searchInput}
+                            searchInput={searchInput}
             />
           </>
         )}

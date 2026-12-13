@@ -182,6 +182,7 @@ export function ListView({
               return (
                 <tr
                   key={`${game.id}-${index}`}
+                  data-library-index={index}
                   data-focused={isFocused}
                   onClick={() => onSelectGame(game)}
                   style={{ contentVisibility: 'auto', containIntrinsicSize: '0 46px' }}

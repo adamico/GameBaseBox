@@ -18,13 +18,10 @@ import {
 } from './navigation-math';
 import {
   getLibraryColumnCount,
-  getNextLetterJump,
   moveLibraryFocusHorizontally,
   moveLibraryFocusVertically,
   resolveFocusedGame,
 } from '../lib/library-navigation';
-
-const LETTERS = ['#', ...Array.from({ length: 26 }, (_, index) => String.fromCharCode(65 + index))];
 
 type KeyEventLike = { key: string; shiftKey?: boolean; altKey?: boolean; };
 type SectionJumpDirection = 'up' | 'down' | null;
@@ -39,7 +36,6 @@ export interface UseUnifiedLibraryNavigationProps {
   handleGameSelect: (game: Game | null) => void;
   filters: GameFilters;
   setFilters: Dispatch<SetStateAction<GameFilters>>;
-  setSearchInput: (value: string) => void;
   focusedIndex: number;
   setFocusedIndex: Dispatch<SetStateAction<number>>;
   toggleFocusedFavorite: () => boolean;
@@ -70,6 +66,8 @@ export interface UseUnifiedLibraryNavigationProps {
   usesRailGridNavigation?: boolean;
   onGenreSelect?: () => void;
   onLetterJump?: () => void;
+  /** Windowed Letter jump to the next or previous letter (PageDown/PageUp, RB/LB). */
+  onLetterJumpStep?: (direction: 'forward' | 'backward') => void;
   onNavigationMove?: () => void;
   persistWindowSize?: (size: { width: number; height: number }) => void;
   recentlyPlayedIds?: string[];
@@ -86,7 +84,6 @@ export function useUnifiedLibraryNavigation({
   handleGameSelect,
   filters,
   setFilters,
-  setSearchInput,
   focusedIndex,
   setFocusedIndex,
   toggleFocusedFavorite,
@@ -115,6 +112,7 @@ export function useUnifiedLibraryNavigation({
   usesRailGridNavigation = false,
   onGenreSelect,
   onLetterJump,
+  onLetterJumpStep,
   onNavigationMove,
   persistWindowSize,
   recentlyPlayedIds = [],
@@ -263,16 +261,7 @@ export function useUnifiedLibraryNavigation({
 
       if (event.key === 'PageDown' || event.key === 'PageUp') {
         if ('preventDefault' in event) (event as KeyboardEvent).preventDefault();
-        setFilters((previous) => ({
-          ...previous,
-          letter: getNextLetterJump(
-            previous.letter,
-            event.key === 'PageDown' ? 'forward' : 'backward',
-            LETTERS,
-          ),
-          searchQuery: undefined,
-        }));
-        setSearchInput('');
+        onLetterJumpStep?.(event.key === 'PageDown' ? 'forward' : 'backward');
       }
 
       if (!selectedGame && viewMode !== 'settings') {
@@ -543,9 +532,9 @@ export function useUnifiedLibraryNavigation({
     platformSwitcherEnabled,
     onGenreSelect,
     onLetterJump,
+    onLetterJumpStep,
     onNavigationMove,
     recentlyPlayedIds,
-    setSearchInput,
     jumpToRail,
     focusHeader,
     focusTopMenu,
@@ -590,9 +579,7 @@ export function useUnifiedLibraryNavigation({
         }
 
         if (button === 'RB' || button === 'LB') {
-          const nextLetter = getNextLetterJump(filters.letter, button === 'RB' ? 'forward' : 'backward', LETTERS);
-          setFilters((previous) => ({ ...previous, letter: nextLetter, searchQuery: undefined }));
-          setSearchInput('');
+          onLetterJumpStep?.(button === 'RB' ? 'forward' : 'backward');
         }
 
         if (!selectedGame && viewMode !== 'settings') {

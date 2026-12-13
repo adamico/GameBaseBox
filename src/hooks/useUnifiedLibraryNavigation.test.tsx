@@ -21,7 +21,7 @@ function createProps(overrides: Partial<UseUnifiedLibraryNavigationProps> = {}):
   return {
     isFullscreen: false, viewMode: 'list', setViewMode: vi.fn(), games: mockGames,
     selectedGame: null, handleGameSelect: vi.fn(), filters: {}, setFilters: vi.fn(),
-    setSearchInput: vi.fn(), focusedIndex: 0, setFocusedIndex: vi.fn(),
+    focusedIndex: 0, setFocusedIndex: vi.fn(),
     toggleFocusedFavorite: vi.fn(() => true), updateSettings: vi.fn(), onGamepadInput: vi.fn(),
     activeHeaderItemIndex: 0, setActiveHeaderItemIndex: vi.fn(), activeHeaderRow: 0,
     setActiveHeaderRow: vi.fn(), activeRailIndex: 0, setActiveRailIndex: vi.fn(),
@@ -82,7 +82,8 @@ describe('active unified library input', () => {
   });
 
   it('retains arrow selection, favorite/settings/view shortcuts and letter jumps', () => {
-    const { result, props } = renderNavigation({ filters: { letter: 'A', searchQuery: 'old' } });
+    const onLetterJumpStep = vi.fn();
+    const { result, props } = renderNavigation({ filters: { searchQuery: 'old' }, onLetterJumpStep });
     fireEvent.keyDown(window, { key: 'ArrowDown' });
     expect(result.current.index).toBe(1);
     fireEvent.keyDown(window, { key: 'Enter' });
@@ -90,8 +91,10 @@ describe('active unified library input', () => {
     fireEvent.keyDown(window, { key: 'f' });
     expect(props.toggleFocusedFavorite).toHaveBeenCalledOnce();
     fireEvent.keyDown(window, { key: 'PageDown' });
-    expect(result.current.filters).toEqual({ letter: 'B', searchQuery: undefined });
-    expect(props.setSearchInput).toHaveBeenCalledWith('');
+    fireEvent.keyDown(window, { key: 'PageUp' });
+    // A Letter jump is navigation: it leaves the Filters and the search alone.
+    expect(onLetterJumpStep.mock.calls).toEqual([['forward'], ['backward']]);
+    expect(result.current.filters).toEqual({ searchQuery: 'old' });
     fireEvent.keyDown(window, { key: 'v' });
     expect(result.current.mode).toBe('grid');
     fireEvent.keyDown(window, { key: 's' });
@@ -134,6 +137,15 @@ describe('active unified library input', () => {
     act(() => gamepad.onButtonDown?.('A'));
     expect(props.handleGameSelect).toHaveBeenCalledExactlyOnceWith(mockGames[1]);
     expect(props.onGamepadInput).toHaveBeenCalledTimes(2);
+  });
+
+  it('makes the windowed bumpers Letter jumps that leave the Filters and the search alone', () => {
+    const onLetterJumpStep = vi.fn();
+    const { result } = renderNavigation({ filters: { genre: 'Arcade', searchQuery: 'old' }, onLetterJumpStep });
+    act(() => gamepad.onButtonDown?.('RB'));
+    act(() => gamepad.onButtonDown?.('LB'));
+    expect(onLetterJumpStep.mock.calls).toEqual([['forward'], ['backward']]);
+    expect(result.current.filters).toEqual({ genre: 'Arcade', searchQuery: 'old' });
   });
 
   it('allows bumpers to advance across rails including unpopulated lazy-loaded alphabet rails in fullscreen', () => {

@@ -14,9 +14,8 @@ async function openLibrary(page: Page) {
   await waitForAppReady(page);
 }
 
-// The sub-genre picker opens only when a genre has more than 11 sub-genres,
-// which the browser-mode sample Library never has; its Dialog behaviour is
-// covered in src/components/SubGenrePickerModal.test.tsx instead.
+// The filter bar's genre and sub-genre popovers are covered in filter-bar.spec.ts.
+// BigBox mode's sub-genre picker is covered in src/components/SubGenrePickerModal.test.tsx.
 const CASES: DialogCase[] = [
   {
     name: 'emulation settings',
