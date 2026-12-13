@@ -109,7 +109,7 @@ export function LibraryHeader({
             }`}
             onClick={() => onViewModeChange('grid')}
           >
-            {t('library.grid')} {viewMode === 'list' && <span className="ml-1 text-[10px] opacity-50">(X)</span>}
+            {t('library.grid')} {viewMode === 'list' && <span className="ml-1 text-[10px]">(X)</span>}
           </button>
           <button
             className={`rounded-xl px-4 py-2 text-sm font-medium transition-colors ${
@@ -117,7 +117,7 @@ export function LibraryHeader({
             }`}
             onClick={() => onViewModeChange('list')}
           >
-            {t('library.list')} {viewMode === 'grid' && <span className="ml-1 text-[10px] opacity-50">(X)</span>}
+            {t('library.list')} {viewMode === 'grid' && <span className="ml-1 text-[10px]">(X)</span>}
           </button>
           </div>
 

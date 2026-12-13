@@ -6,14 +6,14 @@ export const c64EditionTheme: Theme = {
   colors: {
     primary: '#c0c1ff',
     primaryContainer: '#352879',
-    secondary: '#7074c1',
+    secondary: '#7b7fd0',
     tertiary: '#e0a060',
     surface: '#131313',
     background: '#131313',
     outline: '#7074c1',
-    outlineVariant: '#352879',
+    outlineVariant: '#5e55c0',
     text: '#c0c1ff',
-    textMuted: '#7074c1',
+    textMuted: '#7b7fd0',
   },
   typography: {
     sans: '"Space Mono", monospace',

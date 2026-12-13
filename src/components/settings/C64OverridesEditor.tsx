@@ -42,7 +42,7 @@ export function C64OverridesEditor({ value, onChange, scope, resolved, focusStar
             <label htmlFor={`${id}-${field.key}`} className="block text-xs font-semibold text-theme-text">{field.label}</label>
             <select
               id={`${id}-${field.key}`}
-              className={`focus-idx-${focusStart + index} min-h-11 w-full rounded-theme border border-theme-outline-variant bg-theme-background px-3 text-sm text-theme-text focus-visible:outline-2 focus-visible:outline-theme-primary`}
+              className={`focus-idx-${focusStart + index} min-h-11 w-full rounded-theme border border-theme-outline-variant bg-theme-background pl-3 pr-8 text-sm text-theme-text focus-visible:outline-2 focus-visible:outline-theme-primary`}
               value={value[field.key] == null ? '' : String(value[field.key])}
               onFocus={() => onControlFocus?.(focusStart + index)}
               aria-describedby={effective ? `${id}-${field.key}-effective` : undefined}
