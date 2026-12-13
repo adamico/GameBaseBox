@@ -21,6 +21,16 @@ describe('detectSystemLanguage', () => {
     expect(detectSystemLanguage()).toBe('fr');
   });
 
+  it('keeps English with full locale tags (en-US, fr-FR)', () => {
+    mockNavigator(['en-US', 'fr-FR'], 'en-US');
+    expect(detectSystemLanguage()).toBe('en');
+  });
+
+  it('picks French with full locale tags (fr-FR, en-US)', () => {
+    mockNavigator(['fr-FR', 'en-US'], 'fr-FR');
+    expect(detectSystemLanguage()).toBe('fr');
+  });
+
   it('skips unsupported entries and takes the next supported one', () => {
     mockNavigator(['xx-YY', 'de-AT', 'en'], 'xx-YY');
     expect(detectSystemLanguage()).toBe('de');
