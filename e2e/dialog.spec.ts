@@ -14,9 +14,32 @@ async function openLibrary(page: Page) {
   await waitForAppReady(page);
 }
 
+async function openBigBoxLibrary(page: Page) {
+  await seedImportedAtari800Settings(page);
+  await page.addInitScript(() => {
+    const settings = JSON.parse(localStorage.getItem('gb64_settings')!);
+    localStorage.setItem('gb64_settings', JSON.stringify({ ...settings, isFullscreen: true, showLaunchSplash: false }));
+  });
+  await page.goto('/');
+  await waitForAppReady(page);
+}
+
 // The filter bar's genre and sub-genre popovers are covered in filter-bar.spec.ts.
-// BigBox mode's sub-genre picker is covered in src/components/SubGenrePickerModal.test.tsx.
 const CASES: DialogCase[] = [
+  {
+    name: 'BigBox sub-genre picker',
+    open: async (page) => {
+      const more = page.getByRole('button', { name: /^More/ });
+      if (!(await more.isVisible())) {
+        await openBigBoxLibrary(page);
+        // Arcade has more sub-genres than the header row shows.
+        await page.getByRole('button', { name: 'Arcade', exact: true }).click();
+      }
+      await more.click();
+      return more;
+    },
+    dialog: (page) => page.getByRole('dialog', { name: 'Arcade Sub-Genres' }),
+  },
   {
     name: 'emulation settings',
     open: async (page) => {
