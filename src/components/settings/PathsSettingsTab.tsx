@@ -5,6 +5,7 @@ import { useTheme } from '../../contexts/ThemeContext';
 import { useTranslation } from '../../i18n/I18nContext';
 import { C64OverridesEditor } from './C64OverridesEditor';
 import { C64ViceCheck } from './C64ViceCheck';
+import { Tooltip } from '../ui/Tooltip';
 
 interface PathsSettingsTabProps extends ContentNavProps {
   draft: EditableSettings;
@@ -59,6 +60,7 @@ function PathRow({
           placeholder={placeholder}
         />
         {onBrowse && browseIndex !== undefined && (
+          <Tooltip content={t('settings.browseDesktopTooltip')}>
           <button
             onClick={onBrowse}
             className={`focus-idx-${browseIndex} shrink-0 px-3 py-2 text-xs transition ${
@@ -66,10 +68,10 @@ function PathRow({
                 ? 'bg-theme-primary text-theme-surface border border-theme-primary'
                 : 'border border-theme-outline-variant bg-theme-surface/50 text-theme-text-muted hover:bg-theme-surface hover:text-theme-text'
             } ${theme.effects.steppedBorders ? 'border-2' : 'rounded-theme'}`}
-            title={t('settings.browseDesktopTooltip')}
           >
             {t('common.browse')}..
           </button>
+          </Tooltip>
         )}
       </div>
     </div>

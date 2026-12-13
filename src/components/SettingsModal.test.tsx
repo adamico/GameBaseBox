@@ -400,6 +400,14 @@ describe('SettingsView platform emulator settings', () => {
     expect(screen.getByText('WinUAE / UAE Executable')).toBeTruthy();
   });
 
+  test('explains the Browse buttons with a Tooltip, not a native title', () => {
+    currentSettings = makeSettings('c64', ['c64']);
+    openPlatform('Commodore 64');
+    const browse = screen.getAllByRole('button', { name: /^Browse/ })[0];
+    expect(browse.hasAttribute('title')).toBe(false);
+    expect(browse.getAttribute('aria-describedby')).toBeTruthy();
+  });
+
   test('does not show scraped media in platform paths', () => {
     currentSettings = makeSettings('c64', ['c64', 'atari800']);
 
