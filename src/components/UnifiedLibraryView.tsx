@@ -29,7 +29,7 @@ import { getNextLetterJump, LETTER_JUMP_LETTERS } from '../lib/library-navigatio
 
 // Windowed Subcomponents
 import { LibraryHeader } from './library/LibraryHeader';
-import { AlphabetJumpBar } from './AlphabetJumpBar';
+import { LetterJumpBar } from './LetterJumpBar';
 import { WindowGameShelf } from './library/WindowGameShelf';
 import { GridView } from './GridView';
 import { WindowGameListSection } from './library/WindowGameListSection';
@@ -96,6 +96,8 @@ interface UnifiedLibraryViewProps {
 
   // Fullscreen state persistence
   sessionState?: BigBoxSessionState | null;
+  /** Called once BigBox mode's rails have loaded, so the Launch splash can end. */
+  onBigBoxReady?: () => void;
   onSessionChange?: (session: BigBoxSessionState) => void;
   onRequestExit?: (snapshot: { dontAskAgain: boolean; focusedGameId: string | null; railId: string | null }) => void;
 }
@@ -140,6 +142,7 @@ export function UnifiedLibraryView({
   librarySize,
   persistWindowSize,
   sessionState,
+  onBigBoxReady,
   onSessionChange,
   onRequestExit,
 }: UnifiedLibraryViewProps) {
@@ -198,6 +201,10 @@ export function UnifiedLibraryView({
     searchInput: filters.searchQuery ?? '',
     loadFlatLibrary: usesRailGridNavigation,
   });
+
+  useEffect(() => {
+    if (usesBigBoxData && !bigboxLoading) onBigBoxReady?.();
+  }, [bigboxLoading, onBigBoxReady, usesBigBoxData]);
 
   const finalGenres = usesBigBoxData ? bigboxGenres : windowGenres;
   const finalSubGenres = usesBigBoxData ? bigboxSubGenres : windowSubGenres;
@@ -707,7 +714,6 @@ export function UnifiedLibraryView({
           key={`${filters.genre ?? 'none'}:${filters.subGenre ?? 'none'}:${isSubGenrePickerOpen ? 'open' : 'closed'}`}
           isOpen={isSubGenrePickerOpen}
           onClose={() => setIsSubGenrePickerOpen(false)}
-          onGamepadInput={onGamepadInput}
           onSelect={(subGenre) => {
             handleFiltersChange({ ...filters, subGenre });
             setIsSubGenrePickerOpen(false);
@@ -809,7 +815,6 @@ export function UnifiedLibraryView({
                         isActive={isActive}
                         isFavorite={isFavorite}
                         layout={layout}
-                        onFocus={(gameIndex) => focusRailItem(idx, rail.id, gameIndex)}
                         onSelectGame={(gameId) => {
                           const game = rail.games.find((candidate) => candidate.id === gameId);
                           if (game) {
@@ -889,7 +894,7 @@ export function UnifiedLibraryView({
 
       <div data-library-scroll-container className="no-scrollbar relative z-10 flex-1 overflow-y-auto overflow-x-hidden pl-8 pr-4">
         {(theme.layout.alphabetNavType === 'jump-bar' || theme.id === 'c64-edition' || theme.id === 'cyberpunk-crt') && (
-          <AlphabetJumpBar activeLetter={jumpLetter} onLetterSelect={handleLetterJump} />
+          <LetterJumpBar activeLetter={jumpLetter} onLetterSelect={handleLetterJump} />
         )}
 
         {viewMode === 'grid' ? (

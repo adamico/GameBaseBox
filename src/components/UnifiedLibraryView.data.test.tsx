@@ -21,7 +21,7 @@ vi.mock('../hooks/useBigBoxScrollSync', () => ({ useBigBoxScrollSync: () => ({ s
 vi.mock('../hooks/useFullscreenLayoutMetrics', () => ({ useFullscreenLayoutMetrics: () => ({ gridColumns: 6, maxVisibleSubGenres: 4 }) }));
 vi.mock('../lib/tauri-bridge', () => ({ exitApp: vi.fn(), getDbGames: vi.fn(), getDbGameCount: vi.fn(), getGenres: vi.fn(), getSubGenres: vi.fn(), isDebugMode: vi.fn().mockResolvedValue(false) }));
 vi.mock('./library/LibraryHeader', () => ({ LibraryHeader: () => null }));
-vi.mock('./AlphabetJumpBar', () => ({ AlphabetJumpBar: () => null }));
+vi.mock('./LetterJumpBar', () => ({ LetterJumpBar: () => null }));
 vi.mock('./library/C64EditionGrid', () => ({ C64EditionGrid: () => null }));
 vi.mock('./ControllerSearchKeyboard', () => ({ ControllerSearchKeyboard: () => null }));
 vi.mock('./SubGenrePickerModal', () => ({ SubGenrePickerModal: () => null }));

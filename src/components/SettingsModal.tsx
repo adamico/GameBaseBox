@@ -1,10 +1,9 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react';
 import { useSettings } from '../contexts/SettingsContext';
 import { useTheme } from '../contexts/ThemeContext';
-import { useGamepad } from '../hooks/useGamepad';
-import { useInputMode } from '../hooks/useInputMode';
+import { useKeyFocusVisible } from '../lib/input-modality';
 import { openDirectoryDialog, openFileDialog, openRetroArchCoreFileDialog } from '../lib/tauri-bridge';
 import { playUiSoundEffect } from '../lib/ui-sound-effects';
 import { AboutSettingsTab } from './settings/AboutSettingsTab';
@@ -14,7 +13,7 @@ import { MediaSettingsTab } from './settings/MediaSettingsTab';
 import { ContentSettingsTab } from './settings/ContentSettingsTab';
 import { MaintenanceSettingsTab } from './settings/MaintenanceSettingsTab';
 import { PlatformsSettingsTab } from './settings/PlatformsSettingsTab';
-import { ReimportConfirmDialog, type ReimportChoice } from './settings/ReimportConfirmDialog';
+import { ReimportConfirmDialog } from './settings/ReimportConfirmDialog';
 import { useRequestPlatformReimport } from '../contexts/PlatformReimportContext';
 import type { PlatformId } from '../types/platform';
 import {
@@ -23,13 +22,13 @@ import {
   getSettingsTabs,
   type EditableSettings,
   type SettingsTabId,
-  type SettingsTabOption,
 } from './settings/types';
 import { PLATFORM_PROFILES } from '../lib/platform-capabilities';
 import { useTranslation } from '../i18n';
 import { ArrowLeft, Check, FolderCog, Image, Info, Monitor, Palette, Settings as SettingsIcon, ShieldAlert, Wrench, type LucideIcon } from 'lucide-react';
-import { Button, FOCUS_RING } from './ui/Button';
+import { Button, FOCUS_RING, FOCUS_RING_SHOWN } from './ui/Button';
 import { Icon } from './ui/Icon';
+import { Dialog } from './ui/Dialog';
 
 /** How long the "Saved" confirmation stays up after a change. */
 const SAVED_NOTICE_MS = 1500;
@@ -50,16 +49,30 @@ interface SettingsViewProps {
 }
 
 type HeaderZone = 'tabs' | 'content' | 'header';
+type Direction = 'UP' | 'DOWN' | 'LEFT' | 'RIGHT';
+
+const ARROW_DIRECTIONS: Record<string, Direction> = {
+  ArrowUp: 'UP',
+  ArrowDown: 'DOWN',
+  ArrowLeft: 'LEFT',
+  ArrowRight: 'RIGHT',
+};
+
+/** In C64 Edition, F1/F3/F5/F7 jump to the first four categories. */
+const C64_TAB_KEYS = ['F1', 'F3', 'F5', 'F7'];
 
 export function SettingsView({ onBack, onOpenTigerHeli }: SettingsViewProps) {
   const { settings, updateSettings } = useSettings();
   const { theme } = useTheme();
   const { t } = useTranslation();
-  const { isMouseMode, onGamepadInput } = useInputMode();
+  // The focus ring shows only after keyboard or controller input (ADR 0001).
+  const keyFocusVisible = useKeyFocusVisible();
   const isFullscreenLayout = settings.isFullscreen;
   const [draft, setDraft] = useState<EditableSettings>(() => getEditableSettings(settings));
   const [activeTab, setActiveTab] = useState<SettingsTabId>('appearance');
   const [navZone, setNavZone] = useState<HeaderZone>('tabs');
+  const backButton = useRef<HTMLButtonElement>(null);
+  const categoryButtons = useRef<(HTMLButtonElement | null)[]>([]);
   const [focusedIdx, setFocusedIdx] = useState(0);
   const settingsTabs = useMemo(() => getSettingsTabs(settings), [settings]);
   const importedPlatformIds = useMemo(() => getImportedPlatformIds(settings), [settings]);
@@ -70,7 +83,6 @@ export function SettingsView({ onBack, onOpenTigerHeli }: SettingsViewProps) {
   ) ?? importedPlatformIds[0];
   const requestPlatformReimport = useRequestPlatformReimport();
   const [reimportConfirm, setReimportConfirm] = useState<PlatformId | null>(null);
-  const [reimportChoice, setReimportChoice] = useState<ReimportChoice>('cancel');
 
   const isC64Theme = theme.id === 'c64-edition';
 
@@ -104,7 +116,6 @@ export function SettingsView({ onBack, onOpenTigerHeli }: SettingsViewProps) {
 
   const openReimportConfirm = useCallback((platformId: PlatformId) => {
     void playUiSoundEffect('menu-move-1', 0.28);
-    setReimportChoice('cancel');
     setReimportConfirm(platformId);
   }, []);
 
@@ -116,32 +127,28 @@ export function SettingsView({ onBack, onOpenTigerHeli }: SettingsViewProps) {
     requestPlatformReimport(reimportConfirm);
   }, [reimportConfirm, requestPlatformReimport]);
 
-  const handleReimportDialogInput = useCallback((input: 'LEFT' | 'RIGHT' | 'SELECT' | 'BACK') => {
-    if (input === 'BACK') cancelReimport();
-    else if (input === 'SELECT') (reimportChoice === 'confirm' ? confirmReimport : cancelReimport)();
-    else setReimportChoice(input === 'RIGHT' ? 'confirm' : 'cancel');
-  }, [cancelReimport, confirmReimport, reimportChoice]);
+  // A control that takes real focus (a click, Tab) becomes the Focus too.
+  const focusContent = useCallback((index: number) => {
+    setNavZone('content');
+    setFocusedIdx(index);
+  }, []);
 
-  const focusContent = useCallback(
-    (index: number) => {
-      if (isMouseMode) {
-        setNavZone('content');
-        setFocusedIdx(index);
-      }
-    },
-    [isMouseMode],
-  );
-
-  // The focus ring shows only after keyboard or controller input (ADR 0001).
   const isContentFocused = useCallback(
-    (index: number) => !isMouseMode && navZone === 'content' && focusedIdx === index,
-    [isMouseMode, navZone, focusedIdx],
+    (index: number) => keyFocusVisible && navZone === 'content' && focusedIdx === index,
+    [keyFocusVisible, navZone, focusedIdx],
   );
 
   const browseDirectory = useCallback(async () => openDirectoryDialog(), []);
 
   const browseFile = useCallback(async () => openFileDialog(), []);
   const browseRetroArchCore = useCallback(async () => openRetroArchCoreFileDialog(), []);
+
+  // DOM focus follows Settings' own Focus in the header and the categories, so
+  // only one ring shows. This runs after the Dialog's initial focus, and wins.
+  useEffect(() => {
+    if (navZone === 'header') backButton.current?.focus();
+    if (navZone === 'tabs') categoryButtons.current[focusedIdx]?.focus();
+  }, [navZone, focusedIdx]);
 
   // Reset focus to top-leftmost element inside the content when active tab changes
   useEffect(() => {
@@ -174,7 +181,7 @@ export function SettingsView({ onBack, onOpenTigerHeli }: SettingsViewProps) {
   }, [activeTab, navZone]);
 
   const moveFocus = useCallback(
-    (dir: 'UP' | 'DOWN' | 'LEFT' | 'RIGHT') => {
+    (dir: Direction) => {
       void playUiSoundEffect('menu-move-1', 0.28);
 
       if (navZone === 'header') {
@@ -314,300 +321,204 @@ export function SettingsView({ onBack, onOpenTigerHeli }: SettingsViewProps) {
     }
   }, [focusedIdx, navZone, onBack, settingsTabs]);
 
-  // One listener for the life of the view, calling the latest handler. Swapping
-  // listeners on re-render dropped the first key after a mouse click, because the
-  // switch out of mouse mode re-rendered mid-dispatch and removed the listener.
-  const handleKeyDownRef = useRef<(event: KeyboardEvent) => void>(() => {});
-  useEffect(() => {
-    const listener = (event: KeyboardEvent) => handleKeyDownRef.current(event);
-    window.addEventListener('keydown', listener);
-    return () => window.removeEventListener('keydown', listener);
-  }, []);
+  // Keys reach Settings from inside its Dialog, which handles Esc and Tab and
+  // keeps them from window listeners underneath.
+  const handleKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
+    const tabJump = isC64Theme ? C64_TAB_KEYS.indexOf(event.key) : -1;
+    if (tabJump >= 0) {
+      event.preventDefault();
+      const tab = settingsTabs[tabJump];
+      if (tab) {
+        setActiveTab(tab.id);
+        setNavZone('content');
+        setFocusedIdx(0);
+      }
+      return;
+    }
 
-  useEffect(() => {
-    handleKeyDownRef.current = (event: KeyboardEvent) => {
-      onGamepadInput();
+    const direction = ARROW_DIRECTIONS[event.key];
+    if (direction) {
+      event.preventDefault();
+      moveFocus(direction);
+    }
+    if (event.key === 'Enter') {
+      event.preventDefault();
+      handleSelect();
+    }
+  };
 
-      if (reimportConfirm) {
-        const input = event.key === 'Escape' ? 'BACK'
-          : event.key === 'Enter' ? 'SELECT'
-          : event.key === 'ArrowLeft' || event.key === 'ArrowUp' ? 'LEFT'
-          : event.key === 'ArrowRight' || event.key === 'ArrowDown' ? 'RIGHT'
-          : null;
-        if (input) {
-          event.preventDefault();
-          handleReimportDialogInput(input);
-        }
-        return;
-      }
+  // B closes the Dialog itself.
+  const handleControllerButton = (button: string) => {
+    if (button === 'START') onBack();
+    if (button === 'UP' || button === 'DOWN' || button === 'LEFT' || button === 'RIGHT') moveFocus(button);
+    if (button === 'A') handleSelect();
 
-      if (isC64Theme) {
-        if (event.key === 'F1') {
-          event.preventDefault();
-          const tab = settingsTabs[0];
-          if (tab) {
-            setActiveTab(tab.id);
-            setNavZone('content');
-            setFocusedIdx(0);
-          }
-          return;
-        }
-        if (event.key === 'F3') {
-          event.preventDefault();
-          const tab = settingsTabs[1];
-          if (tab) {
-            setActiveTab(tab.id);
-            setNavZone('content');
-            setFocusedIdx(0);
-          }
-          return;
-        }
-        if (event.key === 'F5') {
-          event.preventDefault();
-          const tab = settingsTabs[2];
-          if (tab) {
-            setActiveTab(tab.id);
-            setNavZone('content');
-            setFocusedIdx(0);
-          }
-          return;
-        }
-        if (event.key === 'F7') {
-          event.preventDefault();
-          const tab = settingsTabs[3];
-          if (tab) {
-            setActiveTab(tab.id);
-            setNavZone('content');
-            setFocusedIdx(0);
-          }
-          return;
-        }
+    if (button === 'RB' || button === 'LB') {
+      const tabIds = settingsTabs.map((tab) => tab.id);
+      const currentIndex = tabIds.indexOf(activeTab);
+      const nextIndex =
+        button === 'RB'
+          ? (currentIndex + 1) % tabIds.length
+          : (currentIndex - 1 + tabIds.length) % tabIds.length;
+      setActiveTab(tabIds[nextIndex]);
+      if (navZone === 'tabs') {
+        setFocusedIdx(nextIndex);
       }
-
-      if (event.key === 'Escape') {
-        event.preventDefault();
-        onBack();
-      }
-      if (event.key === 'ArrowUp') {
-        event.preventDefault();
-        moveFocus('UP');
-      }
-      if (event.key === 'ArrowDown') {
-        event.preventDefault();
-        moveFocus('DOWN');
-      }
-      if (event.key === 'ArrowLeft') {
-        event.preventDefault();
-        moveFocus('LEFT');
-      }
-      if (event.key === 'ArrowRight') {
-        event.preventDefault();
-        moveFocus('RIGHT');
-      }
-      if (event.key === 'Enter') {
-        event.preventDefault();
-        handleSelect();
-      }
-    };
-
-  }, [handleSelect, handleReimportDialogInput, moveFocus, onBack, onGamepadInput, isC64Theme, reimportConfirm, settingsTabs]);
-
-  useGamepad({
-    onButtonDown: (button) => {
-      onGamepadInput();
-      if (reimportConfirm) {
-        if (button === 'B') handleReimportDialogInput('BACK');
-        if (button === 'A') handleReimportDialogInput('SELECT');
-        if (button === 'LEFT' || button === 'UP') handleReimportDialogInput('LEFT');
-        if (button === 'RIGHT' || button === 'DOWN') handleReimportDialogInput('RIGHT');
-        return;
-      }
-      if (button === 'B' || button === 'START') onBack();
-      if (button === 'UP' || button === 'DOWN' || button === 'LEFT' || button === 'RIGHT') moveFocus(button);
-      if (button === 'A') handleSelect();
-
-      if (button === 'RB' || button === 'LB') {
-        const tabIds = settingsTabs.map((tab) => tab.id);
-        const currentIndex = tabIds.indexOf(activeTab);
-        const nextIndex =
-          button === 'RB'
-            ? (currentIndex + 1) % tabIds.length
-            : (currentIndex - 1 + tabIds.length) % tabIds.length;
-        setActiveTab(tabIds[nextIndex]);
-        if (navZone === 'tabs') {
-          setFocusedIdx(nextIndex);
-        }
-      }
-    },
-  });
+    }
+  };
 
   const contentNavProps = {
-    isMouseMode,
-    onMouseFocus: focusContent,
+    onControlFocus: focusContent,
     isFocused: isContentFocused,
   };
 
   // F1/F3/F5/F7 jump to the first four categories, in C64 Edition only.
-  const getC64KeyHint = (idx: number) => (isC64Theme ? ['F1', 'F3', 'F5', 'F7'][idx] ?? null : null);
-
-  const getTabLabel = (tab: SettingsTabOption) => {
-    switch (tab.id) {
-      case 'appearance':
-        return t('settings.appearance');
-      case 'display':
-        return t('settings.display');
-      case 'media':
-        return t('settings.media');
-      case 'content':
-        return t('settings.content');
-      case 'about':
-        return t('settings.about');
-      case 'maintenance':
-        return t('settings.maintenance');
-      case 'platforms':
-        return t('settings.platforms');
-      default:
-        return tab.label;
-    }
-  };
+  const getC64KeyHint = (idx: number) => (isC64Theme ? C64_TAB_KEYS[idx] ?? null : null);
 
   return (
-    <div className="flex h-full min-h-0 w-full flex-col overflow-hidden bg-theme-background text-theme-text font-sans select-none">
-      <div
-        className={`sticky top-0 z-20 flex flex-wrap items-center justify-between gap-2 border-b ${
-          theme.effects.steppedBorders ? 'border-theme-outline border-b-4' : 'border-theme-outline-variant'
-        } bg-theme-surface shadow-lg shrink-0 ${
-          isFullscreenLayout ? 'px-8 py-5 xl:px-12' : 'px-4 py-3'
-        }`}
-      >
-        <div className="flex items-center gap-2 sm:gap-4 min-w-0">
-          <Button
-            onClick={onBack}
-            size="sm"
-            className={!isMouseMode && navZone === 'header' ? 'outline-solid outline-2 outline-offset-2 outline-theme-primary' : ''}
-          >
-            <Icon icon={ArrowLeft} size="sm" />
-            <span className="hidden sm:inline">{t('common.backToLibrary')}</span>
-            <span className="sm:hidden">{t('common.back')}</span>
-          </Button>
-          <h2 className="flex items-center gap-2 text-base sm:text-xl font-black uppercase tracking-widest text-theme-text truncate">
-            <Icon icon={SettingsIcon} />
-            {t('settings.title')}
-          </h2>
-        </div>
-
-        <span role="status" className="flex min-h-5 items-center gap-1 text-xs font-bold uppercase tracking-widest text-theme-text">
-          {savedNoticeKey > 0 && (
-            <>
-              <Icon icon={Check} size="sm" />
-              {t('common.saved')}
-            </>
-          )}
+    <Dialog
+      title={(
+        <span className="flex items-center gap-2 text-base sm:text-xl font-black uppercase tracking-widest">
+          <Icon icon={SettingsIcon} />
+          {t('settings.title')}
         </span>
-      </div>
-
+      )}
+      onClose={onBack}
+      onControllerButton={handleControllerButton}
+      className={isFullscreenLayout ? 'h-[94vh] max-h-[94vh] max-w-[96vw]' : 'h-[90vh] max-h-[90vh] max-w-[1600px]'}
+    >
       <div
-        className={`flex flex-1 overflow-hidden ${
-          isFullscreenLayout
-            ? 'w-full gap-8 px-8 py-8 xl:px-12 2xl:gap-10'
-            : 'mx-auto w-full max-w-[1600px] gap-6 p-6'
-        }`}
+        className="flex h-full min-h-0 w-full flex-col overflow-hidden text-theme-text font-sans select-none"
+        onKeyDown={handleKeyDown}
       >
-        <nav
-          aria-label={t('settings.categoriesTitle')}
-          className={`flex flex-col pb-4 shrink-0 ${
-            isFullscreenLayout ? 'w-[320px] pr-4 2xl:w-[360px]' : 'w-64 pr-2'
-          }`}
+        <div
+          className={`flex flex-wrap items-center justify-between gap-2 border-b ${
+            theme.effects.steppedBorders ? 'border-theme-outline border-b-4' : 'border-theme-outline-variant'
+          } shrink-0 pb-3`}
         >
-          <div className="mb-2 px-3 text-xs font-bold uppercase tracking-widest text-theme-text-muted">
-            {t('settings.categoriesTitle')}
+          <div className="flex items-center gap-2 sm:gap-4 min-w-0">
+            <Button
+              ref={backButton}
+              onClick={onBack}
+              size="sm"
+              className={keyFocusVisible && navZone === 'header' ? FOCUS_RING_SHOWN : ''}
+            >
+              <Icon icon={ArrowLeft} size="sm" />
+              <span className="hidden sm:inline">{t('common.backToLibrary')}</span>
+              <span className="sm:hidden">{t('common.back')}</span>
+            </Button>
           </div>
-          <ul className="flex flex-1 flex-col gap-1 overflow-y-auto min-h-0 p-1">
-            {settingsTabs.map((tab, idx) => {
-              const isActive = activeTab === tab.id;
-              const isFocused = !isMouseMode && navZone === 'tabs' && focusedIdx === idx;
-              const keyHint = getC64KeyHint(idx);
-              return (
-                <li key={tab.id}>
-                  <button
-                    type="button"
-                    aria-current={isActive ? 'page' : undefined}
-                    onClick={() => setActiveTab(tab.id)}
-                    className={`flex w-full items-center gap-3 px-3 py-2 text-left text-sm font-semibold transition-colors ${FOCUS_RING} ${
-                      theme.effects.steppedBorders ? '' : 'rounded-theme-lg'
-                    } ${
-                      isActive
-                        ? 'bg-theme-primary-container text-theme-text'
-                        : 'text-theme-text-muted hover:bg-theme-surface hover:text-theme-text'
-                    } ${isFocused ? 'outline-solid outline-2 outline-offset-2 outline-theme-primary' : ''}`}
-                  >
-                    <Icon icon={TAB_ICONS[tab.id] ?? FolderCog} />
-                    <span className="min-w-0 flex-1 truncate">{getTabLabel(tab)}</span>
-                    {keyHint && (
-                      <kbd className="font-mono text-xs">{keyHint}</kbd>
-                    )}
-                  </button>
-                </li>
-              );
-            })}
-          </ul>
-        </nav>
+
+          <span role="status" className="flex min-h-5 items-center gap-1 text-xs font-bold uppercase tracking-widest text-theme-text">
+            {savedNoticeKey > 0 && (
+              <>
+                <Icon icon={Check} size="sm" />
+                {t('common.saved')}
+              </>
+            )}
+          </span>
+        </div>
 
         <div
-          className={`relative flex flex-1 flex-col overflow-hidden shadow-2xl theme-panel ${
-            theme.effects.steppedBorders ? 'stepped-border' : 'rounded-theme-xl border border-theme-outline-variant'
-          } bg-theme-surface/15 ${
-            isFullscreenLayout ? 'min-w-0' : ''
+          className={`flex min-h-0 flex-1 overflow-hidden pt-4 ${
+            isFullscreenLayout ? 'w-full gap-8 2xl:gap-10' : 'w-full gap-6'
           }`}
         >
-          {theme.id === 'arcade-void' && (
-            <div className="absolute inset-x-0 top-0 z-10 h-1 bg-gradient-to-r from-transparent via-theme-primary/50 to-transparent" />
-          )}
+          <nav
+            aria-label={t('settings.categoriesTitle')}
+            className={`flex flex-col pb-4 shrink-0 ${
+              isFullscreenLayout ? 'w-[320px] pr-4 2xl:w-[360px]' : 'w-64 pr-2'
+            }`}
+          >
+            <div className="mb-2 px-3 text-xs font-bold uppercase tracking-widest text-theme-text-muted">
+              {t('settings.categoriesTitle')}
+            </div>
+            <ul className="flex flex-1 flex-col gap-1 overflow-y-auto min-h-0 p-1">
+              {settingsTabs.map((tab, idx) => {
+                const isActive = activeTab === tab.id;
+                const isFocused = keyFocusVisible && navZone === 'tabs' && focusedIdx === idx;
+                const keyHint = getC64KeyHint(idx);
+                return (
+                  <li key={tab.id}>
+                    <button
+                      ref={(element) => { categoryButtons.current[idx] = element; }}
+                      type="button"
+                      aria-current={isActive ? 'page' : undefined}
+                      onClick={() => setActiveTab(tab.id)}
+                      className={`flex w-full items-center gap-3 px-3 py-2 text-left text-sm font-semibold transition-colors ${FOCUS_RING} ${
+                        theme.effects.steppedBorders ? '' : 'rounded-theme-lg'
+                      } ${
+                        isActive
+                          ? 'bg-theme-primary-container text-theme-text'
+                          : 'text-theme-text-muted hover:bg-theme-surface hover:text-theme-text'
+                      } ${isFocused ? FOCUS_RING_SHOWN : ''}`}
+                    >
+                      <Icon icon={TAB_ICONS[tab.id] ?? FolderCog} />
+                      <span className="min-w-0 flex-1 truncate">{t(`settings.${tab.id}`)}</span>
+                      {keyHint && (
+                        <kbd className="font-mono text-xs">{keyHint}</kbd>
+                      )}
+                    </button>
+                  </li>
+                );
+              })}
+            </ul>
+          </nav>
 
-          <div className={`flex-1 overflow-y-auto ${isFullscreenLayout ? 'p-10 xl:p-12 2xl:p-14' : 'p-8'}`}>
-            {activeTab === 'appearance' && (
-              <AppearanceSettingsTab draft={draft} setField={setField} onSaved={showSavedNotice} {...contentNavProps} />
+          <div
+            className={`relative flex flex-1 flex-col overflow-hidden shadow-2xl theme-panel ${
+              theme.effects.steppedBorders ? 'stepped-border' : 'rounded-theme-xl border border-theme-outline-variant'
+            } bg-theme-surface/15 ${
+              isFullscreenLayout ? 'min-w-0' : ''
+            }`}
+          >
+            {theme.id === 'arcade-void' && (
+              <div className="absolute inset-x-0 top-0 z-10 h-1 bg-gradient-to-r from-transparent via-theme-primary/50 to-transparent" />
             )}
-            {activeTab === 'display' && (
-              <DisplaySettingsTab draft={draft} setField={setField} {...contentNavProps} />
-            )}
-            {activeTab === 'media' && (
-              <MediaSettingsTab draft={draft} setField={setField} {...contentNavProps} />
-            )}
-            {activeTab === 'content' && (
-              <ContentSettingsTab draft={draft} setField={setField} {...contentNavProps} />
-            )}
-            {activeTab === 'platforms' && selectedPlatformId && (
-              <PlatformsSettingsTab
-                draft={draft}
-                setField={setField}
-                importedPlatformIds={importedPlatformIds}
-                selectedPlatformId={selectedPlatformId}
-                onSelectPlatform={setChosenPlatformId}
-                onBrowseDirectory={browseDirectory}
-                onBrowseFile={browseFile}
-                onBrowseRetroArchCore={browseRetroArchCore}
-                onRequestReimport={requestPlatformReimport ? openReimportConfirm : undefined}
-                {...contentNavProps}
-              />
-            )}
-            {activeTab === 'maintenance' && <MaintenanceSettingsTab />}
-            {activeTab === 'about' && (
-              <AboutSettingsTab onOpenTigerHeli={onOpenTigerHeli} {...contentNavProps} />
-            )}
+
+            <div className={`flex-1 overflow-y-auto ${isFullscreenLayout ? 'p-10 xl:p-12 2xl:p-14' : 'p-8'}`}>
+              {activeTab === 'appearance' && (
+                <AppearanceSettingsTab draft={draft} setField={setField} onSaved={showSavedNotice} {...contentNavProps} />
+              )}
+              {activeTab === 'display' && (
+                <DisplaySettingsTab draft={draft} setField={setField} {...contentNavProps} />
+              )}
+              {activeTab === 'media' && (
+                <MediaSettingsTab draft={draft} setField={setField} {...contentNavProps} />
+              )}
+              {activeTab === 'content' && (
+                <ContentSettingsTab draft={draft} setField={setField} {...contentNavProps} />
+              )}
+              {activeTab === 'platforms' && selectedPlatformId && (
+                <PlatformsSettingsTab
+                  draft={draft}
+                  setField={setField}
+                  importedPlatformIds={importedPlatformIds}
+                  selectedPlatformId={selectedPlatformId}
+                  onSelectPlatform={setChosenPlatformId}
+                  onBrowseDirectory={browseDirectory}
+                  onBrowseFile={browseFile}
+                  onBrowseRetroArchCore={browseRetroArchCore}
+                  onRequestReimport={requestPlatformReimport ? openReimportConfirm : undefined}
+                  {...contentNavProps}
+                />
+              )}
+              {activeTab === 'maintenance' && <MaintenanceSettingsTab />}
+              {activeTab === 'about' && (
+                <AboutSettingsTab onOpenTigerHeli={onOpenTigerHeli} {...contentNavProps} />
+              )}
+            </div>
           </div>
         </div>
+        {reimportConfirm && (
+          <ReimportConfirmDialog
+            platformName={PLATFORM_PROFILES[reimportConfirm].displayName}
+            onCancel={cancelReimport}
+            onConfirm={confirmReimport}
+          />
+        )}
       </div>
-      {reimportConfirm && (
-        <ReimportConfirmDialog
-          platformName={PLATFORM_PROFILES[reimportConfirm].displayName}
-          choice={reimportChoice}
-          onChoiceChange={setReimportChoice}
-          onCancel={cancelReimport}
-          onConfirm={confirmReimport}
-        />
-      )}
-    </div>
+    </Dialog>
   );
 }
 

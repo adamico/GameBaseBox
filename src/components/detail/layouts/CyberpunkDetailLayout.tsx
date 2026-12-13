@@ -50,6 +50,7 @@ export function CyberpunkDetailLayout({ vm }: { vm: DetailViewModel }) {
     handleLaunchVersion,
     handleFullscreenMedia,
   } = vm;
+  const { configuredEmulatorName } = getPlatformLaunchSettings(settings);
   return (
                 <div
                   className="grid h-full min-h-0"
@@ -86,7 +87,7 @@ export function CyberpunkDetailLayout({ vm }: { vm: DetailViewModel }) {
                         >
                           <Icon icon={ExternalLink} size="sm" />
                           {t('detail.externalLaunch')}
-                          <span className="font-bold">· {getPlatformLaunchSettings(settings).providerLabel}</span>
+                          {configuredEmulatorName ? <span className="font-bold">· {configuredEmulatorName}</span> : null}
                         </button>
                         {canPlayEmbedded && (
                           <button

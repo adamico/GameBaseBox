@@ -6,16 +6,11 @@ import { useFavorites } from './useFavorites';
 import { Game } from '../types/game';
 import { GameFilters, GameSortColumn, getDbGames } from '../lib/tauri-bridge';
 import { followFocusedCard } from '../lib/rail-scroll';
+import { getLetterJumpLetter } from '../lib/library-navigation';
 
 export type LibraryViewMode = 'grid' | 'list' | 'settings';
 const LIBRARY_PAGE_SIZE = 120;
 const PAGE_PREFETCH_THRESHOLD = 16;
-
-/** The Letter jump's letter for a game: A–Z, or '#' for anything else. */
-export function getLetterJumpLetter(name: string): string {
-  const first = name.trim().charAt(0).toUpperCase();
-  return first >= 'A' && first <= 'Z' ? first : '#';
-}
 
 export function getLibraryRefreshToken(settings: Settings): string {
   const library = settings.platformSettings[settings.activePlatformId]?.library;
@@ -159,31 +154,36 @@ export function useLibraryBrowserState() {
     libraryRefreshToken,
   ]);
 
-  const loadNextPage = useCallback(async () => {
-    if (!libraryEnabled || !hasMorePagesRef.current || isLoadingNextPageRef.current) {
-      return;
-    }
-
+  /**
+   * Fetches the page after the games loaded so far and appends it. Resolves to
+   * every game loaded, or null when the query changed while it was on its way.
+   */
+  const appendNextPage = useCallback(async (): Promise<Game[] | null> => {
     isLoadingNextPageRef.current = true;
     const generation = queryGenerationRef.current;
     try {
-      const nextPage = await getDbGames(
-        LIBRARY_PAGE_SIZE,
-        games.length,
-        queryFilters,
-        settings.activePlatformId,
-      );
-      if (generation !== queryGenerationRef.current) return;
+      const loaded = gamesRef.current;
+      const nextPage = await getDbGames(LIBRARY_PAGE_SIZE, loaded.length, queryFilters, settings.activePlatformId);
+      if (generation !== queryGenerationRef.current) return null;
       hasMorePagesRef.current = nextPage.length === LIBRARY_PAGE_SIZE;
-      if (nextPage.length > 0) {
-        setGames((current) => generation === queryGenerationRef.current ? [...current, ...nextPage] : current);
-      }
+      if (nextPage.length === 0) return loaded;
+      const nextGames = [...loaded, ...nextPage];
+      gamesRef.current = nextGames;
+      setGames(nextGames);
+      return nextGames;
     } finally {
       if (generation === queryGenerationRef.current) {
         isLoadingNextPageRef.current = false;
       }
     }
-  }, [libraryEnabled, queryFilters, games.length, settings.activePlatformId]);
+  }, [queryFilters, settings.activePlatformId]);
+
+  const loadNextPage = useCallback(async () => {
+    if (!libraryEnabled || !hasMorePagesRef.current || isLoadingNextPageRef.current) {
+      return;
+    }
+    await appendNextPage();
+  }, [appendNextPage, libraryEnabled]);
 
   useEffect(() => {
     if (focusedIndex >= games.length - PAGE_PREFETCH_THRESHOLD) {
@@ -294,28 +294,16 @@ export function useLibraryBrowserState() {
         continue;
       }
 
-      isLoadingNextPageRef.current = true;
-      try {
-        const loaded = gamesRef.current;
-        const nextPage = await getDbGames(LIBRARY_PAGE_SIZE, loaded.length, queryFilters, settings.activePlatformId);
-        if (generation !== queryGenerationRef.current) return -1;
-        hasMorePagesRef.current = nextPage.length === LIBRARY_PAGE_SIZE;
-        const nextGames = [...loaded, ...nextPage];
-        gamesRef.current = nextGames;
-        setGames(nextGames);
-        index = nextGames.findIndex(matches);
-      } finally {
-        if (generation === queryGenerationRef.current) {
-          isLoadingNextPageRef.current = false;
-        }
-      }
+      const loaded = await appendNextPage();
+      if (!loaded) return -1;
+      index = loaded.findIndex(matches);
     }
 
     if (index >= 0) {
       setFocusedIndex(index);
     }
     return index;
-  }, [libraryEnabled, queryFilters, settings.activePlatformId]);
+  }, [appendNextPage, libraryEnabled]);
 
   const handleSort = useCallback((column: keyof Game) => {
     if (column !== 'name' && column !== 'year' && column !== 'publisher' && column !== 'parentGenre') return;

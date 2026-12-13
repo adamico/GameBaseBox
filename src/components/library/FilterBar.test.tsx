@@ -72,6 +72,22 @@ describe('filter bar with a controller', () => {
     expect(filtersShown()).toEqual({ genre: 'Arcade' });
   });
 
+  it('keeps the disabled Sub-genre button focusable, so keyboard and controller users reach its explanation', () => {
+    render(<Bar />);
+    const subGenre = screen.getByRole('button', { name: /^Sub-Genre/ });
+    expect(subGenre.getAttribute('aria-disabled')).toBe('true');
+    expect(subGenre.hasAttribute('disabled')).toBe(false);
+
+    subGenre.focus();
+    expect(document.activeElement).toBe(subGenre);
+    fireEvent.focus(subGenre);
+    expect(screen.getByRole('tooltip').textContent).toBe('Pick a genre first');
+
+    fireEvent.click(subGenre);
+    fireEvent.keyDown(subGenre, { key: 'Enter' });
+    expect(screen.queryByRole('dialog')).toBeNull();
+  });
+
   it('shows "N of M games" with a Filter set and "M games" without', () => {
     const { unmount } = render(<Bar initial={{ genre: 'Arcade' }} />);
     expect(screen.getByTestId('result-count').textContent).toBe('3 of 30,000 games');

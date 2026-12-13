@@ -210,8 +210,7 @@ describe('Comprehensive UI Localization Tests', () => {
         onBrowseDirectory={async () => null}
         onBrowseFile={async () => null}
         onBrowseRetroArchCore={async () => null}
-        isMouseMode={true}
-        onMouseFocus={() => {}}
+        onControlFocus={() => {}}
         isFocused={() => false}
       />,
       'tr'

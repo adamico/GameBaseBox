@@ -11,18 +11,10 @@ export type SettingsTabId =
   | 'maintenance'
   | 'about';
 
+/** A Settings category. Its label is the `settings.<id>` translation. */
 export interface SettingsTabOption {
   id: SettingsTabId;
-  label: string;
 }
-
-const STATIC_SETTINGS_TABS: SettingsTabOption[] = [
-  { id: 'appearance', label: 'Theme & UI' },
-  { id: 'display', label: 'Display & Video' },
-  { id: 'media', label: 'Media & Gallery' },
-  { id: 'content', label: 'Content Filter' },
-  { id: 'about', label: 'About & Credits' },
-];
 
 /** The imported Platforms, in menu order. */
 export function getImportedPlatformIds(settings: Pick<Settings, 'platformSettings'>): PlatformId[] {
@@ -33,15 +25,15 @@ export function getImportedPlatformIds(settings: Pick<Settings, 'platformSetting
 
 export function getSettingsTabs(settings: Pick<Settings, 'platformSettings'>): SettingsTabOption[] {
   const hasImportedPlatform = getImportedPlatformIds(settings).length > 0;
-
-  return [
-    STATIC_SETTINGS_TABS[0], // appearance
-    STATIC_SETTINGS_TABS[1], // display
-    STATIC_SETTINGS_TABS[2], // media
-    STATIC_SETTINGS_TABS[3], // content
-    ...(hasImportedPlatform ? [{ id: 'platforms' as const, label: 'Platforms' }] : []),
-    STATIC_SETTINGS_TABS[4], // about
+  const ids: SettingsTabId[] = [
+    'appearance',
+    'display',
+    'media',
+    'content',
+    ...(hasImportedPlatform ? ['platforms' as const] : []),
+    'about',
   ];
+  return ids.map((id) => ({ id }));
 }
 
 export type EditableSettings = Pick<
@@ -94,7 +86,7 @@ export function getEditableSettings(settings: Settings): EditableSettings {
 }
 
 export interface ContentNavProps {
-  isMouseMode: boolean;
-  onMouseFocus: (index: number) => void;
+  /** Makes the control at this index the Focus when it takes real focus. */
+  onControlFocus: (index: number) => void;
   isFocused: (index: number) => boolean;
 }

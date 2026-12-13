@@ -4,7 +4,7 @@ import { useState, useRef, useEffect, useCallback, useEffectEvent } from 'react'
 import { useGamepad } from './useGamepad';
 
 import { playUiSoundEffect } from '../lib/ui-sound-effects';
-import { lastInputWasKeys } from '../lib/input-modality';
+import { useKeyFocusVisible } from '../lib/input-modality';
 
 export type DetailZone =
   | 'play'
@@ -39,7 +39,6 @@ export interface DetailNavigationHook {
   registerAction: (zone: DetailZone, action: () => void) => void;
   registerTabActions: (actions: { previous?: () => void; next?: () => void }) => void;
   registerDirectionalOverride: (zone: DetailZone, handler: (dir: Direction) => boolean) => void;
-  isMouseMode: boolean;
   lastAction: string;
 }
 
@@ -58,11 +57,9 @@ export function useDetailNavigation({ onBack, initialZone = 'play', config, enab
   const directionalOverridesRef = useRef<Partial<Record<DetailZone, (dir: Direction) => boolean>>>({});
   
   const [lastAction, setLastAction] = useState<string>('Ready');
-  const [isMouseMode, setIsMouseMode] = useState(true);
-  const isMouseModeRef = useRef(true);
   // The ring follows key input only: hidden after a pointer opened the page,
   // shown once a key or controller button is pressed, and never hidden again.
-  const [focusVisible, setFocusVisible] = useState(lastInputWasKeys);
+  const focusVisible = useKeyFocusVisible();
 
   const debug = (msg: string) => {
     console.log(`[useDetailNavigation] ${msg}`);
@@ -74,14 +71,6 @@ export function useDetailNavigation({ onBack, initialZone = 'play', config, enab
       return false;
     }
     return Boolean(document.querySelector('[data-detail-modal="open"]'));
-  }, []);
-
-  const setControllerMode = useCallback(() => {
-    setFocusVisible(true);
-    if (isMouseModeRef.current) {
-      isMouseModeRef.current = false;
-      setIsMouseMode(false);
-    }
   }, []);
 
   const setFocusedZone = useCallback((zone: DetailZone) => {
@@ -130,21 +119,8 @@ export function useDetailNavigation({ onBack, initialZone = 'play', config, enab
     directionalOverridesRef.current[zone] = handler;
   }, []);
 
-  useEffect(() => {
-    const onMouseMove = () => {
-      if (!isMouseModeRef.current) {
-        isMouseModeRef.current = true;
-        setIsMouseMode(true);
-      }
-    };
-
-    // Hover and the wheel never move Focus (ADR 0001): the wheel is left to the
-    // browser so it scrolls the panel under the pointer.
-    window.addEventListener('mousemove', onMouseMove);
-    return () => {
-      window.removeEventListener('mousemove', onMouseMove);
-    };
-  }, []);
+  // Hover and the wheel never move Focus (ADR 0001): the wheel is left to the
+  // browser so it scrolls the panel under the pointer.
 
   // Combined Controller Handler
   useGamepad({
@@ -152,7 +128,6 @@ export function useDetailNavigation({ onBack, initialZone = 'play', config, enab
       if (!enabled || hasBlockingModal()) {
         return;
       }
-      setControllerMode();
       if (btn === 'LB') {
         void playUiSoundEffect('menu-move-1', 0.28);
         debug('Previous tab');
@@ -182,7 +157,6 @@ export function useDetailNavigation({ onBack, initialZone = 'play', config, enab
 
     if (e.key === 'Tab') {
       e.preventDefault();
-      setControllerMode();
       if (e.shiftKey) {
         void playUiSoundEffect('menu-move-1', 0.28);
         debug('Previous tab');
@@ -197,7 +171,6 @@ export function useDetailNavigation({ onBack, initialZone = 'play', config, enab
 
     if (e.key === 'PageUp' || e.key === '[') {
       e.preventDefault();
-      setControllerMode();
       void playUiSoundEffect('menu-move-1', 0.28);
       debug('Previous tab');
       tabActionsRef.current.previous?.();
@@ -206,14 +179,12 @@ export function useDetailNavigation({ onBack, initialZone = 'play', config, enab
 
     if (e.key === 'PageDown' || e.key === ']') {
       e.preventDefault();
-      setControllerMode();
       void playUiSoundEffect('menu-move-1', 0.28);
       debug('Next tab');
       tabActionsRef.current.next?.();
       return;
     }
 
-    setControllerMode();
     if (e.key === 'ArrowLeft')  { e.preventDefault(); moveZone('left'); }
     if (e.key === 'ArrowRight') { e.preventDefault(); moveZone('right'); }
     if (e.key === 'ArrowUp')    { e.preventDefault(); moveZone('up'); }
@@ -235,5 +206,5 @@ export function useDetailNavigation({ onBack, initialZone = 'play', config, enab
       : ''
   , [isFocused]);
 
-  return { focusedZone, setFocusedZone, focusVisible, isFocused, focusCls, registerAction, registerTabActions, registerDirectionalOverride, isMouseMode, lastAction };
+  return { focusedZone, setFocusedZone, focusVisible, isFocused, focusCls, registerAction, registerTabActions, registerDirectionalOverride, lastAction };
 }

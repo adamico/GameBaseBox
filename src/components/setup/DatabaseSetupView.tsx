@@ -350,7 +350,7 @@ export function DatabaseSetupView({
                           value={folderSettings[folderKey] || ''}
                           onChange={(event) => onFolderChange?.(folderKey, event.target.value)}
                           disabled={isImporting}
-                          className="min-w-0 flex-1 rounded-theme-md border border-theme-outline/20 bg-theme-surface/30 px-4 py-3 text-sm text-theme-text outline-none transition-all placeholder:text-theme-text-muted/40 focus:border-theme-primary disabled:cursor-not-allowed disabled:opacity-45"
+                          className="min-w-0 flex-1 rounded-theme-md border border-theme-outline/20 bg-theme-surface/30 px-4 py-3 text-sm text-theme-text outline-none transition-all placeholder:text-theme-text-muted focus:border-theme-primary disabled:cursor-not-allowed disabled:opacity-45"
                           placeholder={t('setup.selectFolder', { folder: getFolderLabel(folderKey) })}
                           style={{
                             borderWidth: theme.effects.steppedBorders ? '2px' : '1px'

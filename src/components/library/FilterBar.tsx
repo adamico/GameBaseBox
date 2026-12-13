@@ -1,13 +1,13 @@
 "use client";
 
-import { useEffect, useRef, useState, type Dispatch, type KeyboardEvent, type SetStateAction } from 'react';
-import { Check, ChevronDown, X } from 'lucide-react';
+import { useRef, useState, type Dispatch, type SetStateAction } from 'react';
+import { ChevronDown, X } from 'lucide-react';
 import type { GameFilters } from '../../lib/tauri-bridge';
-import { useGamepad } from '../../hooks/useGamepad';
 import { useTranslation } from '../../i18n';
-import { Button, FOCUS_RING } from '../ui/Button';
+import { Button } from '../ui/Button';
 import { Dialog } from '../ui/Dialog';
 import { Icon } from '../ui/Icon';
+import { OptionGrid } from '../ui/OptionGrid';
 import { Tooltip } from '../ui/Tooltip';
 
 interface FilterBarProps {
@@ -162,7 +162,7 @@ interface FilterButtonProps {
   buttonRef: React.RefObject<HTMLButtonElement | null>;
   label: string;
   value?: string;
-  /** Set to disable the button; shown as its tooltip. */
+  /** Set to disable the button (it stays focusable); shown as its tooltip. */
   disabledReason?: string;
   onOpen: (button: HTMLButtonElement) => void;
   onClear: () => void;
@@ -176,11 +176,15 @@ function FilterButton({ buttonRef, label, value, disabledReason, onOpen, onClear
       <Tooltip content={tooltip}>
         <Button
           ref={buttonRef}
-          disabled={Boolean(disabledReason)}
+          // aria-disabled, not disabled: the button stays focusable so keyboard
+          // and controller users reach the tooltip that says why.
+          aria-disabled={disabledReason ? true : undefined}
           aria-haspopup="dialog"
-          onClick={(event) => onOpen(event.currentTarget)}
+          onClick={(event) => {
+            if (!disabledReason) onOpen(event.currentTarget);
+          }}
           // Disabled stays readable: a dashed border and muted text instead of the usual fade.
-          className={`${value ? 'border-[var(--theme-primary)]' : ''} disabled:border-dashed disabled:text-[var(--theme-text-muted)] disabled:opacity-100`}
+          className={`${value ? 'border-[var(--theme-primary)]' : ''} aria-disabled:cursor-not-allowed aria-disabled:border-dashed aria-disabled:text-[var(--theme-text-muted)] aria-disabled:hover:bg-[var(--theme-surface)]`}
         >
           {value ? (
             <>
@@ -204,15 +208,6 @@ function FilterButton({ buttonRef, label, value, disabledReason, onOpen, onClear
   );
 }
 
-type Move = 'LEFT' | 'RIGHT' | 'UP' | 'DOWN';
-
-const KEY_MOVES: Record<string, Move> = {
-  ArrowLeft: 'LEFT',
-  ArrowRight: 'RIGHT',
-  ArrowUp: 'UP',
-  ArrowDown: 'DOWN',
-};
-
 interface FilterPopoverProps {
   anchor: HTMLElement | null;
   title: string;
@@ -225,80 +220,15 @@ interface FilterPopoverProps {
 }
 
 /** A grid of every option, starting with "All …", in a popover under its Filter button. */
-function FilterPopover({ anchor, title, onClose, ...grid }: FilterPopoverProps) {
+function FilterPopover({ anchor, title, onClose, allLabel, options, selected, onPick }: FilterPopoverProps) {
   return (
     <Dialog title={title} onClose={onClose} anchor={anchor} className="w-[min(60rem,calc(100vw-16px))]">
-      <FilterGrid {...grid} />
+      <OptionGrid<string | undefined>
+        options={[{ label: allLabel, value: undefined }, ...options.map((option) => ({ label: option, value: option }))]}
+        selected={selected}
+        onPick={onPick}
+        className="grid-cols-2 md:grid-cols-3 lg:grid-cols-4"
+      />
     </Dialog>
-  );
-}
-
-/** Rendered inside the Dialog, so it receives the controller while the popover is open. */
-function FilterGrid({ allLabel, options, selected, onPick }: Pick<FilterPopoverProps, 'allLabel' | 'options' | 'selected' | 'onPick'>) {
-  const choices: { label: string; value: string | undefined }[] = [
-    { label: allLabel, value: undefined },
-    ...options.map((option) => ({ label: option, value: option })),
-  ];
-  const [activeIndex, setActiveIndex] = useState(() => Math.max(choices.findIndex((choice) => choice.value === selected), 0));
-  const buttons = useRef<(HTMLButtonElement | null)[]>([]);
-  const last = choices.length - 1;
-
-  // Focus follows the highlighted option, so keyboard, controller and Tab agree.
-  useEffect(() => {
-    buttons.current[activeIndex]?.focus();
-  }, [activeIndex]);
-
-  /** Columns as laid out right now: the grid narrows with the window. */
-  const columns = () => {
-    const firstTop = buttons.current[0]?.offsetTop;
-    return Math.max(buttons.current.filter((button) => button?.offsetTop === firstTop).length, 1);
-  };
-
-  const move = (direction: Move) => {
-    const step = direction === 'LEFT' || direction === 'RIGHT' ? 1 : columns();
-    const delta = direction === 'LEFT' || direction === 'UP' ? -step : step;
-    setActiveIndex((current) => Math.min(Math.max(current + delta, 0), last));
-  };
-
-  useGamepad({
-    onButtonDown: (button) => {
-      if (button === 'A') onPick(choices[activeIndex]?.value);
-      if (button === 'LEFT' || button === 'RIGHT' || button === 'UP' || button === 'DOWN') move(button);
-    },
-  });
-
-  const handleKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
-    const direction = KEY_MOVES[event.key];
-    if (direction) {
-      event.preventDefault();
-      move(direction);
-    }
-  };
-
-  return (
-    <div className="grid grid-cols-2 gap-2 md:grid-cols-3 lg:grid-cols-4" onKeyDown={handleKeyDown}>
-      {choices.map((choice, index) => {
-        const isSelected = choice.value === selected;
-        return (
-          <button
-            key={choice.label}
-            ref={(element) => { buttons.current[index] = element; }}
-            type="button"
-            aria-pressed={isSelected}
-            tabIndex={index === activeIndex ? 0 : -1}
-            onClick={() => onPick(choice.value)}
-            onFocus={() => setActiveIndex(index)}
-            className={`flex items-center gap-2 rounded-[var(--theme-radius-md)] border px-3 py-2 text-left text-sm font-bold leading-tight text-[var(--theme-text)] transition-colors ${FOCUS_RING} hover:bg-[var(--theme-primary-container)] ${
-              isSelected
-                ? 'border-[var(--theme-primary)] bg-[var(--theme-primary-container)]'
-                : 'border-[var(--theme-outline)] bg-[var(--theme-surface)]'
-            }`}
-          >
-            <span className="min-w-0 flex-1">{choice.label}</span>
-            {isSelected ? <Icon icon={Check} size="sm" /> : null}
-          </button>
-        );
-      })}
-    </div>
   );
 }

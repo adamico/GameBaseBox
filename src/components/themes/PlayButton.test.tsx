@@ -61,6 +61,19 @@ describe('PlayButton platform launch requests', () => {
     mockLaunchEmulator.mockResolvedValue({ success: true, message: 'launched' });
   });
 
+  it('names the configured emulator on the External launch button', () => {
+    render(<PlayButton game={mockGames[0]} />);
+    expect(screen.getByRole('button', { name: /^external launch/i }).textContent).toMatch(/VICE/);
+  });
+
+  it('names no emulator on the External launch button when none is configured', () => {
+    currentSettings = makeSettings();
+    currentSettings.platformSettings.c64.emulator.executablePaths['vice-c64'] = '';
+    currentSettings.emulatorPath = '';
+    render(<PlayButton game={mockGames[0]} />);
+    expect(screen.getByRole('button', { name: /^external launch/i }).textContent).not.toMatch(/VICE/);
+  });
+
   it('passes Atari 800 platform metadata and paths to the native launcher', async () => {
     currentSettings = makeSettings('atari800');
     const game = {

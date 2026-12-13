@@ -12,6 +12,15 @@ test.describe('Settings Management', () => {
     await waitForAppReady(page);
   });
 
+  test('opens with DOM focus on the focused category, so only one focus ring shows', async ({ page }) => {
+    await openSettings(page);
+    const categories = page.getByRole('navigation', { name: /categories/i });
+    const isActive = (name: string) => categories.getByRole('button', { name }).evaluate((element) => element === document.activeElement);
+    expect(await isActive('Theme & UI')).toBe(true);
+    await page.keyboard.press('ArrowDown');
+    await expect(categories.getByRole('button', { name: 'Display & Video' })).toBeFocused();
+  });
+
   test('has no Save button', async ({ page }) => {
     await openSettings(page);
     await expect(page.getByRole('button', { name: /save/i })).toHaveCount(0);

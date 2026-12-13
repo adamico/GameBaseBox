@@ -155,7 +155,7 @@ export function PlayButton({ game, launchTarget, nav, compact = false }: PlayBut
     ? 'border-theme-primary bg-transparent text-theme-primary shadow-none hover:bg-theme-primary/10 hover:scale-[1.02]'
     : 'border-theme-primary/70 bg-theme-primary-container text-theme-primary shadow-[0_0_0_1px_var(--theme-primary-container)_inset] hover:border-theme-primary hover:brightness-110';
   const webIconClass = 'text-theme-primary';
-  const nativeProviderLabel = platformLaunchSettings.providerLabel;
+  const nativeProviderLabel = platformLaunchSettings.configuredEmulatorName;
 
   return (
     <>
@@ -175,9 +175,7 @@ export function PlayButton({ game, launchTarget, nav, compact = false }: PlayBut
                 <Icon icon={ExternalLink} size={compact ? 'md' : 'lg'} />
               </span>
               <span className={`min-w-0 truncate ${labelClass}`}>{buttonLabel[status]}</span>
-              <span className={sideLabelClass}>
-                {nativeProviderLabel}
-              </span>
+              {nativeProviderLabel ? <span className={sideLabelClass}>{nativeProviderLabel}</span> : null}
             </button>
           </div>
           {canPlayEmbedded && (

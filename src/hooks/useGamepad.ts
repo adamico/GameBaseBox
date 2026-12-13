@@ -106,16 +106,15 @@ function pollGamepads() {
     [0, 1].forEach(axisIdx => {
       const val = pad.axes[axisIdx];
       const prevVal = lastAxes[i][axisIdx] || 0;
-      
-      const fire = dispatch;
+
 
       // Check for "leading edge" movement into threshold zones
       if (axisIdx === 0) { // Horizontal
-        if (val < -AXIS_THRESHOLD && prevVal >= -AXIS_THRESHOLD) fire('LEFT');
-        if (val > AXIS_THRESHOLD && prevVal <= AXIS_THRESHOLD) fire('RIGHT');
+        if (val < -AXIS_THRESHOLD && prevVal >= -AXIS_THRESHOLD) dispatch('LEFT');
+        if (val > AXIS_THRESHOLD && prevVal <= AXIS_THRESHOLD) dispatch('RIGHT');
       } else if (axisIdx === 1) { // Vertical
-        if (val < -AXIS_THRESHOLD && prevVal >= -AXIS_THRESHOLD) fire('UP');
-        if (val > AXIS_THRESHOLD && prevVal <= AXIS_THRESHOLD) fire('DOWN');
+        if (val < -AXIS_THRESHOLD && prevVal >= -AXIS_THRESHOLD) dispatch('UP');
+        if (val > AXIS_THRESHOLD && prevVal <= AXIS_THRESHOLD) dispatch('DOWN');
       }
       
       lastAxes[i][axisIdx] = val;

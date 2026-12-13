@@ -22,20 +22,40 @@ interface DialogProps {
   /** Called on Esc, a click outside, the Close button and controller B. */
   onClose: () => void;
   children: ReactNode;
-  /** Extra classes for the panel, for example a width. */
+  /** Extra classes for the panel, for example a width. A `max-w-` or `max-h-` here replaces the default. */
   className?: string;
   /**
    * Opens the Dialog as a popover under this element instead of centred, with
    * no dimmed backdrop. It still closes and keeps focus like any Dialog.
    */
   anchor?: HTMLElement | null;
+  /**
+   * Controller buttons other than B, which always closes. A Dialog's owner
+   * passes them here because its own `useGamepad` sits outside the Dialog's
+   * controller layer and receives nothing while the Dialog is open.
+   */
+  onControllerButton?: (button: string) => void;
 }
 
 const POPOVER_GAP = 6;
 const VIEWPORT_MARGIN = 8;
 
-function CloseOnB({ onClose }: { onClose: () => void }) {
-  useGamepad({ onButtonDown: (button) => { if (button === 'B') onClose(); } });
+/** Default size of a centred Dialog, leaving out whatever `className` sets itself. */
+function centredSize(className: string) {
+  return [
+    'w-full',
+    /(^|\s)max-h-/.test(className) ? '' : 'max-h-[85vh]',
+    /(^|\s)max-w-/.test(className) ? '' : 'max-w-lg',
+  ].join(' ');
+}
+
+function ControllerInput({ onClose, onButton }: { onClose: () => void; onButton?: (button: string) => void }) {
+  useGamepad({
+    onButtonDown: (button) => {
+      if (button === 'B') onClose();
+      else onButton?.(button);
+    },
+  });
   return null;
 }
 
@@ -51,7 +71,7 @@ function CloseOnB({ onClose }: { onClose: () => void }) {
  * - Opens a controller layer: `useGamepad` listeners rendered inside receive
  *   buttons, and nothing underneath does.
  */
-export function Dialog({ title, onClose, children, className = '', anchor = null }: DialogProps) {
+export function Dialog({ title, onClose, children, className = '', anchor = null, onControllerButton }: DialogProps) {
   const { t } = useTranslation();
   const titleId = useId();
   const panel = useRef<HTMLDivElement>(null);
@@ -112,7 +132,7 @@ export function Dialog({ title, onClose, children, className = '', anchor = null
 
   return createPortal(
     <GamepadLayerContext.Provider value={layer}>
-      <CloseOnB onClose={onClose} />
+      <ControllerInput onClose={onClose} onButton={onControllerButton} />
       <div
         className={`fixed inset-0 z-[120] ${anchor ? '' : 'flex items-center justify-center bg-black/70 p-4'}`}
         onMouseDown={(event) => {
@@ -130,7 +150,7 @@ export function Dialog({ title, onClose, children, className = '', anchor = null
           aria-modal="true"
           aria-labelledby={titleId}
           className={`flex flex-col rounded-theme-xl border border-theme-outline bg-theme-background p-5 text-theme-text shadow-xl ${
-            anchor ? 'fixed max-w-[calc(100vw-16px)]' : 'max-h-[85vh] w-full max-w-lg'
+            anchor ? 'fixed max-w-[calc(100vw-16px)]' : centredSize(className)
           } ${className}`}
         >
           <div className="mb-4 flex shrink-0 items-center justify-between gap-4">
@@ -139,7 +159,7 @@ export function Dialog({ title, onClose, children, className = '', anchor = null
               <Icon icon={X} />
             </Button>
           </div>
-          <div ref={content} className="min-h-0 overflow-y-auto">
+          <div ref={content} className="min-h-0 flex-1 overflow-y-auto">
             {children}
           </div>
         </div>

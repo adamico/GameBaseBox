@@ -39,6 +39,8 @@ export interface PlatformLaunchSettings {
   corePath?: string;
   isRetroarch: boolean;
   providerLabel: string;
+  /** The emulator's name once its executable is set, for the External launch button; else null. */
+  configuredEmulatorName: string | null;
 }
 
 function normalizeBasePath(segment: string | null | undefined): string {
@@ -104,6 +106,7 @@ export function getPlatformLaunchSettings(settings: Settings): PlatformLaunchSet
     corePath,
     isRetroarch,
     providerLabel: emulatorProfile?.displayName ?? emulatorProfileId,
+    configuredEmulatorName: emulatorPath ? emulatorProfile?.displayName ?? emulatorProfileId : null,
   };
 }
 
