@@ -36,7 +36,9 @@ async function themeColors(page: Page) {
 
 /** What the closed dropdown draws: its box, its text and its chevron. */
 async function drawnDropdown(select: Locator) {
-  return select.evaluate((element) => {
+  return select.evaluate(async (element) => {
+    // Let colour transitions from the Theme switch at startup settle first.
+    await Promise.all(element.getAnimations().map((animation) => animation.finished));
     const style = getComputedStyle(element);
     const option = element.querySelector('option');
     const optionStyle = option ? getComputedStyle(option) : null;
@@ -71,6 +73,8 @@ for (const themeId of THEMES) {
       await useTheme(page, themeId);
       await page.goto('/');
       await waitForAppReady(page);
+      // The Theme's colours are applied after hydration, which can land after the splash check.
+      await expect(page.locator('html')).toHaveAttribute('data-theme', themeId);
     });
 
     test('the page asks the platform for a dark open list', async ({ page }) => {
@@ -82,7 +86,7 @@ for (const themeId of THEMES) {
     });
 
     test('the language and C64 emulation dropdowns in Settings are themed', async ({ page }) => {
-      await page.getByTitle('Settings').click();
+      await page.getByTestId('library-header').getByRole('button', { name: 'Settings' }).click();
       await page.getByRole('button', { name: /Theme & UI/ }).click();
       await expectThemed(page, page.getByRole('combobox', { name: 'Language' }));
 
@@ -102,7 +106,7 @@ test('keyboard selection in a themed dropdown works as before', async ({ page })
   await seedImportedAtari800Settings(page);
   await page.goto('/');
   await waitForAppReady(page);
-  await page.getByTitle('Settings').click();
+  await page.getByTestId('library-header').getByRole('button', { name: 'Settings' }).click();
   await page.getByRole('button', { name: /C64 Platform Paths/ }).click();
   const region = page.getByLabel('Region', { exact: true });
   await region.focus();
