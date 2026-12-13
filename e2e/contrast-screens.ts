@@ -43,7 +43,7 @@ async function openListView(page: Page) {
   await expect(listRows(page).nth(2)).toBeVisible();
 }
 
-const header = (page: Page) => page.locator('header').first();
+const header = (page: Page) => page.getByTestId('library-header');
 const listRows = (page: Page) => page.getByTestId('theme-list-view').locator('tbody tr:has([data-library-game-button])');
 
 function listRowTargets(rowName: string, row: (page: Page) => Locator): ContrastTarget[] {
@@ -64,16 +64,39 @@ export const CONTRAST_SCREENS: ContrastScreen[] = [
     open: openLibrary,
     targets: [
       { name: 'subtitle', locate: (page) => header(page).getByText('GameBase Box', { exact: true }) },
-      { name: 'platform picker label', locate: (page) => page.getByLabel('Active platform').locator('xpath=preceding-sibling::span[1]') },
-      { name: 'platform picker value', locate: (page) => page.getByLabel('Active platform') },
-      { name: 'library size', locate: (page) => header(page).getByText(/games/i).first() },
       { name: 'search box', locate: (page) => header(page).getByRole('textbox') },
-      { name: 'active view button', locate: (page) => header(page).getByRole('button', { name: /^Grid/ }) },
-      { name: 'inactive view button', locate: (page) => header(page).getByRole('button', { name: /^List/ }) },
-      { name: 'inactive view key hint', locate: (page) => header(page).getByRole('button', { name: /^List/ }).locator('span') },
-      { name: 'exit icon', locate: (page) => header(page).getByTitle(/exit/i), kind: 'non-text' },
+      { name: 'active view toggle', locate: (page) => header(page).getByRole('button', { name: 'Grid', exact: true }) },
+      { name: 'inactive view toggle', locate: (page) => header(page).getByRole('button', { name: 'List', exact: true }) },
+      { name: 'view key hint', locate: (page) => header(page).locator('kbd') },
+      { name: 'random game icon', locate: (page) => header(page).getByRole('button', { name: 'Random Game' }), kind: 'non-text' },
+      { name: 'settings icon', locate: (page) => header(page).getByRole('button', { name: 'Settings' }), kind: 'non-text' },
+      { name: 'exit icon', locate: (page) => header(page).getByRole('button', { name: 'Exit Application' }), kind: 'non-text' },
       { name: 'genre label', locate: (page) => header(page).getByText(/^genre$/i) },
       { name: 'genre button', locate: (page) => header(page).getByText(/^genre$/i).locator('xpath=following-sibling::div[1]/button[1]') },
+    ],
+  },
+  {
+    name: 'library header tooltip',
+    open: async (page) => {
+      await openLibrary(page);
+      // Keyboard focus opens the tooltip and keeps it open while the harness moves the mouse away.
+      await header(page).getByRole('textbox').focus();
+      await page.keyboard.press('Shift+Tab');
+      await header(page).getByRole('button', { name: 'Settings' }).focus();
+      await expect(page.getByRole('tooltip')).toBeVisible();
+    },
+    targets: [{ name: 'settings tooltip', locate: (page) => page.getByRole('tooltip') }],
+  },
+  {
+    name: 'platform picker',
+    open: async (page) => {
+      // The picker shows its label from the 2xl breakpoint.
+      await page.setViewportSize({ width: 1920, height: 1080 });
+      await openLibrary(page);
+    },
+    targets: [
+      { name: 'platform picker label', locate: (page) => header(page).getByTestId('platform-switcher').locator('span').first() },
+      { name: 'platform picker value', locate: (page) => header(page).getByLabel('Active platform') },
     ],
   },
   {

@@ -102,9 +102,11 @@ export async function measureContrast(target: Locator, kind: ContrastKind = 'tex
       right = Math.min(right, textBox.right);
       bottom = Math.min(bottom, textBox.bottom);
     }
-    left = Math.max(0, Math.floor(left));
-    top = Math.max(0, Math.floor(top));
-    const clip = { x: left, y: top, width: Math.ceil(right) - left, height: Math.ceil(bottom) - top };
+    // Round inward: an element at a fractional position would otherwise put a
+    // row or column of its own border into the background.
+    left = Math.max(0, Math.ceil(left));
+    top = Math.max(0, Math.ceil(top));
+    const clip = { x: left, y: top, width: Math.floor(right) - left, height: Math.floor(bottom) - top };
     if (clip.width <= 0 || clip.height <= 0) throw new Error('The measured element draws no text area');
 
     element.setAttribute(attribute, '');
