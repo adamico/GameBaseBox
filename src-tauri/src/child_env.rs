@@ -6,6 +6,12 @@
 //! bundled (older) libraries and crash. [`plan`] works out which variables to
 //! remove or rewrite so that launched programs see the user's own environment;
 //! [`command`] and [`apply`] put that plan onto a process command.
+//!
+//! The AppImage launcher also changes into `$APPDIR/usr` before starting GBBox.
+//! Programs that inherited that working directory would look up relative paths
+//! in the read-only mount, and a viewer that outlives GBBox would keep the mount
+//! busy and then sit in a directory that no longer exists. [`plan_current_dir`]
+//! moves them back to the directory the user started GBBox from.
 
 use std::ffi::OsStr;
 use std::process::Command;
@@ -38,7 +44,19 @@ pub fn changes() -> EnvChanges {
     let vars = std::env::vars_os()
         .filter_map(|(name, value)| Some((name.into_string().ok()?, value.into_string().ok()?)));
     let appdir = std::env::var("APPDIR").ok();
-    plan(vars, appdir.as_deref())
+    let mut changes = plan(vars, appdir.as_deref());
+    // GBBox's own process keeps OWD; only launched programs lose it.
+    let cwd = std::env::current_dir().ok();
+    let owd = std::env::var("OWD").ok();
+    let home = std::env::var("HOME").ok();
+    changes.current_dir = plan_current_dir(
+        cwd.as_deref().and_then(std::path::Path::to_str),
+        appdir.as_deref(),
+        owd.as_deref(),
+        home.as_deref(),
+        |dir| std::path::Path::new(dir).is_dir(),
+    );
+    changes
 }
 
 /// Changes to make to the inherited environment of a launched program.
@@ -48,6 +66,8 @@ pub struct EnvChanges {
     pub unset: Vec<String>,
     /// Variables to set to a new value.
     pub set: Vec<(String, String)>,
+    /// Working directory for commands that do not choose their own.
+    pub current_dir: Option<String>,
 }
 
 impl EnvChanges {
@@ -59,6 +79,11 @@ impl EnvChanges {
         for (name, value) in &self.set {
             command.env(name, value);
         }
+        if let Some(dir) = &self.current_dir {
+            if command.get_current_dir().is_none() {
+                command.current_dir(dir);
+            }
+        }
     }
 
     /// Prints the debug line for these changes on `command`, in debug mode and
@@ -67,10 +92,11 @@ impl EnvChanges {
         if crate::is_debug_mode() && *self != EnvChanges::default() {
             let rewritten: Vec<&str> = self.set.iter().map(|(name, _)| name.as_str()).collect();
             println!(
-                "[DEBUG] Cleaned AppImage environment for '{}': unset [{}], rewritten [{}]",
+                "[DEBUG] Cleaned AppImage environment for '{}': unset [{}], rewritten [{}], working directory {:?}",
                 command.get_program().to_string_lossy(),
                 self.unset.join(", "),
-                rewritten.join(", ")
+                rewritten.join(", "),
+                self.current_dir
             );
         }
     }
@@ -98,12 +124,7 @@ where
     // An `APPDIR` of `/` would make every absolute path count as inside the
     // AppImage; path entries are then left alone.
     let appdir = appdir.trim_end_matches('/');
-    let inside_appdir = |entry: &str| {
-        !appdir.is_empty()
-            && entry
-                .strip_prefix(appdir)
-                .is_some_and(|rest| rest.is_empty() || rest.starts_with('/'))
-    };
+    let inside_appdir = |entry: &str| inside(appdir, entry);
     for (name, value) in vars {
         let (name, value): (String, String) = (name.into(), value.into());
         let is_marker = APPIMAGE_MARKERS.contains(&name.as_str());
@@ -127,6 +148,41 @@ where
         }
     }
     changes
+}
+
+/// Whether `path` is the (trailing-slash-trimmed) AppImage directory or inside
+/// it. An empty `appdir` (an `APPDIR` of `/`) contains nothing.
+fn inside(appdir: &str, path: &str) -> bool {
+    !appdir.is_empty()
+        && path
+            .strip_prefix(appdir)
+            .is_some_and(|rest| rest.is_empty() || rest.starts_with('/'))
+}
+
+/// Plans the working directory for launched programs, given GBBox's working
+/// directory, the AppImage directory, the directory the AppImage was started
+/// from (`OWD`), `HOME`, and a check for whether a directory exists. Returns
+/// `None` when the working directory is not inside the AppImage. Otherwise the
+/// first existing absolute directory outside the AppImage of `OWD` and `HOME`,
+/// else `/`.
+pub fn plan_current_dir(
+    cwd: Option<&str>,
+    appdir: Option<&str>,
+    owd: Option<&str>,
+    home: Option<&str>,
+    is_dir: impl Fn(&str) -> bool,
+) -> Option<String> {
+    let appdir = appdir?.trim_end_matches('/');
+    if !inside(appdir, cwd?) {
+        return None;
+    }
+    let usable = |dir: &&str| dir.starts_with('/') && !inside(appdir, dir) && is_dir(dir);
+    let chosen = [owd, home]
+        .into_iter()
+        .flatten()
+        .find(usable)
+        .unwrap_or("/");
+    Some(chosen.to_string())
 }
 
 /// Test helpers for code that builds commands with the cleaned environment.
@@ -357,6 +413,145 @@ mod tests {
         assert_eq!(env_overrides(&command), expected);
     }
 
+    /// Plans the working directory with every candidate directory existing.
+    fn working_dir(
+        cwd: Option<&str>,
+        appdir: Option<&str>,
+        owd: Option<&str>,
+        home: Option<&str>,
+    ) -> Option<String> {
+        plan_current_dir(cwd, appdir, owd, home, |_| true)
+    }
+
+    #[test]
+    fn a_working_directory_inside_the_appimage_moves_to_the_original_one() {
+        // AppRun.wrapped changes into $APPDIR/usr before starting GBBox.
+        for cwd in [
+            "/tmp/.mount_GBBoxAbCdEf/usr",
+            "/tmp/.mount_GBBoxAbCdEf",
+            "/tmp/.mount_GBBoxAbCdEf/",
+        ] {
+            assert_eq!(
+                working_dir(
+                    Some(cwd),
+                    Some(APPDIR),
+                    Some("/home/user/games"),
+                    Some("/home/user")
+                ),
+                Some("/home/user/games".to_string()),
+                "{cwd}"
+            );
+        }
+    }
+
+    #[test]
+    fn an_unusable_original_directory_falls_back_to_home() {
+        let cwd = Some("/tmp/.mount_GBBoxAbCdEf/usr");
+        for owd in [
+            None,
+            Some(""),
+            Some("relative/dir"),
+            Some("/tmp/.mount_GBBoxAbCdEf/usr/bin"),
+        ] {
+            assert_eq!(
+                working_dir(cwd, Some(APPDIR), owd, Some("/home/user")),
+                Some("/home/user".to_string()),
+                "{owd:?}"
+            );
+        }
+        let missing_owd = plan_current_dir(
+            cwd,
+            Some(APPDIR),
+            Some("/home/user/deleted"),
+            Some("/home/user"),
+            |dir| dir != "/home/user/deleted",
+        );
+        assert_eq!(missing_owd, Some("/home/user".to_string()));
+    }
+
+    #[test]
+    fn without_a_usable_original_or_home_directory_the_root_is_used() {
+        let cwd = Some("/tmp/.mount_GBBoxAbCdEf/usr");
+        assert_eq!(
+            working_dir(cwd, Some(APPDIR), None, None),
+            Some("/".to_string())
+        );
+        assert_eq!(
+            working_dir(
+                cwd,
+                Some(APPDIR),
+                Some("/tmp/.mount_GBBoxAbCdEf"),
+                Some("/tmp/.mount_GBBoxAbCdEf/home")
+            ),
+            Some("/".to_string())
+        );
+        let nothing_exists = plan_current_dir(
+            cwd,
+            Some(APPDIR),
+            Some("/home/user"),
+            Some("/home/user"),
+            |_| false,
+        );
+        assert_eq!(nothing_exists, Some("/".to_string()));
+    }
+
+    #[test]
+    fn a_working_directory_outside_the_appimage_is_left_alone() {
+        for cwd in ["/home/user", "/tmp", "/tmp/.mount_GBBoxAbCdEfXYZ/usr"] {
+            assert_eq!(
+                working_dir(
+                    Some(cwd),
+                    Some(APPDIR),
+                    Some("/home/user"),
+                    Some("/home/user")
+                ),
+                None,
+                "{cwd}"
+            );
+        }
+        // An unknown working directory (deleted, or not valid UTF-8) is left alone.
+        assert_eq!(
+            working_dir(None, Some(APPDIR), Some("/home/user"), Some("/home/user")),
+            None
+        );
+    }
+
+    #[test]
+    fn without_an_appimage_directory_the_working_directory_is_left_alone() {
+        let cwd = Some("/tmp/.mount_GBBoxAbCdEf/usr");
+        for appdir in [None, Some(""), Some("/"), Some("//")] {
+            assert_eq!(
+                working_dir(cwd, appdir, Some("/home/user"), Some("/home/user")),
+                None,
+                "{appdir:?}"
+            );
+        }
+    }
+
+    #[test]
+    fn a_command_gets_the_planned_working_directory_unless_it_already_has_one() {
+        let changes = EnvChanges {
+            current_dir: Some("/home/user".to_string()),
+            ..EnvChanges::default()
+        };
+        #[allow(clippy::disallowed_methods)]
+        let mut bare = Command::new("xdg-open");
+        changes.apply_to(&mut bare);
+        assert_eq!(
+            bare.get_current_dir(),
+            Some(std::path::Path::new("/home/user"))
+        );
+
+        #[allow(clippy::disallowed_methods)]
+        let mut emulator = Command::new("/opt/vice/bin/x64sc");
+        emulator.current_dir("/opt/vice/bin");
+        changes.apply_to(&mut emulator);
+        assert_eq!(
+            emulator.get_current_dir(),
+            Some(std::path::Path::new("/opt/vice/bin"))
+        );
+    }
+
     #[test]
     fn outside_an_appimage_a_built_command_inherits_the_environment_unchanged() {
         // The test process is not an AppImage, so APPDIR is unset.
@@ -364,7 +559,9 @@ mod tests {
         let mut command = command("mdb-tables");
         assert_eq!(command.get_program(), "mdb-tables");
         assert_eq!(env_overrides(&command), BTreeMap::new());
+        assert_eq!(command.get_current_dir(), None);
         apply(&mut command);
         assert_eq!(env_overrides(&command), BTreeMap::new());
+        assert_eq!(command.get_current_dir(), None);
     }
 }
