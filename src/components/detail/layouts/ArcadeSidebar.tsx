@@ -198,6 +198,7 @@ export function ArcadeSidebar({ vm }: { vm: DetailViewModel }) {
             {activeSidebarTab === 'notes' && (
               <div
                 ref={sidebarNotesScrollRef}
+                data-testid="detail-info-notes"
                 className="text-theme-text/85 overflow-y-auto custom-scrollbar leading-relaxed h-full"
                 style={{
                   fontSize: `${detailLayout?.notesFontSize ?? 13}px`,
