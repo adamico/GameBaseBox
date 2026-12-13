@@ -13,13 +13,13 @@ import { DisplaySettingsTab } from './settings/DisplaySettingsTab';
 import { MediaSettingsTab } from './settings/MediaSettingsTab';
 import { ContentSettingsTab } from './settings/ContentSettingsTab';
 import { MaintenanceSettingsTab } from './settings/MaintenanceSettingsTab';
-import { PathsSettingsTab } from './settings/PathsSettingsTab';
+import { PlatformsSettingsTab } from './settings/PlatformsSettingsTab';
 import { ReimportConfirmDialog, type ReimportChoice } from './settings/ReimportConfirmDialog';
 import { useRequestPlatformReimport } from '../contexts/PlatformReimportContext';
 import type { PlatformId } from '../types/platform';
 import {
   getEditableSettings,
-  getPlatformIdFromSettingsTab,
+  getImportedPlatformIds,
   getSettingsTabs,
   type EditableSettings,
   type SettingsTabId,
@@ -39,6 +39,7 @@ const TAB_ICONS: Partial<Record<SettingsTabId, LucideIcon>> = {
   display: Monitor,
   media: Image,
   content: ShieldAlert,
+  platforms: FolderCog,
   maintenance: Wrench,
   about: Info,
 };
@@ -61,7 +62,12 @@ export function SettingsView({ onBack, onOpenTigerHeli }: SettingsViewProps) {
   const [navZone, setNavZone] = useState<HeaderZone>('tabs');
   const [focusedIdx, setFocusedIdx] = useState(0);
   const settingsTabs = useMemo(() => getSettingsTabs(settings), [settings]);
-  const activePlatformPathsId = getPlatformIdFromSettingsTab(activeTab);
+  const importedPlatformIds = useMemo(() => getImportedPlatformIds(settings), [settings]);
+  const [chosenPlatformId, setChosenPlatformId] = useState<PlatformId | null>(null);
+  // The Platforms category opens on the active Platform, else the first imported one.
+  const selectedPlatformId = [chosenPlatformId, settings.activePlatformId].find(
+    (id): id is PlatformId => id != null && importedPlatformIds.includes(id),
+  ) ?? importedPlatformIds[0];
   const requestPlatformReimport = useRequestPlatformReimport();
   const [reimportConfirm, setReimportConfirm] = useState<PlatformId | null>(null);
   const [reimportChoice, setReimportChoice] = useState<ReimportChoice>('cancel');
@@ -458,15 +464,10 @@ export function SettingsView({ onBack, onOpenTigerHeli }: SettingsViewProps) {
         return t('settings.about');
       case 'maintenance':
         return t('settings.maintenance');
-      default: {
-        const platformId = getPlatformIdFromSettingsTab(tab.id);
-        if (platformId) {
-          const platform = PLATFORM_PROFILES[platformId];
-          const name = platform?.displayName === 'Commodore 64' ? 'C64' : (platform?.displayName || platformId);
-          return `${name} ${t('settings.platformPaths')}`;
-        }
+      case 'platforms':
+        return t('settings.platforms');
+      default:
         return tab.label;
-      }
     }
   };
 
@@ -576,11 +577,13 @@ export function SettingsView({ onBack, onOpenTigerHeli }: SettingsViewProps) {
             {activeTab === 'content' && (
               <ContentSettingsTab draft={draft} setField={setField} {...contentNavProps} />
             )}
-            {activePlatformPathsId && (
-              <PathsSettingsTab
+            {activeTab === 'platforms' && selectedPlatformId && (
+              <PlatformsSettingsTab
                 draft={draft}
                 setField={setField}
-                platformId={activePlatformPathsId}
+                importedPlatformIds={importedPlatformIds}
+                selectedPlatformId={selectedPlatformId}
+                onSelectPlatform={setChosenPlatformId}
                 onBrowseDirectory={browseDirectory}
                 onBrowseFile={browseFile}
                 onBrowseRetroArchCore={browseRetroArchCore}

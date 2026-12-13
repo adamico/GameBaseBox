@@ -73,7 +73,7 @@ test('saves a platform path as it is typed and restores it after a reload', asyn
   await waitForAppReady(page);
   await openSettings(page);
 
-  await page.getByRole('button', { name: /C64 Platform Paths/i }).click();
+  await page.getByRole('button', { name: 'Platforms', exact: true }).click();
   const extrasFolderInput = page.getByText('Extras folder').locator('..').getByRole('textbox');
   await extrasFolderInput.scrollIntoViewIfNeeded();
   await extrasFolderInput.fill('/tmp/gb64-e2e-extras');
@@ -82,7 +82,7 @@ test('saves a platform path as it is typed and restores it after a reload', asyn
   await waitForAppReady(page);
 
   await openSettings(page);
-  await page.getByRole('button', { name: /C64 Platform Paths/i }).click();
+  await page.getByRole('button', { name: 'Platforms', exact: true }).click();
   const reloadedInput = page.getByText('Extras folder').locator('..').getByRole('textbox');
   await reloadedInput.scrollIntoViewIfNeeded();
   await expect(reloadedInput).toHaveValue('/tmp/gb64-e2e-extras');
