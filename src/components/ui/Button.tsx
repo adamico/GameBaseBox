@@ -1,0 +1,80 @@
+"use client";
+
+import type { ButtonHTMLAttributes, Ref } from 'react';
+
+export type ButtonVariant = 'primary' | 'secondary' | 'icon' | 'toggle' | 'destructive';
+export type ControlSize = 'sm' | 'md';
+
+/**
+ * The one height scale shared by every control. Inputs and selects that sit
+ * beside buttons use `controlHeight(size)` so a row of controls lines up.
+ */
+const HEIGHT: Record<ControlSize, string> = {
+  sm: 'h-8',
+  md: 'h-10',
+};
+
+const SQUARE: Record<ControlSize, string> = {
+  sm: 'w-8',
+  md: 'w-10',
+};
+
+const PADDING: Record<ControlSize, string> = {
+  sm: 'px-3 text-xs',
+  md: 'px-4 text-sm',
+};
+
+export function controlHeight(size: ControlSize = 'md') {
+  return HEIGHT[size];
+}
+
+/**
+ * Focus ring for any control: shown only for keyboard or controller focus.
+ * Uses `outline-solid` because Tailwind v4 drops the ring when `outline-none`
+ * is combined with `focus-visible:outline`.
+ */
+export const FOCUS_RING =
+  'focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--theme-primary)]';
+
+const BASE =
+  `inline-flex shrink-0 cursor-pointer select-none items-center justify-center gap-2 whitespace-nowrap rounded-[var(--theme-radius-lg)] border font-bold transition-colors ${FOCUS_RING} active:brightness-90 disabled:pointer-events-none disabled:cursor-not-allowed disabled:opacity-50`;
+
+const VARIANT: Record<ButtonVariant, string> = {
+  primary:
+    'border-[var(--theme-primary)] bg-[var(--theme-primary)] text-[var(--theme-background)] hover:bg-[var(--theme-primary-container)] hover:text-[var(--theme-text)]',
+  secondary:
+    'border-[var(--theme-outline)] bg-[var(--theme-surface)] text-[var(--theme-text)] hover:bg-[var(--theme-primary-container)]',
+  icon:
+    'border-transparent bg-transparent text-[var(--theme-text-muted)] hover:bg-[var(--theme-primary-container)] hover:text-[var(--theme-text)]',
+  toggle:
+    'border-transparent bg-transparent text-[var(--theme-text-muted)] hover:bg-[var(--theme-primary-container)] hover:text-[var(--theme-text)] aria-pressed:border-[var(--theme-primary)] aria-pressed:bg-[var(--theme-primary-container)] aria-pressed:text-[var(--theme-text)]',
+  destructive:
+    'border-[var(--theme-tertiary)] bg-transparent text-[var(--theme-tertiary)] hover:bg-[var(--theme-tertiary)] hover:text-[var(--theme-background)]',
+};
+
+export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
+  variant?: ButtonVariant;
+  size?: ControlSize;
+  /** Toggle variant only: whether the toggle is on. Exposed as `aria-pressed`. */
+  pressed?: boolean;
+  ref?: Ref<HTMLButtonElement>;
+}
+
+export function Button({
+  variant = 'secondary',
+  size = 'md',
+  pressed,
+  className = '',
+  type = 'button',
+  ...rest
+}: ButtonProps) {
+  const shape = variant === 'icon' ? SQUARE[size] : PADDING[size];
+  return (
+    <button
+      type={type}
+      aria-pressed={variant === 'toggle' ? Boolean(pressed) : undefined}
+      className={`${BASE} ${HEIGHT[size]} ${shape} ${VARIANT[variant]} ${className}`}
+      {...rest}
+    />
+  );
+}

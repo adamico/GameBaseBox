@@ -8,7 +8,7 @@ test.describe('Atari 800 launch settings', () => {
     await page.goto('/');
     await waitForAppReady(page);
 
-    await page.getByTitle('Settings').click();
+    await page.getByTestId('library-header').getByRole('button', { name: 'Settings' }).click();
     await expect(page.getByRole('heading', { name: /settings/i })).toBeVisible();
 
     const c64Tab = page.getByRole('button', { name: /C64 Platform Paths/i });

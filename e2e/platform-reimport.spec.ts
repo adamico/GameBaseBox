@@ -7,7 +7,7 @@ test.describe('Platform reimport', () => {
     await page.goto('/');
     await waitForAppReady(page);
 
-    await page.getByTitle('Settings').click();
+    await page.getByTestId('library-header').getByRole('button', { name: 'Settings' }).click();
     const atari800Tab = page.getByRole('button', { name: /Atari 800 Platform Paths/i });
     await atari800Tab.scrollIntoViewIfNeeded();
     await atari800Tab.click();
@@ -36,7 +36,7 @@ test.describe('Platform reimport', () => {
     await waitForAppReady(page);
 
     // Back returns to the platform that was active before (C64), not the reimported one.
-    await page.getByTitle('Settings').click();
+    await page.getByTestId('library-header').getByRole('button', { name: 'Settings' }).click();
     await expect(page.getByRole('button', { name: /C64 Platform Paths/i })).toBeVisible();
     await expect.poll(() => page.evaluate(
       () => JSON.parse(localStorage.getItem('gb64_settings') ?? '{}').activePlatformId,
