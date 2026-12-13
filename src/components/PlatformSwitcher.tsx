@@ -14,7 +14,6 @@ interface PlatformSwitcherProps {
   label?: string;
   platformSettings?: Record<PlatformId, PlatformSettings>;
   onFocus?: () => void;
-  onMouseEnter?: () => void;
   onPlatformSelect: (platformId: PlatformId) => void;
 }
 
@@ -25,7 +24,6 @@ export function PlatformSwitcher({
   label = 'Active Platform',
   platformSettings: propPlatformSettings,
   onFocus,
-  onMouseEnter,
   onPlatformSelect,
 }: PlatformSwitcherProps) {
   const settingsContext = useContext(SettingsContext);
@@ -75,7 +73,6 @@ export function PlatformSwitcher({
     <label
       className={shellClass}
       data-testid="platform-switcher"
-      onMouseEnter={onMouseEnter}
     >
       <span className={framed ? 'text-[var(--theme-primary)]' : 'hidden text-[var(--theme-text-muted)] 2xl:inline'}>{label}</span>
       <select

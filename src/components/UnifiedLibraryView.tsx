@@ -808,7 +808,6 @@ export function UnifiedLibraryView({
                         isActive={isActive}
                         isFavorite={isFavorite}
                         layout={layout}
-                        onFocus={(gameIndex) => focusRailItem(idx, rail.id, gameIndex)}
                         onSelectGame={(gameId) => {
                           const game = rail.games.find((candidate) => candidate.id === gameId);
                           if (game) {
