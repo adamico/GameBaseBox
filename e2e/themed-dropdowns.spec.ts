@@ -86,7 +86,7 @@ for (const themeId of THEMES) {
       await page.getByRole('button', { name: /Theme & UI/ }).click();
       await expectThemed(page, page.getByRole('combobox', { name: 'Language' }));
 
-      await page.getByRole('button', { name: /C64 Platform Paths/ }).click();
+      await page.getByRole('button', { name: 'Platforms', exact: true }).click();
       await expectThemed(page, page.getByLabel('Region', { exact: true }));
     });
 
@@ -103,7 +103,7 @@ test('keyboard selection in a themed dropdown works as before', async ({ page })
   await page.goto('/');
   await waitForAppReady(page);
   await page.getByTestId('library-header').getByRole('button', { name: 'Settings' }).click();
-  await page.getByRole('button', { name: /C64 Platform Paths/ }).click();
+  await page.getByRole('button', { name: 'Platforms', exact: true }).click();
   const region = page.getByLabel('Region', { exact: true });
   await region.focus();
   await expect(region).toHaveValue('');
