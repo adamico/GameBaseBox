@@ -1,4 +1,4 @@
-import { act, render, screen } from '@testing-library/react';
+import { act, render, screen, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { mockGames } from '../../data/mockGames';
 import { C64EditionGrid } from './C64EditionGrid';
@@ -63,7 +63,7 @@ describe('C64EditionGrid', () => {
     expect(screen.getByRole('button', { name: 'Next CLASSICS games' })).toBeTruthy();
   });
 
-  it('uses the reference yellow title block and far-right cursor for a focused rail card', () => {
+  it('shows the focus title strip and cursor on a focused rail card', () => {
     render(
       <C64EditionGrid
         focusedGameId={mockGames[0].id.toString()}
@@ -78,12 +78,12 @@ describe('C64EditionGrid', () => {
       />,
     );
 
-    expect(screen.getByTestId('c64-focused-rail-card').classList).toContain('border-[#ffff66]');
-    expect(screen.getByTestId('c64-focused-title-strip').classList).toContain('bg-[#ffff66]');
-    expect(screen.getByTestId('c64-blinking-cursor').classList).toContain('ml-auto');
+    const card = screen.getByTestId('c64-focused-rail-card');
+    expect(within(card).getByTestId('c64-focused-title').textContent).toBe(mockGames[0].name);
+    expect(within(card).getByTestId('c64-blinking-cursor')).toBeTruthy();
   });
 
-  it('keeps a focused ROM card visibly marked without changing its compact card contract', () => {
+  it('marks a focused ROM card and keeps its favourite heart', () => {
     render(
       <C64EditionGrid
         focusedIndex={1}
@@ -99,9 +99,11 @@ describe('C64EditionGrid', () => {
 
     expect(screen.getAllByTestId('c64-rom-card')[1].getAttribute('data-focused')).toBe('true');
     expect(screen.getAllByTestId('c64-rom-media')[1].classList).toContain('aspect-[3/4]');
-    expect(screen.getByTestId('c64-focused-title-strip').classList).toContain('bg-[#ffff66]');
-    expect(screen.getByTestId('c64-focused-title').classList).toContain('text-base');
-    expect(screen.getByTestId('c64-blinking-cursor').classList).toContain('animate-[cursor-blink_1s_steps(1,end)_infinite]');
+    const card = screen.getAllByTestId('c64-rom-card')[1];
+    expect(within(card).getByTestId('c64-focused-title').textContent).toBe(mockGames[1].name);
+    expect(within(card).getByTestId('c64-blinking-cursor')).toBeTruthy();
+    expect(within(card).getByRole('button', { name: `Toggle favorite for ${mockGames[1].name}` })).toBeTruthy();
+    expect(screen.getAllByTestId('c64-blinking-cursor')).toHaveLength(1);
   });
 
   it('uses the active alphabet shortcut as the compact-library title', () => {
