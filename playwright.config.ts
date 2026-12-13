@@ -9,7 +9,8 @@ export default defineConfig({
   fullyParallel: true,
   forbidOnly: !!process.env.CI,
   retries: process.env.CI ? 2 : 0,
-  workers: process.env.CI ? 1 : undefined,
+  // Several checkouts may run tests at once; keep each run light.
+  workers: process.env.CI ? 1 : Number(process.env.PLAYWRIGHT_WORKERS ?? 2),
   reporter: 'html',
   
   use: {
