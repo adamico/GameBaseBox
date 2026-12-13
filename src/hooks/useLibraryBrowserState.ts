@@ -201,10 +201,9 @@ export function useLibraryBrowserState() {
         const trimmed = searchInput.trim();
         const searchQuery = trimmed.length >= 2 ? searchInput : undefined;
         const nextFilters = { ...previous, searchQuery };
+        // Search narrows the genre Filters rather than replacing them.
         if (searchQuery) {
           nextFilters.letter = undefined;
-          nextFilters.genre = undefined;
-          nextFilters.subGenre = undefined;
         }
         return nextFilters;
       });

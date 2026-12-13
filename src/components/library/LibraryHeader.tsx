@@ -1,11 +1,10 @@
 "use client";
 
-import { useMemo, useState, type Dispatch, type SetStateAction } from 'react';
-import { SubGenrePickerModal } from '../SubGenrePickerModal';
+import type { Dispatch, SetStateAction } from 'react';
 import type { GameFilters } from '../../lib/tauri-bridge';
 import type { LibraryViewMode } from '../../hooks/useLibraryBrowserState';
-import { getVisibleSubGenres } from '../../lib/subgenre-display';
 import { PlatformSwitcher } from '../PlatformSwitcher';
+import { FilterBar } from './FilterBar';
 import type { PlatformId } from '../../types/platform';
 import { useTranslation } from '../../i18n';
 import { useTheme } from '../../contexts/ThemeContext';
@@ -28,6 +27,10 @@ interface LibraryHeaderProps {
   activePlatformId: PlatformId;
   viewMode: LibraryViewMode;
   onSelectRandomGame?: () => void;
+  /** Games matching every Filter. */
+  resultCount?: number;
+  /** Games in the Library after the content filter. */
+  librarySize?: number;
 }
 
 export function LibraryHeader({
@@ -44,19 +47,15 @@ export function LibraryHeader({
   activePlatformId,
   viewMode,
   onSelectRandomGame,
+  resultCount,
+  librarySize,
 }: LibraryHeaderProps) {
-  const [isSubGenrePickerOpen, setIsSubGenrePickerOpen] = useState(false);
   const { t } = useTranslation();
   const { theme } = useTheme();
   const isC64Edition = theme.id === 'c64-edition';
   const isCyberpunkCrt = theme.id === 'cyberpunk-crt';
-  const { hasOverflow, visibleSubGenres } = useMemo(
-    () => getVisibleSubGenres(subGenres, filters.subGenre, 11),
-    [filters.subGenre, subGenres],
-  );
 
   return (
-    <>
       <header
         data-testid="library-header"
         className={`theme-panel sticky top-0 z-10 border-b border-[var(--theme-outline-variant)] bg-[var(--theme-surface)] px-4 py-3 shadow-lg backdrop-blur-2xl sm:px-8 sm:py-4 ${isCyberpunkCrt ? 'cyberpunk-crt-header' : ''}`}
@@ -130,91 +129,15 @@ export function LibraryHeader({
           </div>
         </div>
 
-        <div className="mt-5 flex items-center gap-3 overflow-hidden">
-        <div className="shrink-0 text-[10px] font-black uppercase tracking-[0.22em] text-[var(--theme-text-muted)]">{t('library.genre')}</div>
-        <div className="no-scrollbar flex flex-1 items-center gap-2 overflow-x-auto">
-          {genres.map((genre) => {
-            const isSelected = filters.genre === genre;
-            return (
-              <button
-                key={genre}
-                onClick={() =>
-                  onFiltersChange((previous) => ({
-                    ...previous,
-                    genre: previous.genre === genre ? undefined : genre,
-                    subGenre: undefined,
-                    searchQuery: searchInput.trim().length >= 2 ? undefined : previous.searchQuery,
-                  }))
-                }
-                className={`rounded-md border px-4 py-1.5 text-xs font-bold transition-all ${
-                  isSelected
-                    ? 'border-[var(--theme-primary)] bg-[var(--theme-primary-container)] text-[var(--theme-primary)]'
-                    : 'border-[var(--theme-outline-variant)] bg-[var(--theme-surface)] text-[var(--theme-text-muted)] hover:border-[var(--theme-outline)] hover:text-[var(--theme-text)]'
-                }`}
-              >
-                {genre}
-              </button>
-            );
-          })}
-        </div>
-        </div>
-
-        {filters.genre && subGenres.length > 0 ? (
-          <div className="mt-3 flex items-center gap-3 overflow-hidden">
-          <div className="shrink-0 text-[10px] font-black uppercase tracking-[0.22em] text-[var(--theme-text-muted)]">{t('library.subGenre')}</div>
-          <div className="no-scrollbar flex flex-1 items-center gap-2 overflow-x-auto">
-            {visibleSubGenres.map((subGenre) => {
-              const isSelected = filters.subGenre === subGenre;
-              return (
-                <button
-                  key={subGenre}
-                  onClick={() =>
-                    onFiltersChange((previous) => ({
-                      ...previous,
-                      subGenre: previous.subGenre === subGenre ? undefined : subGenre,
-                      searchQuery: searchInput.trim().length >= 2 ? undefined : previous.searchQuery,
-                    }))
-                  }
-                  className={`rounded-md border px-4 py-1.5 text-xs font-bold transition-all ${
-                    isSelected
-                      ? 'border-[var(--theme-primary)] bg-[var(--theme-primary-container)] text-[var(--theme-primary)]'
-                      : 'border-[var(--theme-outline-variant)] bg-[var(--theme-surface)] text-[var(--theme-text-muted)] hover:border-[var(--theme-outline)] hover:text-[var(--theme-text)]'
-                  }`}
-                >
-                  {subGenre}
-                </button>
-              );
-            })}
-            {hasOverflow ? (
-              <button
-                type="button"
-                onClick={() => setIsSubGenrePickerOpen(true)}
-                className="rounded-[var(--theme-radius-md)] border border-[var(--theme-primary)] bg-[var(--theme-primary-container)] px-4 py-1.5 text-xs font-bold text-[var(--theme-primary)] transition-all hover:bg-[var(--theme-surface)]"
-              >
-                {t('common.more')}
-              </button>
-            ) : null}
-          </div>
-          </div>
-        ) : null}
+        <FilterBar
+          filters={filters}
+          genres={genres}
+          subGenres={subGenres}
+          onFiltersChange={onFiltersChange}
+          onSearchChange={onSearchChange}
+          resultCount={resultCount}
+          librarySize={librarySize}
+        />
       </header>
-
-      <SubGenrePickerModal
-        key={`${filters.genre ?? 'none'}:${filters.subGenre ?? 'none'}:${isSubGenrePickerOpen ? 'open' : 'closed'}`}
-        isOpen={isSubGenrePickerOpen}
-        onClose={() => setIsSubGenrePickerOpen(false)}
-        onSelect={(subGenre) => {
-          onFiltersChange((previous) => ({
-            ...previous,
-            subGenre,
-            searchQuery: searchInput.trim().length >= 2 ? undefined : previous.searchQuery,
-          }));
-          setIsSubGenrePickerOpen(false);
-        }}
-        selectedSubGenre={filters.subGenre}
-        subGenres={subGenres}
-        title={filters.genre ? `${filters.genre} ${t('library.subGenres')}` : t('library.chooseSubGenre')}
-      />
-    </>
   );
 }

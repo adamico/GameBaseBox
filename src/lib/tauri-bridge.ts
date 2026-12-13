@@ -835,10 +835,11 @@ export async function getSubGenres(genre?: string, platformId: string = 'c64'): 
 
   if (!isTauri()) {
     const games = await getDbGames(5000, 0, { genre }, platformId);
+    const { mockSubGenres } = await import('../data/mockSubGenres');
+    const catalogue = platformId === 'c64' ? mockSubGenres[genre] ?? [] : [];
     return Array.from(
       new Set(
-        games
-          .map((game) => game.subGenre?.trim())
+        [...games.map((game) => game.subGenre?.trim()), ...catalogue]
           .filter((subGenre): subGenre is string => Boolean(subGenre)),
       ),
     ).sort((left, right) => left.localeCompare(right));
@@ -918,6 +919,10 @@ export async function getDbGames(
       }
 
       if (filters?.favoriteIds && filters.favoriteIds.length === 0) {
+        return false;
+      }
+
+      if (filters?.hideAdult && game.isAdult) {
         return false;
       }
 

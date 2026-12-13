@@ -85,6 +85,8 @@ interface UnifiedLibraryViewProps {
   genres: string[];
   subGenres: string[];
   listGameCount?: number;
+  /** Games in the Library after the content filter. */
+  librarySize?: number;
   persistWindowSize?: (size: { width: number; height: number }) => void;
 
   // Fullscreen state persistence
@@ -128,6 +130,7 @@ export function UnifiedLibraryView({
   genres: windowGenres,
   subGenres: windowSubGenres,
   listGameCount,
+  librarySize,
   persistWindowSize,
   sessionState,
   onSessionChange,
@@ -854,6 +857,8 @@ export function UnifiedLibraryView({
         activePlatformId={settings.activePlatformId}
         viewMode={viewMode}
         onSelectRandomGame={handleSelectRandomGame}
+        resultCount={listGameCount}
+        librarySize={librarySize}
       />
 
       <div data-library-scroll-container className="no-scrollbar relative z-10 flex-1 overflow-y-auto overflow-x-hidden pl-8 pr-4">
