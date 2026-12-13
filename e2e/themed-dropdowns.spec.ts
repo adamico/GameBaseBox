@@ -10,33 +10,31 @@ async function useTheme(page: Page, themeId: string) {
   }, themeId);
 }
 
-function toRgb(hex: string) {
-  const value = hex.trim().replace('#', '');
-  const [r, g, b] = [0, 2, 4].map((offset) => parseInt(value.slice(offset, offset + 2), 16));
-  return `rgb(${r}, ${g}, ${b})`;
-}
-
+/** The Theme's colours, resolved by the browser so hex and rgba() compare alike. */
 async function themeColors(page: Page) {
-  const colors = await page.evaluate(() => {
-    const root = getComputedStyle(document.documentElement);
-    return {
-      background: root.getPropertyValue('--theme-background'),
-      surface: root.getPropertyValue('--theme-surface'),
-      text: root.getPropertyValue('--theme-text'),
-      colorScheme: root.colorScheme,
+  return page.evaluate(() => {
+    const probe = document.createElement('div');
+    document.body.appendChild(probe);
+    const resolve = (name: string) => {
+      probe.style.color = `var(${name})`;
+      return getComputedStyle(probe).color;
     };
+    const colors = {
+      background: resolve('--theme-background'),
+      surface: resolve('--theme-surface'),
+      text: resolve('--theme-text'),
+      colorScheme: getComputedStyle(document.documentElement).colorScheme,
+    };
+    probe.remove();
+    return colors;
   });
-  return {
-    background: toRgb(colors.background),
-    surface: toRgb(colors.surface),
-    text: toRgb(colors.text),
-    colorScheme: colors.colorScheme,
-  };
 }
 
 /** What the closed dropdown draws: its box, its text and its chevron. */
 async function drawnDropdown(select: Locator) {
-  return select.evaluate((element) => {
+  return select.evaluate(async (element) => {
+    // Its colours fade in from the previous Theme; read them once they have landed.
+    await Promise.all(element.getAnimations().map((animation) => animation.finished));
     const style = getComputedStyle(element);
     const option = element.querySelector('option');
     const optionStyle = option ? getComputedStyle(option) : null;
@@ -71,6 +69,8 @@ for (const themeId of THEMES) {
       await useTheme(page, themeId);
       await page.goto('/');
       await waitForAppReady(page);
+      // The saved Theme replaces the default one after the settings load.
+      await expect(page.locator('html')).toHaveAttribute('data-theme', themeId);
     });
 
     test('the page asks the platform for a dark open list', async ({ page }) => {
