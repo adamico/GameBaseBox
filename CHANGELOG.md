@@ -5,7 +5,7 @@ All notable changes to this project will be documented in this file.
 ## [Unreleased]
 
 ### Fixed
-- Linux AppImage: MDB import works with the distribution's own `mdb-tables`/`mdb-export` (no wrapper scripts or `GAMEBASEBOX_MDBTOOLS_DIR` needed); programs GBBox starts no longer inherit the AppImage's library and GTK paths, which made them crash with `undefined symbol: g_free_sized`.
+- Linux AppImage: MDB import, emulators (VICE, RetroArch etc.) and the VICE option check, ffmpeg, and opening Extras with the default app no longer crash from the AppImage's bundled libraries (`undefined symbol: g_free_sized`); every started program gets the user's own environment, so wrapper scripts and `GAMEBASEBOX_MDBTOOLS_DIR` are no longer needed.
 
 ## [0.7.3] - Candidate
 
