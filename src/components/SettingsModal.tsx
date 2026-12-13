@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState, type KeyboardEvent } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react';
 import { useSettings } from '../contexts/SettingsContext';
 import { useTheme } from '../contexts/ThemeContext';
 import { useKeyFocusVisible } from '../lib/input-modality';
@@ -71,6 +71,8 @@ export function SettingsView({ onBack, onOpenTigerHeli }: SettingsViewProps) {
   const [draft, setDraft] = useState<EditableSettings>(() => getEditableSettings(settings));
   const [activeTab, setActiveTab] = useState<SettingsTabId>('appearance');
   const [navZone, setNavZone] = useState<HeaderZone>('tabs');
+  const backButton = useRef<HTMLButtonElement>(null);
+  const categoryButtons = useRef<(HTMLButtonElement | null)[]>([]);
   const [focusedIdx, setFocusedIdx] = useState(0);
   const settingsTabs = useMemo(() => getSettingsTabs(settings), [settings]);
   const importedPlatformIds = useMemo(() => getImportedPlatformIds(settings), [settings]);
@@ -140,6 +142,13 @@ export function SettingsView({ onBack, onOpenTigerHeli }: SettingsViewProps) {
 
   const browseFile = useCallback(async () => openFileDialog(), []);
   const browseRetroArchCore = useCallback(async () => openRetroArchCoreFileDialog(), []);
+
+  // DOM focus follows Settings' own Focus in the header and the categories, so
+  // only one ring shows. This runs after the Dialog's initial focus, and wins.
+  useEffect(() => {
+    if (navZone === 'header') backButton.current?.focus();
+    if (navZone === 'tabs') categoryButtons.current[focusedIdx]?.focus();
+  }, [navZone, focusedIdx]);
 
   // Reset focus to top-leftmost element inside the content when active tab changes
   useEffect(() => {
@@ -389,6 +398,7 @@ export function SettingsView({ onBack, onOpenTigerHeli }: SettingsViewProps) {
         >
           <div className="flex items-center gap-2 sm:gap-4 min-w-0">
             <Button
+              ref={backButton}
               onClick={onBack}
               size="sm"
               className={keyFocusVisible && navZone === 'header' ? FOCUS_RING_SHOWN : ''}
@@ -431,6 +441,7 @@ export function SettingsView({ onBack, onOpenTigerHeli }: SettingsViewProps) {
                 return (
                   <li key={tab.id}>
                     <button
+                      ref={(element) => { categoryButtons.current[idx] = element; }}
                       type="button"
                       aria-current={isActive ? 'page' : undefined}
                       onClick={() => setActiveTab(tab.id)}
