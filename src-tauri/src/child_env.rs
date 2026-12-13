@@ -115,8 +115,37 @@ where
     changes
 }
 
+/// Test helpers for code that builds commands with the cleaned environment.
+#[cfg(test)]
+pub(crate) mod test_support {
+    use std::collections::BTreeMap;
+    use std::process::Command;
+
+    /// The environment overrides set on a command: `None` means removed.
+    pub(crate) fn env_overrides(command: &Command) -> BTreeMap<String, Option<String>> {
+        command
+            .get_envs()
+            .map(|(name, value)| {
+                (
+                    name.to_string_lossy().into_owned(),
+                    value.map(|value| value.to_string_lossy().into_owned()),
+                )
+            })
+            .collect()
+    }
+
+    /// Builds an expected [`env_overrides`] map from string literals.
+    pub(crate) fn overrides(entries: &[(&str, Option<&str>)]) -> BTreeMap<String, Option<String>> {
+        entries
+            .iter()
+            .map(|(name, value)| (name.to_string(), value.map(str::to_string)))
+            .collect()
+    }
+}
+
 #[cfg(test)]
 mod tests {
+    use super::test_support::{env_overrides, overrides};
     use super::*;
     use std::collections::BTreeMap;
 
@@ -292,18 +321,6 @@ mod tests {
         assert_eq!(applied(child, changes), expected);
     }
 
-    fn env_overrides(command: &Command) -> BTreeMap<String, Option<String>> {
-        command
-            .get_envs()
-            .map(|(name, value)| {
-                (
-                    name.to_string_lossy().into_owned(),
-                    value.map(|value| value.to_string_lossy().into_owned()),
-                )
-            })
-            .collect()
-    }
-
     #[test]
     fn a_command_gets_the_planned_changes_and_per_tool_variables_set_afterwards_still_apply() {
         let vars = [
@@ -315,15 +332,12 @@ mod tests {
         plan(vars, Some(APPDIR)).apply_to(&mut command);
         command.env("MDBICONV", "UTF-8").env("LC_ALL", "C.UTF-8");
 
-        let expected: BTreeMap<String, Option<String>> = [
+        let expected = overrides(&[
             ("PATH", Some("/usr/bin")),
             ("LD_LIBRARY_PATH", None),
             ("MDBICONV", Some("UTF-8")),
             ("LC_ALL", Some("C.UTF-8")),
-        ]
-        .into_iter()
-        .map(|(name, value)| (name.to_string(), value.map(str::to_string)))
-        .collect();
+        ]);
         assert_eq!(env_overrides(&command), expected);
     }
 

@@ -472,25 +472,13 @@ mod tests {
     mod linux_opener {
         use super::super::*;
         use crate::child_env;
-        use std::collections::BTreeMap;
+        use crate::child_env::test_support::{env_overrides, overrides};
         use std::process::Command;
 
         fn program_and_args(command: &Command) -> Vec<String> {
             std::iter::once(command.get_program())
                 .chain(command.get_args())
                 .map(|part| part.to_string_lossy().into_owned())
-                .collect()
-        }
-
-        fn env_overrides(command: &Command) -> BTreeMap<String, Option<String>> {
-            command
-                .get_envs()
-                .map(|(name, value)| {
-                    (
-                        name.to_string_lossy().into_owned(),
-                        value.map(|value| value.to_string_lossy().into_owned()),
-                    )
-                })
                 .collect()
         }
 
@@ -518,14 +506,11 @@ mod tests {
                     vec!["kde-open", path],
                 ]
             );
-            let cleaned: BTreeMap<String, Option<String>> = [
+            let cleaned = overrides(&[
                 ("PATH", Some("/usr/bin")),
                 ("LD_LIBRARY_PATH", None),
                 ("GTK_THEME", None),
-            ]
-            .into_iter()
-            .map(|(name, value)| (name.to_string(), value.map(str::to_string)))
-            .collect();
+            ]);
             for command in &commands {
                 assert_eq!(env_overrides(command), cleaned, "{command:?}");
             }
