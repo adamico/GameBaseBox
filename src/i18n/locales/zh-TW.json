@@ -72,6 +72,7 @@
     "allOf": "全部 {genre}",
     "subGenresOf": "{genre} 子類型",
     "pickGenreFirst": "請先選擇類型",
+    "letterJump": "跳至字母",
     "removeFilter": "移除 {filter} 篩選",
     "removeSearchFilter": "移除搜尋「{query}」",
     "resultCount": "{count} / {total} 款遊戲",

@@ -53,6 +53,7 @@ export function GridView({ games, onSelectGame, focusedIndex = -1, onGameFocus, 
         return (
         <div
           key={`${game.id}-${index}`}
+          data-library-index={index}
           className={`flex cursor-pointer flex-col rounded-[var(--theme-radius-lg)] border border-[var(--theme-outline-variant)] bg-[var(--theme-surface)] p-2 shadow-lg transition-all ${
             isFocused 
               ? 'scale-105 border-[var(--theme-primary)] bg-[var(--theme-primary-container)] ring-2 ring-[var(--theme-primary)]'

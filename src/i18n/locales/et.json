@@ -72,6 +72,7 @@
     "allOf": "Kõik: {genre}",
     "subGenresOf": "Alamžanrid: {genre}",
     "pickGenreFirst": "Vali esmalt žanr",
+    "letterJump": "Hüppa tähele",
     "removeFilter": "Eemalda filter {filter}",
     "removeSearchFilter": "Eemalda otsing „{query}“",
     "resultCount": "{count} / {total} mängu",

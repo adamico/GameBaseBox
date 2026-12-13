@@ -72,6 +72,7 @@
     "allOf": "Усі: {genre}",
     "subGenresOf": "Піджанри: {genre}",
     "pickGenreFirst": "Спершу виберіть жанр",
+    "letterJump": "Перехід до літери",
     "removeFilter": "Прибрати фільтр {filter}",
     "removeSearchFilter": "Прибрати пошук «{query}»",
     "resultCount": "{count} з {total} ігор",

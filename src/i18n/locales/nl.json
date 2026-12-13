@@ -72,6 +72,7 @@
     "allOf": "Alle {genre}",
     "subGenresOf": "Subgenres van {genre}",
     "pickGenreFirst": "Kies eerst een genre",
+    "letterJump": "Naar letter springen",
     "removeFilter": "Filter {filter} verwijderen",
     "removeSearchFilter": "Zoekopdracht “{query}” verwijderen",
     "resultCount": "{count} van {total} games",

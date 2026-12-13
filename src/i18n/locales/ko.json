@@ -72,6 +72,7 @@
     "allOf": "{genre} 전체",
     "subGenresOf": "{genre} 하위 장르",
     "pickGenreFirst": "먼저 장르를 선택하세요",
+    "letterJump": "글자로 이동",
     "removeFilter": "{filter} 필터 제거",
     "removeSearchFilter": "검색 “{query}” 제거",
     "resultCount": "{total}개 중 {count}개 게임",

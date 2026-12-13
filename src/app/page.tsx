@@ -62,6 +62,8 @@ function ImportedLibraryContent() {
     setGames,
     handleGameSelect,
     handleSort,
+    jumpLetter,
+    jumpToLetter,
     loadNextPage,
     openTigerHeliFromSettings,
     persistWindowSize,
@@ -209,6 +211,8 @@ function ImportedLibraryContent() {
         focusedIndex={focusedIndex}
         setFocusedIndex={setFocusedIndex}
         loadNextPage={loadNextPage}
+        jumpLetter={jumpLetter}
+        onLetterJump={jumpToLetter}
         handleSort={handleSort}
         shelfRef={shelfRef}
         toggleFocusedFavorite={toggleFocusedFavorite}

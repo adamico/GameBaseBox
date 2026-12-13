@@ -72,6 +72,7 @@
     "allOf": "Tot {genre}",
     "subGenresOf": "Subgenuri {genre}",
     "pickGenreFirst": "Alegeți mai întâi un gen",
+    "letterJump": "Salt la literă",
     "removeFilter": "Eliminați filtrul {filter}",
     "removeSearchFilter": "Eliminați căutarea „{query}”",
     "resultCount": "{count} din {total} jocuri",

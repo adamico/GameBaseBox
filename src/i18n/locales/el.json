@@ -72,6 +72,7 @@
     "allOf": "Όλα: {genre}",
     "subGenresOf": "Υποκατηγορίες: {genre}",
     "pickGenreFirst": "Επιλέξτε πρώτα είδος",
+    "letterJump": "Μετάβαση σε γράμμα",
     "removeFilter": "Αφαίρεση φίλτρου {filter}",
     "removeSearchFilter": "Αφαίρεση αναζήτησης «{query}»",
     "resultCount": "{count} από {total} παιχνίδια",

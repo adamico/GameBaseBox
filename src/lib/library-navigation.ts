@@ -1,3 +1,6 @@
+/** The Letter jump's letters, in order: '#' for anything that is not A–Z. */
+export const LETTER_JUMP_LETTERS = ['#', ...Array.from({ length: 26 }, (_, index) => String.fromCharCode(65 + index))];
+
 export type LibraryViewMode = 'grid' | 'list';
 export type VerticalDirection = 'UP' | 'DOWN';
 export type HorizontalDirection = 'LEFT' | 'RIGHT';

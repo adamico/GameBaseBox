@@ -72,6 +72,7 @@
     "allOf": "Alle {genre}",
     "subGenresOf": "{genre}-Subgenres",
     "pickGenreFirst": "Zuerst ein Genre wählen",
+    "letterJump": "Zu Buchstabe springen",
     "removeFilter": "Filter {filter} entfernen",
     "removeSearchFilter": "Suche „{query}“ entfernen",
     "resultCount": "{count} von {total} Spielen",

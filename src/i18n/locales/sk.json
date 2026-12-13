@@ -72,6 +72,7 @@
     "allOf": "Všetko: {genre}",
     "subGenresOf": "Podžánre: {genre}",
     "pickGenreFirst": "Najprv vyberte žáner",
+    "letterJump": "Skok na písmeno",
     "removeFilter": "Odstrániť filter {filter}",
     "removeSearchFilter": "Odstrániť hľadanie „{query}“",
     "resultCount": "{count} z {total} hier",

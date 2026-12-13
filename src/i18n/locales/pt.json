@@ -72,6 +72,7 @@
     "allOf": "Todo {genre}",
     "subGenresOf": "Subgéneros de {genre}",
     "pickGenreFirst": "Escolha primeiro um género",
+    "letterJump": "Saltar para letra",
     "removeFilter": "Remover o filtro {filter}",
     "removeSearchFilter": "Remover a pesquisa «{query}»",
     "resultCount": "{count} de {total} jogos",

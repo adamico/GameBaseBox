@@ -72,6 +72,7 @@
     "allOf": "Semua {genre}",
     "subGenresOf": "Subgenre {genre}",
     "pickGenreFirst": "Pilih genre terlebih dahulu",
+    "letterJump": "Lompat ke huruf",
     "removeFilter": "Hapus filter {filter}",
     "removeSearchFilter": "Hapus pencarian “{query}”",
     "resultCount": "{count} dari {total} game",

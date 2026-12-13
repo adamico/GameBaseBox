@@ -72,6 +72,7 @@
     "allOf": "Alle {genre}",
     "subGenresOf": "Undergenrer for {genre}",
     "pickGenreFirst": "Vælg først en genre",
+    "letterJump": "Spring til bogstav",
     "removeFilter": "Fjern filteret {filter}",
     "removeSearchFilter": "Fjern søgningen “{query}”",
     "resultCount": "{count} af {total} spil",

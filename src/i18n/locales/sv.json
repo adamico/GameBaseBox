@@ -72,6 +72,7 @@
     "allOf": "Alla {genre}",
     "subGenresOf": "Undergenrer för {genre}",
     "pickGenreFirst": "Välj en genre först",
+    "letterJump": "Hoppa till bokstav",
     "removeFilter": "Ta bort filtret {filter}",
     "removeSearchFilter": "Ta bort sökningen ”{query}”",
     "resultCount": "{count} av {total} spel",
