@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen, within } from '@testing-library/react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
 import { beforeAll, beforeEach, describe, expect, test, vi } from 'vitest';
 import { installFakeGamepad, press, runFrame } from '../test/fake-gamepad';
 import { createDefaultPlatformSettingsMap } from '../lib/platform-capabilities';
