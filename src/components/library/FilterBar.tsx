@@ -162,7 +162,7 @@ interface FilterButtonProps {
   buttonRef: React.RefObject<HTMLButtonElement | null>;
   label: string;
   value?: string;
-  /** Set to disable the button; shown as its tooltip. */
+  /** Set to disable the button (it stays focusable); shown as its tooltip. */
   disabledReason?: string;
   onOpen: (button: HTMLButtonElement) => void;
   onClear: () => void;
@@ -176,11 +176,15 @@ function FilterButton({ buttonRef, label, value, disabledReason, onOpen, onClear
       <Tooltip content={tooltip}>
         <Button
           ref={buttonRef}
-          disabled={Boolean(disabledReason)}
+          // aria-disabled, not disabled: the button stays focusable so keyboard
+          // and controller users reach the tooltip that says why.
+          aria-disabled={disabledReason ? true : undefined}
           aria-haspopup="dialog"
-          onClick={(event) => onOpen(event.currentTarget)}
+          onClick={(event) => {
+            if (!disabledReason) onOpen(event.currentTarget);
+          }}
           // Disabled stays readable: a dashed border and muted text instead of the usual fade.
-          className={`${value ? 'border-[var(--theme-primary)]' : ''} disabled:border-dashed disabled:text-[var(--theme-text-muted)] disabled:opacity-100`}
+          className={`${value ? 'border-[var(--theme-primary)]' : ''} aria-disabled:cursor-not-allowed aria-disabled:border-dashed aria-disabled:text-[var(--theme-text-muted)] aria-disabled:hover:bg-[var(--theme-surface)]`}
         >
           {value ? (
             <>
