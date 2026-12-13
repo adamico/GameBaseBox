@@ -5,7 +5,7 @@ export const cyberpunkCrtTheme: Theme = {
   displayName: 'Cyberpunk CRT',
   colors: {
     primary: '#ffb3b2',
-    primaryContainer: '#ff525c',
+    primaryContainer: '#6b0f1a',
     secondary: '#ffb787',
     tertiary: '#00dbe9',
     surface: '#0a0a0c',
