@@ -4,10 +4,13 @@ import { useContext, useMemo } from 'react';
 import { SettingsContext } from '../contexts/SettingsContext';
 import { SUPPORTED_PLATFORMS } from '../lib/platform-capabilities';
 import type { PlatformId, PlatformSettings } from '../types/platform';
+import { controlHeight, FOCUS_RING } from './ui/Button';
 
 interface PlatformSwitcherProps {
   activePlatformId: PlatformId;
   isFocused?: boolean;
+  /** When false, drop the bordered panel and match the shared control height. */
+  framed?: boolean;
   label?: string;
   platformSettings?: Record<PlatformId, PlatformSettings>;
   onFocus?: () => void;
@@ -18,6 +21,7 @@ interface PlatformSwitcherProps {
 export function PlatformSwitcher({
   activePlatformId,
   isFocused = false,
+  framed = true,
   label = 'Active Platform',
   platformSettings: propPlatformSettings,
   onFocus,
@@ -56,20 +60,27 @@ export function PlatformSwitcher({
     return activePlatformId === 'c64';
   }, [currentPlatformSettings, activePlatformId]);
 
-  return (
-    <label
-      className={`flex items-center gap-3 rounded-[var(--theme-radius-lg)] border px-4 py-2.5 text-xs font-black uppercase tracking-[0.16em] transition-all hover:border-[var(--theme-outline)] hover:bg-[var(--theme-primary-container)] ${
+  const shellClass = framed
+    ? `flex items-center gap-3 rounded-[var(--theme-radius-lg)] border px-4 py-2.5 text-xs font-black uppercase tracking-[0.16em] transition-all hover:border-[var(--theme-outline)] hover:bg-[var(--theme-primary-container)] ${
         isFocused
           ? 'z-10 scale-105 border-[var(--theme-primary)] bg-[var(--theme-primary-container)] text-[var(--theme-text)] shadow-[0_0_18px_var(--theme-primary)]'
           : 'border-[var(--theme-primary)] bg-[var(--theme-primary-container)] text-[var(--theme-primary)]'
-      }`}
+      }`
+    : 'flex items-center gap-2 text-xs font-black uppercase tracking-[0.16em]';
+  const selectClass = framed
+    ? 'min-w-36 cursor-pointer rounded-[var(--theme-radius-sm)] border border-[var(--theme-outline-variant)] bg-[var(--theme-background)] py-1 pl-2 pr-8 text-sm font-black normal-case tracking-normal text-[var(--theme-text)] outline-none transition-colors hover:border-[var(--theme-primary)] focus:border-[var(--theme-primary)] focus-visible:ring-2 focus-visible:ring-[var(--theme-primary)]'
+    : `${controlHeight('md')} w-48 cursor-pointer rounded-[var(--theme-radius-lg)] border border-[var(--theme-outline)] bg-[var(--theme-background)] pl-3 pr-8 text-sm font-black normal-case tracking-normal text-[var(--theme-text)] transition-colors hover:border-[var(--theme-primary)] ${FOCUS_RING}`;
+
+  return (
+    <label
+      className={shellClass}
       data-testid="platform-switcher"
       onMouseEnter={onMouseEnter}
     >
-      <span className="text-[var(--theme-primary)]">{label}</span>
+      <span className={framed ? 'text-[var(--theme-primary)]' : 'hidden text-[var(--theme-text-muted)] 2xl:inline'}>{label}</span>
       <select
         aria-label="Active platform"
-        className="min-w-36 cursor-pointer rounded-[var(--theme-radius-sm)] border border-[var(--theme-outline-variant)] bg-[var(--theme-background)] py-1 pl-2 pr-8 text-sm font-black normal-case tracking-normal text-[var(--theme-text)] outline-none transition-colors hover:border-[var(--theme-primary)] focus:border-[var(--theme-primary)] focus-visible:ring-2 focus-visible:ring-[var(--theme-primary)]"
+        className={selectClass}
         value={activePlatformId}
         onChange={(event) => onPlatformSelect(event.target.value as PlatformId)}
         onFocus={onFocus}

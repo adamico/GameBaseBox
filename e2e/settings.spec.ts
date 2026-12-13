@@ -6,7 +6,7 @@ test.describe('Settings Management', () => {
     await page.goto('/');
     await waitForAppReady(page);
 
-    await page.getByTitle('Settings').click();
+    await page.getByTestId('library-header').getByRole('button', { name: 'Settings' }).click();
     await expect(page.getByRole('heading', { name: /settings/i })).toBeVisible();
 
     await page.getByRole('button', { name: /C64 Platform Paths/i }).click();
@@ -22,7 +22,7 @@ test.describe('Settings Management', () => {
     await page.reload();
     await waitForAppReady(page);
 
-    await page.getByTitle('Settings').click();
+    await page.getByTestId('library-header').getByRole('button', { name: 'Settings' }).click();
     await page.getByRole('button', { name: /C64 Platform Paths/i }).click();
     const reloadedInput = page.getByText('Extras folder').locator('..').getByRole('textbox');
     await reloadedInput.scrollIntoViewIfNeeded();

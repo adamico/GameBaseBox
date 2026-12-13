@@ -8,6 +8,11 @@ import { getVisibleSubGenres } from '../../lib/subgenre-display';
 import { PlatformSwitcher } from '../PlatformSwitcher';
 import type { PlatformId } from '../../types/platform';
 import { useTranslation } from '../../i18n';
+import { useTheme } from '../../contexts/ThemeContext';
+import { Dices, LayoutGrid, List, Power, Settings } from 'lucide-react';
+import { Button, controlHeight, FOCUS_RING } from '../ui/Button';
+import { Icon } from '../ui/Icon';
+import { Tooltip } from '../ui/Tooltip';
 
 interface LibraryHeaderProps {
   filters: GameFilters;
@@ -21,7 +26,6 @@ interface LibraryHeaderProps {
   onViewModeChange: (viewMode: LibraryViewMode) => void;
   searchInput: string;
   activePlatformId: PlatformId;
-  totalGameCount?: number;
   viewMode: LibraryViewMode;
   onSelectRandomGame?: () => void;
 }
@@ -38,14 +42,14 @@ export function LibraryHeader({
   onViewModeChange,
   searchInput,
   activePlatformId,
-  totalGameCount,
   viewMode,
   onSelectRandomGame,
 }: LibraryHeaderProps) {
   const [isSubGenrePickerOpen, setIsSubGenrePickerOpen] = useState(false);
   const { t } = useTranslation();
-  const isC64Edition = typeof document !== 'undefined' && document.documentElement.dataset.theme === 'c64-edition';
-  const isCyberpunkCrt = typeof document !== 'undefined' && document.documentElement.dataset.theme === 'cyberpunk-crt';
+  const { theme } = useTheme();
+  const isC64Edition = theme.id === 'c64-edition';
+  const isCyberpunkCrt = theme.id === 'cyberpunk-crt';
   const { hasOverflow, visibleSubGenres } = useMemo(
     () => getVisibleSubGenres(subGenres, filters.subGenre, 11),
     [filters.subGenre, subGenres],
@@ -53,10 +57,12 @@ export function LibraryHeader({
 
   return (
     <>
-      <header className={`theme-panel sticky top-0 z-10 border-b border-[var(--theme-outline-variant)] bg-[var(--theme-surface)] px-4 py-3 shadow-lg backdrop-blur-2xl sm:px-8 sm:py-5 ${isCyberpunkCrt ? 'cyberpunk-crt-header' : ''}`}>
-        <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between lg:gap-6">
-        <div className="flex flex-wrap items-center gap-3 sm:gap-6">
-          <div className="flex flex-col">
+      <header
+        data-testid="library-header"
+        className={`theme-panel sticky top-0 z-10 border-b border-[var(--theme-outline-variant)] bg-[var(--theme-surface)] px-4 py-3 shadow-lg backdrop-blur-2xl sm:px-8 sm:py-4 ${isCyberpunkCrt ? 'cyberpunk-crt-header' : ''}`}
+      >
+        <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
+          <div className="flex shrink-0 flex-col">
             <h1 className="bg-gradient-to-r from-[var(--theme-primary)] to-[var(--theme-secondary)] bg-clip-text text-4xl font-black italic leading-none tracking-tighter text-transparent">
               GBBox
             </h1>
@@ -64,79 +70,64 @@ export function LibraryHeader({
               GameBase Box
             </div>
           </div>
-          <div className="mx-2 hidden h-8 w-px bg-[var(--theme-outline-variant)] sm:block" />
-          <div className="flex items-center gap-3">
-            <PlatformSwitcher activePlatformId={activePlatformId} onPlatformSelect={onPlatformSelect} />
-            {totalGameCount !== undefined ? (
-              <div className="flex items-center gap-2">
-                <div className="whitespace-nowrap rounded-lg border border-[var(--theme-outline-variant)] bg-[var(--theme-background)] px-3 py-2 text-[10px] font-black uppercase tracking-[0.18em] text-[var(--theme-text-muted)]">
-                  {t('library.gamesCount', { count: new Intl.NumberFormat('en-GB').format(totalGameCount) })}
-                </div>
-                {onSelectRandomGame && (
-                  <button
-                    onClick={onSelectRandomGame}
-                    title={t('common.randomGameTooltip')}
-                    aria-label={t('common.randomGame')}
-                    data-testid="random-game-button"
-                    className={`flex h-8 w-8 items-center justify-center rounded-lg border border-[var(--theme-outline-variant)] bg-[var(--theme-surface)] text-sm font-bold text-[var(--theme-primary)] transition-all hover:scale-105 hover:border-[var(--theme-primary)] hover:bg-[var(--theme-primary-container)] hover:text-[var(--theme-text)] hover:shadow-[0_0_12px_var(--theme-primary)] ${
-                      isC64Edition ? 'font-mono border-2' : ''
-                    }`}
-                  >
-                    🎲
-                  </button>
-                )}
-              </div>
+
+          <div className="flex items-center gap-2">
+            <PlatformSwitcher activePlatformId={activePlatformId} framed={false} onPlatformSelect={onPlatformSelect} />
+            {onSelectRandomGame ? (
+              <Tooltip content={t('common.randomGameTooltip')}>
+                <Button
+                  variant="icon"
+                  aria-label={t('common.randomGame')}
+                  data-testid="random-game-button"
+                  onClick={onSelectRandomGame}
+                >
+                  <Icon icon={Dices} />
+                </Button>
+              </Tooltip>
             ) : null}
           </div>
-        </div>
 
-        <div className="flex w-full flex-wrap items-center gap-2 sm:gap-4 lg:w-auto lg:flex-nowrap">
-          <div className="relative min-w-0 flex-1 lg:flex-none">
-            <input
-              type="text"
-              placeholder={t('library.quickSearch')}
-              value={searchInput}
-              onChange={(event) => onSearchChange(event.target.value)}
-              className={`w-full rounded-[var(--theme-radius-xl)] border border-[var(--theme-outline-variant)] bg-[var(--theme-background)] px-6 py-3 text-sm font-bold text-[var(--theme-text)] shadow-inner transition-colors placeholder:text-[var(--theme-text-muted)] focus:border-[var(--theme-primary)] focus:bg-[var(--theme-surface)] focus:outline-none sm:w-80 ${isC64Edition ? 'pr-12 font-mono uppercase tracking-[0.14em]' : ''}`}
-            />
-            {isC64Edition ? <span aria-hidden="true" className="pointer-events-none absolute right-4 top-1/2 h-5 w-2 -translate-y-1/2 bg-[var(--theme-primary)] animate-[cursor-blink_1s_steps(1,end)_infinite]" data-testid="c64-search-cursor" /> : null}
+          <div className="ml-auto flex min-w-0 flex-1 flex-wrap items-center justify-end gap-2 sm:flex-none sm:flex-nowrap">
+            <div className="relative min-w-0 flex-1 sm:flex-none">
+              <input
+                type="text"
+                placeholder={t('library.quickSearch')}
+                value={searchInput}
+                onChange={(event) => onSearchChange(event.target.value)}
+                className={`${controlHeight('md')} w-full rounded-[var(--theme-radius-lg)] border border-[var(--theme-outline)] bg-[var(--theme-background)] px-4 text-sm font-bold text-[var(--theme-text)] transition-colors placeholder:text-[var(--theme-text-muted)] focus:border-[var(--theme-primary)] ${FOCUS_RING} sm:w-56 xl:w-72 ${isC64Edition ? 'pr-10 font-mono uppercase tracking-[0.14em]' : ''}`}
+              />
+              {isC64Edition ? <span aria-hidden="true" className="pointer-events-none absolute right-4 top-1/2 h-5 w-2 -translate-y-1/2 bg-[var(--theme-primary)] animate-[cursor-blink_1s_steps(1,end)_infinite]" data-testid="c64-search-cursor" /> : null}
+            </div>
+
+            <div role="group" aria-label={t('library.viewMode')} aria-keyshortcuts="V" className="flex items-center gap-1">
+              <Button variant="toggle" pressed={viewMode === 'grid'} onClick={() => onViewModeChange('grid')}>
+                <Icon icon={LayoutGrid} size="sm" />
+                {t('library.grid')}
+              </Button>
+              <Button variant="toggle" pressed={viewMode === 'list'} onClick={() => onViewModeChange('list')}>
+                <Icon icon={List} size="sm" />
+                {t('library.list')}
+              </Button>
+              <kbd
+                aria-hidden="true"
+                className="ml-1 rounded-[var(--theme-radius-sm)] border border-[var(--theme-outline)] px-1.5 py-0.5 font-mono text-[11px] font-bold text-[var(--theme-text-muted)]"
+              >
+                V
+              </kbd>
+            </div>
+
+            <Tooltip content={t('navigation.settings')}>
+              <Button variant="icon" aria-label={t('navigation.settings')} onClick={onOpenSettings}>
+                <Icon icon={Settings} />
+              </Button>
+            </Tooltip>
+
+            <Tooltip content={t('common.exitApplication')}>
+              <Button variant="icon" aria-label={t('common.exitApplication')} onClick={onExit}>
+                <Icon icon={Power} />
+              </Button>
+            </Tooltip>
           </div>
-
-          <div className="ml-4 flex rounded-[var(--theme-radius-lg)] border border-[var(--theme-outline-variant)] bg-[var(--theme-background)] p-1.5">
-          <button
-            className={`rounded-xl px-4 py-2 text-sm font-medium transition-colors ${
-              viewMode === 'grid' ? 'bg-[var(--theme-primary-container)] text-[var(--theme-text)] shadow' : 'text-[var(--theme-text-muted)] hover:text-[var(--theme-text)]'
-            }`}
-            onClick={() => onViewModeChange('grid')}
-          >
-            {t('library.grid')} {viewMode === 'list' && <span className="ml-1 text-[10px]">(X)</span>}
-          </button>
-          <button
-            className={`rounded-xl px-4 py-2 text-sm font-medium transition-colors ${
-              viewMode === 'list' ? 'bg-[var(--theme-primary-container)] text-[var(--theme-text)] shadow' : 'text-[var(--theme-text-muted)] hover:text-[var(--theme-text)]'
-            }`}
-            onClick={() => onViewModeChange('list')}
-          >
-            {t('library.list')} {viewMode === 'grid' && <span className="ml-1 text-[10px]">(X)</span>}
-          </button>
-          </div>
-
-          <button
-            onClick={onOpenSettings}
-            className="ml-2 flex h-11 w-11 items-center justify-center rounded-[var(--theme-radius-xl)] border border-[var(--theme-outline-variant)] bg-[var(--theme-surface)] text-[var(--theme-text-muted)] transition-colors hover:bg-[var(--theme-primary-container)] hover:text-[var(--theme-text)]"
-            title={t('navigation.settings')}
-          >
-            <span>⚙️</span>
-          </button>
-
-          <button
-            onClick={onExit}
-            className="ml-1 flex h-11 w-11 items-center justify-center rounded-[var(--theme-radius-xl)] border border-[var(--theme-tertiary)] bg-[var(--theme-surface)] text-[var(--theme-tertiary)] transition-colors hover:bg-[var(--theme-tertiary)] hover:text-[var(--theme-background)]"
-            title={t('common.exitApplication')}
-          >
-            ⏻
-          </button>
-        </div>
         </div>
 
         <div className="mt-5 flex items-center gap-3 overflow-hidden">

@@ -5,7 +5,7 @@ test('C64 global and per-game settings persist independently and keyboard stays 
   await seedImportedAtari800Settings(page);
   await page.goto('/');
   await waitForAppReady(page);
-  await page.getByTitle('Settings').click();
+  await page.getByTestId('library-header').getByRole('button', { name: 'Settings' }).click();
   await page.getByRole('button', { name: /C64 Platform Paths/ }).click();
   await page.getByLabel('Region', { exact: true }).selectOption('ntsc');
   await page.getByRole('button', { name: /Save Configuration/ }).click();

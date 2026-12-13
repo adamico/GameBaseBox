@@ -861,7 +861,6 @@ export function UnifiedLibraryView({
         onViewModeChange={setViewMode}
         searchInput={searchInput}
         activePlatformId={settings.activePlatformId}
-        totalGameCount={listGameCount}
         viewMode={viewMode}
         onSelectRandomGame={handleSelectRandomGame}
       />

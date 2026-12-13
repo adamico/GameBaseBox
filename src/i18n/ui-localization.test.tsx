@@ -63,7 +63,6 @@ describe('Comprehensive UI Localization Tests', () => {
         onViewModeChange={() => {}}
         searchInput=""
         activePlatformId="c64"
-        totalGameCount={1250}
         viewMode="grid"
         onSelectRandomGame={() => {}}
       />,
@@ -72,8 +71,6 @@ describe('Comprehensive UI Localization Tests', () => {
 
     // Quick Search placeholder in Turkish
     expect(screen.getByPlaceholderText('HIZLI ARAMA')).toBeDefined();
-    // Games count in Turkish
-    expect(screen.getByText(/1[.,]250 Oyun/)).toBeDefined();
     // Grid and List labels in Turkish
     expect(screen.getByText(/Izgara/)).toBeDefined();
     expect(screen.getByText(/Liste/)).toBeDefined();
