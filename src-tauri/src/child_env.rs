@@ -1,0 +1,323 @@
+//! Environment for every external program GBBox starts.
+//!
+//! When GBBox runs from an AppImage, the AppImage launcher points `PATH`,
+//! `LD_LIBRARY_PATH`, `XDG_DATA_DIRS`, the GTK/GIO module variables and more into
+//! the AppImage mount. System programs started with that environment load the
+//! bundled (older) libraries and crash. [`plan`] works out which variables to
+//! remove or rewrite so that launched programs see the user's own environment;
+//! [`command`] and [`apply`] put that plan onto a process command.
+
+use std::ffi::OsStr;
+use std::process::Command;
+
+/// Builds a process command for an external program, with the inherited
+/// environment cleaned of everything the AppImage launcher pointed into the
+/// AppImage. Outside an AppImage the command inherits the environment unchanged.
+/// Set per-tool variables on the returned command; they apply on top.
+pub fn command(program: impl AsRef<OsStr>) -> Command {
+    let mut command = Command::new(program);
+    apply(&mut command);
+    command
+}
+
+/// Applies the cleaned environment to a command GBBox did not build with
+/// [`command`].
+pub fn apply(command: &mut Command) {
+    // Variables that are not valid UTF-8 cannot be AppImage paths GBBox knows
+    // about; they are inherited unchanged.
+    let vars = std::env::vars_os()
+        .filter_map(|(name, value)| Some((name.into_string().ok()?, value.into_string().ok()?)));
+    let appdir = std::env::var("APPDIR").ok();
+    let changes = plan(vars, appdir.as_deref());
+    if crate::is_debug_mode() && changes != EnvChanges::default() {
+        let rewritten: Vec<&str> = changes.set.iter().map(|(name, _)| name.as_str()).collect();
+        println!(
+            "[DEBUG] Cleaned AppImage environment for '{}': unset [{}], rewritten [{}]",
+            command.get_program().to_string_lossy(),
+            changes.unset.join(", "),
+            rewritten.join(", ")
+        );
+    }
+    changes.apply_to(command);
+}
+
+/// Changes to make to the inherited environment of a launched program.
+#[derive(Debug, Default, PartialEq, Eq)]
+pub struct EnvChanges {
+    /// Variables to remove.
+    pub unset: Vec<String>,
+    /// Variables to set to a new value.
+    pub set: Vec<(String, String)>,
+}
+
+impl EnvChanges {
+    /// Puts these changes onto a command's environment overrides.
+    pub fn apply_to(&self, command: &mut Command) {
+        for name in &self.unset {
+            command.env_remove(name);
+        }
+        for (name, value) in &self.set {
+            command.env(name, value);
+        }
+    }
+}
+
+/// Variables the AppImage runtime sets to describe itself.
+const APPIMAGE_MARKERS: [&str; 4] = ["APPIMAGE", "APPDIR", "ARGV0", "OWD"];
+
+/// Values the linuxdeploy GTK hook forces onto `GTK_THEME`.
+const FORCED_GTK_THEMES: [&str; 2] = ["Adwaita:light", "Adwaita:dark"];
+
+/// Plans the environment changes for a launched program, given the current
+/// environment variables and the AppImage directory (`APPDIR`, absent when GBBox
+/// is not running from an AppImage). Never reads the real process environment.
+pub fn plan<I, K, V>(vars: I, appdir: Option<&str>) -> EnvChanges
+where
+    I: IntoIterator<Item = (K, V)>,
+    K: Into<String>,
+    V: Into<String>,
+{
+    let mut changes = EnvChanges::default();
+    let Some(appdir) = appdir.filter(|appdir| !appdir.is_empty()) else {
+        return changes;
+    };
+    let appdir = appdir.trim_end_matches('/');
+    let inside_appdir = |entry: &str| {
+        entry
+            .strip_prefix(appdir)
+            .is_some_and(|rest| rest.is_empty() || rest.starts_with('/'))
+    };
+    for (name, value) in vars {
+        let (name, value): (String, String) = (name.into(), value.into());
+        let is_marker = APPIMAGE_MARKERS.contains(&name.as_str());
+        let is_forced_theme = name == "GTK_THEME" && FORCED_GTK_THEMES.contains(&value.as_str());
+        if is_marker || is_forced_theme {
+            changes.unset.push(name);
+            continue;
+        }
+        let entries: Vec<&str> = value.split(':').collect();
+        if !entries.iter().any(|entry| inside_appdir(entry)) {
+            continue;
+        }
+        let kept: Vec<&str> = entries
+            .into_iter()
+            .filter(|entry| !entry.is_empty() && !inside_appdir(entry))
+            .collect();
+        if kept.is_empty() {
+            changes.unset.push(name);
+        } else {
+            changes.set.push((name, kept.join(":")));
+        }
+    }
+    changes
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::collections::BTreeMap;
+
+    #[test]
+    fn without_an_appimage_directory_nothing_changes() {
+        let vars = [
+            ("PATH", "/tmp/.mount_GBBoxAbCdEf/usr/bin/:/usr/bin"),
+            ("APPIMAGE", "/home/user/Applications/GBBox.AppImage"),
+            ("GTK_THEME", "Adwaita:dark"),
+        ];
+        assert_eq!(plan(vars, None), EnvChanges::default());
+        assert_eq!(plan(vars, Some("")), EnvChanges::default());
+    }
+
+    const APPDIR: &str = "/tmp/.mount_GBBoxAbCdEf";
+
+    #[test]
+    fn path_lists_keep_only_the_users_entries_in_order() {
+        let vars = [
+            (
+                "PATH",
+                "/tmp/.mount_GBBoxAbCdEf/usr/bin/:/tmp/.mount_GBBoxAbCdEf/bin/:/home/user/bin:/usr/bin",
+            ),
+            (
+                "XDG_DATA_DIRS",
+                "/tmp/.mount_GBBoxAbCdEf/usr/share/:/usr/local/share:/tmp/.mount_GBBoxAbCdEf//usr/share:/usr/share",
+            ),
+        ];
+        let changes = plan(vars, Some(APPDIR));
+        assert_eq!(changes.unset, Vec::<String>::new());
+        assert_eq!(
+            changes.set,
+            vec![
+                ("PATH".to_string(), "/home/user/bin:/usr/bin".to_string()),
+                (
+                    "XDG_DATA_DIRS".to_string(),
+                    "/usr/local/share:/usr/share".to_string()
+                ),
+            ]
+        );
+    }
+
+    #[test]
+    fn a_path_list_with_only_appimage_entries_and_a_trailing_empty_entry_is_unset() {
+        let vars = [(
+            "LD_LIBRARY_PATH",
+            "/tmp/.mount_GBBoxAbCdEf/usr/lib/:/tmp/.mount_GBBoxAbCdEf/lib64/:",
+        )];
+        let changes = plan(vars, Some(APPDIR));
+        assert_eq!(changes.unset, vec!["LD_LIBRARY_PATH".to_string()]);
+        assert_eq!(changes.set, Vec::new());
+    }
+
+    #[test]
+    fn single_path_variables_inside_the_appimage_are_unset() {
+        let vars = [
+            ("GTK_PATH", "/tmp/.mount_GBBoxAbCdEf//usr/lib/gtk-3.0"),
+            (
+                "GIO_MODULE_DIR",
+                "/tmp/.mount_GBBoxAbCdEf//usr/lib/gio/modules",
+            ),
+            (
+                "GDK_PIXBUF_MODULE_FILE",
+                "/tmp/.mount_GBBoxAbCdEf//usr/lib/gdk-pixbuf-2.0/2.10.0/loaders.cache",
+            ),
+            ("PYTHONHOME", "/tmp/.mount_GBBoxAbCdEf/usr/"),
+            ("GTK_DATA_PREFIX", "/tmp/.mount_GBBoxAbCdEf"),
+        ];
+        let changes = plan(vars, Some(APPDIR));
+        assert_eq!(
+            changes.unset,
+            vec![
+                "GTK_PATH",
+                "GIO_MODULE_DIR",
+                "GDK_PIXBUF_MODULE_FILE",
+                "PYTHONHOME",
+                "GTK_DATA_PREFIX"
+            ]
+        );
+        assert_eq!(changes.set, Vec::new());
+    }
+
+    #[test]
+    fn appimage_marker_variables_are_unset() {
+        let vars = [
+            ("APPIMAGE", "/home/user/Applications/GBBox.AppImage"),
+            ("APPDIR", "/tmp/.mount_GBBoxAbCdEf"),
+            ("ARGV0", "/home/user/Applications/GBBox.AppImage"),
+            ("OWD", "/home/user"),
+        ];
+        let changes = plan(vars, Some(APPDIR));
+        assert_eq!(changes.unset, vec!["APPIMAGE", "APPDIR", "ARGV0", "OWD"]);
+        assert_eq!(changes.set, Vec::new());
+    }
+
+    #[test]
+    fn gtk_theme_is_unset_only_when_forced_to_adwaita_by_the_appimage() {
+        for forced in ["Adwaita:light", "Adwaita:dark"] {
+            let changes = plan([("GTK_THEME", forced)], Some(APPDIR));
+            assert_eq!(changes.unset, vec!["GTK_THEME"], "{forced}");
+        }
+        for kept in ["Adwaita", "Adwaita-dark", "Breeze:dark", "Arc-Dark"] {
+            let changes = plan([("GTK_THEME", kept)], Some(APPDIR));
+            assert_eq!(changes, EnvChanges::default(), "{kept}");
+        }
+    }
+
+    #[test]
+    fn unrelated_variables_are_untouched() {
+        let vars = [
+            ("HOME", "/home/user"),
+            ("DISPLAY", ":0"),
+            ("DBUS_SESSION_BUS_ADDRESS", "unix:path=/run/user/1000/bus"),
+            ("DEBUGINFOD_URLS", "https://debuginfod.archlinux.org"),
+            (
+                "XCURSOR_PATH",
+                "/home/user/.local/share/icons::/usr/share/icons",
+            ),
+            ("SIMILAR_PREFIX", "/tmp/.mount_GBBoxAbCdEfXYZ/usr/bin"),
+        ];
+        assert_eq!(plan(vars, Some(APPDIR)), EnvChanges::default());
+    }
+
+    fn parse_env_file(text: &str) -> BTreeMap<String, String> {
+        text.lines()
+            .filter(|line| !line.is_empty() && !line.starts_with('#'))
+            .map(|line| {
+                let (name, value) = line.split_once('=').expect("NAME=value line");
+                (name.to_string(), value.to_string())
+            })
+            .collect()
+    }
+
+    fn applied(mut env: BTreeMap<String, String>, changes: EnvChanges) -> BTreeMap<String, String> {
+        for name in changes.unset {
+            env.remove(&name);
+        }
+        env.extend(changes.set);
+        env
+    }
+
+    #[test]
+    fn a_real_gbbox_appimage_environment_is_cleaned_back_to_the_users_environment() {
+        let child = parse_env_file(include_str!(
+            "../test-fixtures/appimage-env/gbbox-0.7.3-child.env"
+        ));
+        let mut expected = parse_env_file(include_str!(
+            "../test-fixtures/appimage-env/pre-appimage.env"
+        ));
+        // Unavoidable losses: the GTK hook adds a plain /usr/share in front of the
+        // user's XDG_DATA_DIRS, and AppRun.wrapped sets PYTHONDONTWRITEBYTECODE.
+        // Neither points into the AppImage, and the originals were not saved.
+        let xdg = expected["XDG_DATA_DIRS"].clone();
+        expected.insert("XDG_DATA_DIRS".into(), format!("/usr/share:{xdg}"));
+        expected.insert("PYTHONDONTWRITEBYTECODE".into(), "1".into());
+
+        let appdir = child["APPDIR"].clone();
+        let changes = plan(child.clone(), Some(&appdir));
+        assert_eq!(applied(child, changes), expected);
+    }
+
+    fn env_overrides(command: &Command) -> BTreeMap<String, Option<String>> {
+        command
+            .get_envs()
+            .map(|(name, value)| {
+                (
+                    name.to_string_lossy().into_owned(),
+                    value.map(|value| value.to_string_lossy().into_owned()),
+                )
+            })
+            .collect()
+    }
+
+    #[test]
+    fn a_command_gets_the_planned_changes_and_per_tool_variables_set_afterwards_still_apply() {
+        let vars = [
+            ("PATH", "/tmp/.mount_GBBoxAbCdEf/usr/bin/:/usr/bin"),
+            ("LD_LIBRARY_PATH", "/tmp/.mount_GBBoxAbCdEf/usr/lib/:"),
+            ("LC_ALL", "C"),
+        ];
+        let mut command = Command::new("mdb-tables");
+        plan(vars, Some(APPDIR)).apply_to(&mut command);
+        command.env("MDBICONV", "UTF-8").env("LC_ALL", "C.UTF-8");
+
+        let expected: BTreeMap<String, Option<String>> = [
+            ("PATH", Some("/usr/bin")),
+            ("LD_LIBRARY_PATH", None),
+            ("MDBICONV", Some("UTF-8")),
+            ("LC_ALL", Some("C.UTF-8")),
+        ]
+        .into_iter()
+        .map(|(name, value)| (name.to_string(), value.map(str::to_string)))
+        .collect();
+        assert_eq!(env_overrides(&command), expected);
+    }
+
+    #[test]
+    fn outside_an_appimage_a_built_command_inherits_the_environment_unchanged() {
+        // The test process is not an AppImage, so APPDIR is unset.
+        assert!(std::env::var_os("APPDIR").is_none());
+        let mut command = command("mdb-tables");
+        assert_eq!(command.get_program(), "mdb-tables");
+        assert_eq!(env_overrides(&command), BTreeMap::new());
+        apply(&mut command);
+        assert_eq!(env_overrides(&command), BTreeMap::new());
+    }
+}

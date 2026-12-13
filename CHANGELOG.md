@@ -4,6 +4,9 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+### Fixed
+- Linux AppImage: MDB import works with the distribution's own `mdb-tables`/`mdb-export` (no wrapper scripts or `GAMEBASEBOX_MDBTOOLS_DIR` needed); programs GBBox starts no longer inherit the AppImage's library and GTK paths, which made them crash with `undefined symbol: g_free_sized`.
+
 ## [0.7.3] - Candidate
 
 ### Added
