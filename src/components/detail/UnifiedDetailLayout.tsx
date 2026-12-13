@@ -7,6 +7,9 @@ import { C64ShaderBackground } from './C64ShaderBackground';
 import { BigBoxFooter } from '../bigbox/BigBoxFooter';
 import { DetailDebugLabel } from './DetailDebugLabel';
 import { useUnifiedDetailViewModel } from './useUnifiedDetailViewModel';
+import { ArrowLeft, Heart, TriangleAlert, X } from 'lucide-react';
+import { Button } from '../ui/Button';
+import { Icon } from '../ui/Icon';
 import { CyberpunkDetailLayout } from './layouts/CyberpunkDetailLayout';
 import { C64DetailLayout } from './layouts/C64DetailLayout';
 import { StandardDetailLayout } from './layouts/StandardDetailLayout';
@@ -68,10 +71,11 @@ export function UnifiedDetailLayout(props: DetailLayoutProps) {
       {/* Three rows: the top bar, the content (fills what is left, panels scroll inside
           themselves) and the Hint bar, which therefore always stays fully visible. */}
       <div className="relative z-10 grid h-full w-full grid-rows-[auto_minmax(0,1fr)_auto]">
+        {/* A solid backing: text in the top bar never sits on the animated background. */}
         <header
-          className={`relative z-10 border-b border-theme-outline/20 backdrop-blur-xl ${
-            isC64 ? 'bg-theme-secondary/20' : 'bg-theme-background/88'
-          }`}
+          data-testid="detail-top-bar"
+          className="relative z-10 border-b border-theme-outline-variant bg-theme-background"
+
           style={{ minHeight: topBarHeight }}
         >
           <div
@@ -79,12 +83,10 @@ export function UnifiedDetailLayout(props: DetailLayoutProps) {
             style={{ maxWidth: shellMaxWidth, paddingInline: topBarPaddingX, paddingBlock: topBarPaddingY }}
           >
             <div className="flex min-w-0 items-center gap-4">
-              <button
-                onClick={onBack}
-                className={`rounded-theme-xl border border-theme-outline/30 bg-white/[0.04] px-4 py-2 text-[11px] font-black uppercase tracking-[0.22em] text-theme-text/70 transition-colors hover:border-theme-primary/60 hover:text-theme-text`}
-              >
-                {t('navigation.library')}
-              </button>
+              <Button variant="secondary" size="sm" onClick={onBack} className="uppercase tracking-[0.18em]">
+                <Icon icon={ArrowLeft} size="sm" />
+                <span>{t('navigation.library')}</span>
+              </Button>
               <div className="hidden h-8 w-px bg-theme-outline/20 md:block" />
               <div className="flex min-w-0 flex-col">
                 <h1
@@ -101,40 +103,38 @@ export function UnifiedDetailLayout(props: DetailLayoutProps) {
               </div>
             </div>
 
-            <nav className="ml-auto flex min-w-0 items-center justify-end gap-2 sm:gap-3">
+            <nav role="tablist" className="ml-auto flex min-w-0 items-center justify-end gap-2 sm:gap-3">
               {availableTabs.map((tab) => {
                 const active = visibleTab === tab;
                 const label = tab === 'game' ? t('detail.info') : t('detail.extras');
                 return (
-                  <button
+                  <Button
                     key={tab}
+                    role="tab"
+                    aria-selected={active}
+                    size="sm"
+                    variant="secondary"
                     onClick={() => selectTab(tab)}
-                    className={`rounded-theme-xl border px-4 py-2 text-[10px] font-black uppercase tracking-[0.22em] transition-all sm:text-[11px]`}
-                    style={{
-                      borderColor: active ? 'var(--theme-primary)' : 'var(--theme-outline)',
-                      background: active ? 'var(--theme-primary-container)' : 'rgba(255,255,255,0.03)',
-                      color: active ? 'var(--theme-primary)' : 'var(--theme-text-muted)',
-                    }}
+                    // Selected: full text colour with a primary border; the others recede to muted text.
+                    className={`uppercase tracking-[0.18em] ${active ? 'border-theme-primary' : 'border-transparent bg-transparent text-theme-text-muted hover:text-theme-text'}`}
                   >
-                    {label}
-                  </button>
+                    <span data-tab-label>{label}</span>
+                  </Button>
                 );
               })}
             </nav>
 
             {settings.activePlatformId === 'c64' && <C64GameSettings key={String(game.id)} gameId={String(game.id)} className={nav.focusCls('emulation-settings')} />}
-            <button
+            <Button
+              variant="icon"
               onClick={onToggleFavorite}
-              className={`ml-2 flex h-11 w-11 shrink-0 items-center justify-center rounded-theme-xl border text-xl transition-all ${nav.focusCls('favorite')}`}
-              style={{
-                borderColor: isFavorite ? 'rgba(244, 114, 182, 0.54)' : 'var(--theme-outline)',
-                background: isFavorite ? 'rgba(236, 72, 153, 0.18)' : 'rgba(255,255,255,0.04)',
-                color: isFavorite ? '#f9a8d4' : 'var(--theme-primary)',
-              }}
+              aria-pressed={isFavorite}
+              aria-label={isFavorite ? t('detail.unfavorite') : t('detail.favorite')}
               title={isFavorite ? t('detail.unfavorite') : t('detail.favorite')}
+              className={`ml-2 text-theme-primary ${nav.focusCls('favorite')}`}
             >
-              {isFavorite ? '♥' : '♡'}
-            </button>
+              <Icon icon={Heart} className={isFavorite ? 'fill-current' : undefined} />
+            </Button>
           </div>
         </header>
 
@@ -163,14 +163,15 @@ export function UnifiedDetailLayout(props: DetailLayoutProps) {
 
       {launchWarning && (
         <div className="fixed bottom-12 right-6 z-[300] flex max-w-md items-center gap-3 rounded-theme-xl border border-amber-500/60 bg-black/95 px-5 py-3.5 text-xs text-amber-200 shadow-2xl backdrop-blur-md animate-in slide-in-from-bottom-4 duration-300">
-          <span className="text-base shrink-0">⚠️</span>
+          <Icon icon={TriangleAlert} className="shrink-0" />
           <span className="flex-1 leading-relaxed">{launchWarning}</span>
           <button
             type="button"
             onClick={() => setLaunchWarning(null)}
+            aria-label={t('common.close')}
             className="shrink-0 rounded-theme p-1 text-xs text-theme-text-muted hover:text-white"
           >
-            ✕
+            <Icon icon={X} size="sm" />
           </button>
         </div>
       )}

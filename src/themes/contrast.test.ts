@@ -45,6 +45,13 @@ describe.each(BUILT_IN_THEMES.map((theme) => [theme.displayName, theme] as const
     },
   );
 
+  // Muted text must recede: selected tabs are drawn in `text` and the others in
+  // `textMuted`, so the selected one is the most visible (issue #18).
+  it.each(['background', 'surface'] as const)('textMuted on %s has less contrast than text', (groundName) => {
+    const ground = groundName === 'background' ? background : surface;
+    expect(contrastRatio(colors.textMuted, ground)).toBeLessThan(contrastRatio(colors.text, ground));
+  });
+
   // A Theme's own focus colour draws a focus ring and the focused tile's title
   // strip, whose text is drawn in the background colour.
   it.runIf(colors.focus).each(['background', 'surface'] as const)('focus on %s reaches 3:1', (groundName) => {

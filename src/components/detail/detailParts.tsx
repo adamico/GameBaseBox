@@ -5,6 +5,8 @@ import type { Extra, Game } from '../../types/game';
 import type { PlatformId } from '../../types/platform';
 import { useAmigaExtraDownload } from '../../lib/amiga-scraper';
 import type { DetailFullscreenRequest } from '../DetailView';
+import { Check } from 'lucide-react';
+import { Icon } from '../ui/Icon';
 
 
 export function AmigaDownloadBadge({
@@ -215,7 +217,8 @@ export function buildVersions(game: Game, launchableExtras: Extra[]): LaunchVers
       label: cleanMetadataValue(game.versionBy) ?? 'Primary Archive Build',
       relativePath: game.filename || game.gameFilename || null,
       source: 'roms',
-      subtitle: cleanMetadataValue(game.vLength) ? `${game.vLength} Blocks` : 'Main release package',
+      // The file name, not the size: the size is already among the game's stats.
+      subtitle: (game.filename || game.gameFilename || '').split(/[\\/]/).pop() || '',
     },
     ...launchableExtras.map((extra) => {
       const folder = extra.path.split(/[\\/]/)[0] || 'Extras';
@@ -425,4 +428,64 @@ export function clampTextLines(lineClamp: number) {
     display: '-webkit-box',
     overflow: 'hidden',
   };
+}
+
+export type SidebarTabId = 'files' | 'notes' | 'credits';
+
+/**
+ * The files / notes / credits tabs beside the Detail page content. Each Theme
+ * styles them, but the selected tab must always be the most visible one.
+ */
+export function SidebarTabs({
+  label,
+  tabs,
+  active,
+  focused,
+  onSelect,
+  className,
+  tabClassName,
+  selectedClassName,
+  idleClassName,
+  focusClassName,
+}: {
+  label: string;
+  tabs: ReadonlyArray<{ id: SidebarTabId; label: ReactNode }>;
+  active: SidebarTabId;
+  /** Whether the tabs hold the keyboard or controller Focus. */
+  focused: boolean;
+  onSelect: (id: SidebarTabId) => void;
+  className: string;
+  tabClassName: string;
+  selectedClassName: string;
+  idleClassName: string;
+  focusClassName: string;
+}) {
+  return (
+    <div role="tablist" aria-label={label} className={className}>
+      {tabs.map((tab) => {
+        const selected = tab.id === active;
+        return (
+          <button
+            key={tab.id}
+            type="button"
+            role="tab"
+            aria-selected={selected}
+            onClick={() => onSelect(tab.id)}
+            className={`${tabClassName} ${selected ? selectedClassName : idleClassName} ${focused && selected ? focusClassName : ''}`}
+          >
+            <span data-tab-label>{tab.label}</span>
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
+/** Marks the file that play actions launch: a check, not a text tag. */
+export function SelectedFileMark({ label, className = '' }: { label: string; className?: string }) {
+  return (
+    <span className={`inline-flex items-center ${className}`}>
+      <Icon icon={Check} size="sm" label={label} />
+    </span>
+  );
 }

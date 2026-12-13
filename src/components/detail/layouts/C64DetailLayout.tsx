@@ -5,7 +5,10 @@ import { ExtrasDetail } from '../../ExtrasDetail';
 import { MusicPlayer } from '../../MusicPlayer';
 import { DetailTitleBanner } from '../DetailTitleBanner';
 import type { DetailZone } from '../../../hooks/useDetailNavigation';
-import { AmigaDownloadBadge, formatVersionLabel } from '../detailParts';
+import { AmigaDownloadBadge, formatVersionLabel, SelectedFileMark, SidebarTabs } from '../detailParts';
+import { ExternalLink, Play, Trophy } from 'lucide-react';
+import { Icon } from '../../ui/Icon';
+import { getPlatformLaunchSettings } from '../../../lib/platform-launch';
 import type { DetailViewModel } from '../useUnifiedDetailViewModel';
 
 /** Commodore 64 Edition theme layout (bevelled monitor panels, F-key tabs). */
@@ -69,7 +72,7 @@ export function C64DetailLayout({ vm }: { vm: DetailViewModel }) {
             <div className="flex min-w-0 flex-1 flex-col pr-4">
               <h1 className="font-mono text-[30px] font-black text-theme-primary tracking-tighter uppercase leading-none truncate flex items-center gap-2">
                 <span>{game.name}</span>
-                {game.isClassic && <span title="Legendary Classic" className="text-xl">🏆</span>}
+                {game.isClassic && <span title="Legendary Classic" className="text-theme-tertiary"><Icon icon={Trophy} size="lg" label="Legendary Classic" /></span>}
               </h1>
               <p className="font-mono text-[10px] text-theme-text-muted mt-1.5 uppercase font-bold tracking-wider">{loadCommand}</p>
               <p className="font-mono text-[10px] text-theme-text mt-2 uppercase font-bold tracking-wide border-t border-theme-outline-variant/30 pt-1.5 truncate">
@@ -102,8 +105,8 @@ export function C64DetailLayout({ vm }: { vm: DetailViewModel }) {
                     : 'bg-theme-primary border-t-white border-l-white border-b-[#07006c] border-r-[#07006c] text-[#1100a9]'
                 }`}
               >
-                <span className="flex items-center gap-1.5">🚀 {t('detail.playGame').toUpperCase()}</span>
-                <span className="text-[9px] opacity-75">{settings.activePlatformId.toUpperCase()}</span>
+                <span className="flex items-center gap-1.5"><Icon icon={ExternalLink} size="sm" />{t('detail.externalLaunch').toUpperCase()}</span>
+                <span className="text-[9px]">{getPlatformLaunchSettings(settings).providerLabel}</span>
               </button>
 
               {canPlayEmbedded && (
@@ -117,8 +120,7 @@ export function C64DetailLayout({ vm }: { vm: DetailViewModel }) {
                       : 'bg-[#1f1f1f] border-t-theme-primary border-l-theme-primary border-b-black border-r-black text-theme-primary'
                   }`}
                 >
-                  <span className="flex items-center gap-1.5">🎮 {t('detail.playEmbedded').toUpperCase()}</span>
-                  <span className="text-[9px] opacity-75">EMBEDDED</span>
+                  <span className="flex items-center gap-1.5"><Icon icon={Play} size="sm" />{t('detail.playInGbbox').toUpperCase()}</span>
                 </button>
               )}
               {/* Hidden plays in default render DOM to link correctly */}
@@ -244,50 +246,26 @@ export function C64DetailLayout({ vm }: { vm: DetailViewModel }) {
             {/* Consolidated Tabbed Panel */}
             <div className="flex-1 min-h-0 flex flex-col bg-[#1f1f1f] border-8 border-t-theme-secondary border-l-theme-secondary border-b-theme-outline-variant border-r-theme-outline-variant">
               {/* Tabs Bar */}
-              <div className="flex border-b-4 border-theme-outline-variant bg-[#131313] shrink-0 select-none">
-                <button
-                  type="button"
-                  onClick={() => {
-                    setActiveSidebarTab('files');
-                    nav.setFocusedZone('sidebar-tabs');
-                  }}
-                  className={`flex-1 py-2 text-[10px] font-mono font-bold uppercase tracking-wider text-center border-r-4 border-theme-outline-variant transition-colors cursor-pointer ${
-                    activeSidebarTab === 'files'
-                      ? 'bg-theme-secondary text-[#131313]'
-                      : 'bg-[#131313] text-theme-primary hover:bg-[#1f1f1f]'
-                  } ${nav.isFocused('sidebar-tabs') && activeSidebarTab === 'files' ? 'outline-none ring-2 ring-inset ring-theme-tertiary' : ''}`}
-                >
-                  [F1] {t('detail.files').toUpperCase()}
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setActiveSidebarTab('notes');
-                    nav.setFocusedZone('sidebar-tabs');
-                  }}
-                  className={`flex-1 py-2 text-[10px] font-mono font-bold uppercase tracking-wider text-center border-r-4 border-theme-outline-variant transition-colors cursor-pointer ${
-                    activeSidebarTab === 'notes'
-                      ? 'bg-theme-secondary text-[#131313]'
-                      : 'bg-[#131313] text-theme-primary hover:bg-[#1f1f1f]'
-                  } ${nav.isFocused('sidebar-tabs') && activeSidebarTab === 'notes' ? 'outline-none ring-2 ring-inset ring-theme-tertiary' : ''}`}
-                >
-                  [F3] {t('detail.info').toUpperCase()}
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setActiveSidebarTab('credits');
-                    nav.setFocusedZone('sidebar-tabs');
-                  }}
-                  className={`flex-1 py-2 text-[10px] font-mono font-bold uppercase tracking-wider text-center transition-colors cursor-pointer ${
-                    activeSidebarTab === 'credits'
-                      ? 'bg-theme-secondary text-[#131313]'
-                      : 'bg-[#131313] text-theme-primary hover:bg-[#1f1f1f]'
-                  } ${nav.isFocused('sidebar-tabs') && activeSidebarTab === 'credits' ? 'outline-none ring-2 ring-inset ring-theme-tertiary' : ''}`}
-                >
-                  [F5] {t('detail.credits').toUpperCase()}
-                </button>
-              </div>
+              {/* F1 / F3 / F5 select these tabs (useUnifiedDetailViewModel), so the labels name the keys. */}
+              <SidebarTabs
+                label={t('detail.tabsLabel')}
+                tabs={[
+                  { id: 'files', label: `[F1] ${t('detail.files').toUpperCase()}` },
+                  { id: 'notes', label: `[F3] ${t('detail.info').toUpperCase()}` },
+                  { id: 'credits', label: `[F5] ${t('detail.credits').toUpperCase()}` },
+                ]}
+                active={activeSidebarTab}
+                focused={nav.isFocused('sidebar-tabs')}
+                onSelect={(tab) => {
+                  setActiveSidebarTab(tab);
+                  nav.setFocusedZone('sidebar-tabs');
+                }}
+                className="flex border-b-4 border-theme-outline-variant bg-[#131313] shrink-0 select-none"
+                tabClassName="flex-1 py-2 text-[10px] font-mono font-bold uppercase tracking-wider text-center border-r-4 border-theme-outline-variant last:border-r-0 transition-colors cursor-pointer"
+                selectedClassName="bg-theme-text text-[#131313]"
+                idleClassName="bg-[#131313] text-theme-text-muted hover:bg-[#1f1f1f] hover:text-theme-text"
+                focusClassName="outline-none ring-2 ring-inset ring-theme-tertiary"
+              />
 
               {/* Content viewport */}
               <div className="flex-1 min-h-0 overflow-y-auto custom-scrollbar p-3 font-mono">
@@ -342,11 +320,7 @@ export function C64DetailLayout({ vm }: { vm: DetailViewModel }) {
                                 onDownload={() => void handleDownloadExtra(version)}
                               />
                             )}
-                            {isSelected && (
-                              <span className="text-[8px] bg-theme-tertiary text-black px-1 font-bold">
-                                {t('common.active').toUpperCase()}
-                              </span>
-                            )}
+                            {isSelected && <SelectedFileMark label={t('common.active')} className="text-theme-tertiary" />}
                           </div>
                         </button>
                       );
@@ -379,12 +353,7 @@ export function C64DetailLayout({ vm }: { vm: DetailViewModel }) {
                       data-testid="detail-info-notes"
                       className="text-theme-text/85 overflow-y-auto custom-scrollbar leading-relaxed text-[11px] select-text flex-1 min-h-12 font-mono uppercase"
                     >
-                      <p className="text-theme-primary mb-2 font-bold">&gt;&gt; SYSTEM ARCHIVE MEMO:</p>
                       <p className="uppercase">{archiveNotes}</p>
-                      <div className="mt-4 flex items-center gap-1">
-                        <span className="w-1.5 h-3 bg-theme-primary theme-cursor-blink"></span>
-                        <span className="text-[10px] text-theme-primary">SYSTEM_READY_FOR_BOOT</span>
-                      </div>
                     </div>
                   </div>
                 )}

@@ -4,7 +4,7 @@ import { PLATFORM_PROFILES } from '../../../lib/platform-capabilities';
 import { MusicianPhoto } from '../../MusicianPhoto';
 import { MusicPlayer } from '../../MusicPlayer';
 import { StatusRow } from '../../StatusRow';
-import { AmigaDownloadBadge, formatVersionLabel, InfoRow, SectionHeading } from '../detailParts';
+import { AmigaDownloadBadge, formatVersionLabel, InfoRow, SectionHeading, SelectedFileMark, SidebarTabs } from '../detailParts';
 import type { DetailViewModel } from '../useUnifiedDetailViewModel';
 
 /** Arcade Void right-hand sidebar: soundtrack, version details and the files/notes/credits tabs. */
@@ -96,50 +96,25 @@ export function ArcadeSidebar({ vm }: { vm: DetailViewModel }) {
 
         {/* Tabbed Panel */}
         <section className={panelCls + " flex-1 min-h-[132px] flex flex-col"}>
-          <div className="flex border-b border-theme-outline/20 shrink-0 select-none">
-            <button
-              type="button"
-              onClick={() => {
-                setActiveSidebarTab('files');
-                nav.setFocusedZone('sidebar-tabs');
-              }}
-              className={`flex-1 py-3 text-[10px] font-black uppercase tracking-[0.2em] border-r border-theme-outline/20 text-center transition-colors ${
-                activeSidebarTab === 'files'
-                  ? 'bg-theme-primary/10 border-t-2 border-t-theme-primary text-theme-primary'
-                  : 'bg-black/10 text-theme-text-muted hover:bg-black/20 hover:text-theme-text'
-              } ${nav.isFocused('sidebar-tabs') && activeSidebarTab === 'files' ? 'outline-none ring-2 ring-inset ring-theme-tertiary' : ''}`}
-            >
-              {t('detail.files').toUpperCase()}
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                setActiveSidebarTab('notes');
-                nav.setFocusedZone('sidebar-tabs');
-              }}
-              className={`flex-1 py-3 text-[10px] font-black uppercase tracking-[0.2em] border-r border-theme-outline/20 text-center transition-colors ${
-                activeSidebarTab === 'notes'
-                  ? 'bg-theme-primary/10 border-t-2 border-t-theme-primary text-theme-primary'
-                  : 'bg-black/10 text-theme-text-muted hover:bg-black/20 hover:text-theme-text'
-              } ${nav.isFocused('sidebar-tabs') && activeSidebarTab === 'notes' ? 'outline-none ring-2 ring-inset ring-theme-tertiary' : ''}`}
-            >
-              {t('detail.notes').toUpperCase()}
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                setActiveSidebarTab('credits');
-                nav.setFocusedZone('sidebar-tabs');
-              }}
-              className={`flex-1 py-3 text-[10px] font-black uppercase tracking-[0.2em] text-center transition-colors ${
-                activeSidebarTab === 'credits'
-                  ? 'bg-theme-primary/10 border-t-2 border-t-theme-primary text-theme-primary'
-                  : 'bg-black/10 text-theme-text-muted hover:bg-black/20 hover:text-theme-text'
-              } ${nav.isFocused('sidebar-tabs') && activeSidebarTab === 'credits' ? 'outline-none ring-2 ring-inset ring-theme-tertiary' : ''}`}
-            >
-              {t('detail.credits').toUpperCase()}
-            </button>
-          </div>
+          <SidebarTabs
+            label={t('detail.tabsLabel')}
+            tabs={[
+              { id: 'files', label: t('detail.files').toUpperCase() },
+              { id: 'notes', label: t('detail.notes').toUpperCase() },
+              { id: 'credits', label: t('detail.credits').toUpperCase() },
+            ]}
+            active={activeSidebarTab}
+            focused={nav.isFocused('sidebar-tabs')}
+            onSelect={(tab) => {
+              setActiveSidebarTab(tab);
+              nav.setFocusedZone('sidebar-tabs');
+            }}
+            className="flex border-b border-theme-outline/20 shrink-0 select-none"
+            tabClassName="flex-1 py-3 text-[10px] font-black uppercase tracking-[0.2em] border-r border-theme-outline/20 last:border-r-0 text-center transition-colors"
+            selectedClassName="bg-theme-surface border-t-2 border-t-theme-primary text-theme-text"
+            idleClassName="bg-black/10 text-theme-text-muted hover:bg-black/20 hover:text-theme-text"
+            focusClassName="outline-none ring-2 ring-inset ring-theme-tertiary"
+          />
 
           <div className="flex-1 min-h-0 overflow-y-auto custom-scrollbar p-3">
             {activeSidebarTab === 'files' && (
@@ -184,9 +159,7 @@ export function ArcadeSidebar({ vm }: { vm: DetailViewModel }) {
                           />
                         )}
                         {isSelected && (
-                          <span className="text-[8px] bg-theme-primary text-[#00363e] px-1 py-0.5 rounded font-black uppercase tracking-wider">
-                            ACT
-                          </span>
+                          <SelectedFileMark label={t('common.active')} className="text-theme-primary" />
                         )}
                       </div>
                     </button>

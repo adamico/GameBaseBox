@@ -13,7 +13,7 @@ export const cyberpunkCrtTheme: Theme = {
     outline: '#ffb3b2',
     outlineVariant: '#ff8000',
     text: '#ffb3b2',
-    textMuted: '#e9bcba',
+    textMuted: '#c9a3a1',
   },
   typography: {
     sans: '"JetBrains Mono", monospace',

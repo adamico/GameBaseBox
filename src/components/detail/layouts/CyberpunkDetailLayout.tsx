@@ -5,7 +5,10 @@ import { ExtrasDetail } from '../../ExtrasDetail';
 import { MusicPlayer } from '../../MusicPlayer';
 import { PlayButton } from '../../themes/PlayButton';
 import type { DetailZone } from '../../../hooks/useDetailNavigation';
-import { CyberpunkAmigaDownloadBadge, SectionHeading } from '../detailParts';
+import { CyberpunkAmigaDownloadBadge, SectionHeading, SelectedFileMark, SidebarTabs } from '../detailParts';
+import { ExternalLink, Play, Trophy } from 'lucide-react';
+import { Icon } from '../../ui/Icon';
+import { getPlatformLaunchSettings } from '../../../lib/platform-launch';
 import type { DetailViewModel } from '../useUnifiedDetailViewModel';
 
 /** Cyberpunk CRT theme layout. */
@@ -61,11 +64,8 @@ export function CyberpunkDetailLayout({ vm }: { vm: DetailViewModel }) {
                     <div className="relative w-2/3 border border-[#353437] shadow-[2px_2px_0_0_#ff003c] bg-[#141417] overflow-hidden flex flex-col justify-end p-6">
                       <div className="absolute inset-0 bg-gradient-to-r from-[#0a0a0c] via-transparent to-transparent z-10"></div>
                       <div className="absolute top-4 left-6 z-20 flex flex-col items-start">
-                        <div className="bg-[#ff003c] text-black font-mono text-[10px] uppercase font-bold tracking-widest px-2 py-0.5 inline-block mb-2">
-                          {t('detail.nowLoading')}: 0x{game.id.toString(16).toUpperCase()}
-                        </div>
                         <h1 className="font-mono text-3xl md:text-4xl uppercase italic text-white font-black tracking-tighter flex items-center gap-2">
-                          {game.name} {game.isClassic && <span title="Classic Title">🏆</span>}
+                          {game.name} {game.isClassic && <span title="Classic Title" className="text-[#ffb787]"><Icon icon={Trophy} size="lg" label="Classic Title" /></span>}
                         </h1>
                         <p className="font-mono text-[10px] uppercase text-[#ffb3b2] tracking-[0.2em] mt-1">
                           {game.parentGenre}{' // '}{game.subGenre || 'ACTION'}
@@ -84,7 +84,9 @@ export function CyberpunkDetailLayout({ vm }: { vm: DetailViewModel }) {
                             nav.isFocused('play') ? 'ring-2 ring-[#00f0ff] shadow-[0_0_12px_#00f0ff]' : ''
                           }`}
                         >
-                          ▶ {t('detail.bootGame')}
+                          <Icon icon={ExternalLink} size="sm" />
+                          {t('detail.externalLaunch')}
+                          <span className="font-bold">· {getPlatformLaunchSettings(settings).providerLabel}</span>
                         </button>
                         {canPlayEmbedded && (
                           <button
@@ -92,11 +94,12 @@ export function CyberpunkDetailLayout({ vm }: { vm: DetailViewModel }) {
                             onClick={() => {
                               document.getElementById('play-browser-btn')?.click();
                             }}
-                            className={`border border-[#00f0ff]/40 hover:border-[#00f0ff] text-[#00f0ff] px-6 py-2.5 font-mono font-black text-xs transition-all bg-transparent rounded-none cursor-pointer ${
+                            className={`flex items-center gap-2 border border-[#00f0ff]/40 hover:border-[#00f0ff] text-[#00f0ff] bg-black/80 px-6 py-2.5 font-mono font-black text-xs uppercase transition-all rounded-none cursor-pointer ${
                               nav.isFocused('play-web') ? 'ring-2 ring-[#00f0ff] shadow-[0_0_12px_#00f0ff]' : ''
                             }`}
                           >
-                            ▶ {t('detail.implantedLaunch')}
+                            <Icon icon={Play} size="sm" />
+                            {t('detail.playInGbbox')}
                           </button>
                         )}
                       </div>
@@ -122,10 +125,6 @@ export function CyberpunkDetailLayout({ vm }: { vm: DetailViewModel }) {
                     {/* Technical Sidebar */}
                     <div className="w-1/3 border border-[#353437] shadow-[2px_2px_0_0_#ff003c] bg-[#141417] p-4 flex flex-col justify-between relative rounded-none overflow-hidden">
                       <div className="flex justify-between items-start font-mono shrink-0">
-                        <div>
-                          <div className="text-[10px] text-theme-text-muted/60">{t('detail.systemId')}</div>
-                          <div className="font-bold text-[#ffb3b2]">{settings.activePlatformId.toUpperCase()}</div>
-                        </div>
                         <div className="text-right">
                           <div className="text-[10px] text-theme-text-muted/60">{t('detail.region')}</div>
                           <div className="font-bold text-[#ffb787]">{(cleanMetadataValue(game.vPalNtsc) || (game.isPal ? 'PAL' : 'NTSC')).toUpperCase()}</div>
@@ -196,16 +195,6 @@ export function CyberpunkDetailLayout({ vm }: { vm: DetailViewModel }) {
                         </div>
                       </div>
 
-                      <div className="grid grid-cols-2 gap-2 font-mono shrink-0">
-                        <div className="bg-black/40 p-1.5 border-l-2 border-[#ff003c]">
-                          <div className="text-[8px] uppercase text-theme-text-muted/60">{t('detail.integrity')}</div>
-                          <div className="text-[10px] font-bold text-[#ff003c]">{t('detail.verified')}</div>
-                        </div>
-                        <div className="bg-black/40 p-1.5 border-l-2 border-[#ff8000]">
-                          <div className="text-[8px] uppercase text-theme-text-muted/60">{t('detail.rarity')}</div>
-                          <div className="text-[10px] font-bold text-[#ff8000]">CLASS-A</div>
-                        </div>
-                      </div>
                     </div>
                   </div>
 
@@ -312,25 +301,25 @@ export function CyberpunkDetailLayout({ vm }: { vm: DetailViewModel }) {
                     <div className="w-1/2 flex flex-col" style={{ gap: panelGap }}>
                       {/* Tabbed Utility */}
                       <div className="flex-1 border border-[#353437] shadow-[2px_2px_0_0_#ff003c] bg-[#141417] flex flex-col rounded-none overflow-hidden">
-                        <div className="flex border-b border-white/10 shrink-0">
-                          {(['files', 'notes', 'credits'] as const).map((tab) => (
-                            <button
-                              key={tab}
-                              type="button"
-                              onClick={() => {
-                                setActiveSidebarTab(tab);
-                                nav.setFocusedZone('sidebar-tabs');
-                              }}
-                              className={`flex-1 py-3 text-[10px] font-mono font-black uppercase tracking-[0.2em] text-center border-r border-white/10 last:border-r-0 transition-colors ${
-                                activeSidebarTab === tab
-                                  ? 'bg-[#ff003c]/10 text-[#ff003c] border-t-2 border-t-[#ff003c]'
-                                  : 'bg-black/10 text-theme-text-muted hover:bg-black/20 hover:text-white'
-                              } ${nav.isFocused('sidebar-tabs') && activeSidebarTab === tab ? 'outline-none ring-2 ring-inset ring-[#00f0ff]' : ''}`}
-                            >
-                              {tab === 'files' ? t('detail.files') : tab === 'notes' ? t('detail.notes') : t('detail.credits')}
-                            </button>
-                          ))}
-                        </div>
+                        <SidebarTabs
+                          label={t('detail.tabsLabel')}
+                          tabs={[
+                            { id: 'files', label: t('detail.files') },
+                            { id: 'notes', label: t('detail.notes') },
+                            { id: 'credits', label: t('detail.credits') },
+                          ]}
+                          active={activeSidebarTab}
+                          focused={nav.isFocused('sidebar-tabs')}
+                          onSelect={(tab) => {
+                            setActiveSidebarTab(tab);
+                            nav.setFocusedZone('sidebar-tabs');
+                          }}
+                          className="flex border-b border-white/10 shrink-0"
+                          tabClassName="flex-1 py-3 text-[10px] font-mono font-black uppercase tracking-[0.2em] text-center border-r border-white/10 last:border-r-0 transition-colors"
+                          selectedClassName="bg-black text-white border-t-2 border-t-[#ff003c]"
+                          idleClassName="bg-black/10 text-theme-text-muted hover:bg-black/20 hover:text-white"
+                          focusClassName="outline-none ring-2 ring-inset ring-[#00f0ff]"
+                        />
 
                         <div className="flex-1 min-h-0 overflow-y-auto custom-scrollbar p-4 font-mono text-sm leading-relaxed text-theme-text-muted">
                           {activeSidebarTab === 'files' && (
@@ -378,11 +367,7 @@ export function CyberpunkDetailLayout({ vm }: { vm: DetailViewModel }) {
                                           onDownload={() => void handleDownloadExtra(version)}
                                         />
                                       )}
-                                      {isSelected && (
-                                        <span className="text-[8px] bg-[#ff003c] text-black px-1 py-0.5 font-black uppercase tracking-wider">
-                                          {t('common.active')}
-                                        </span>
-                                      )}
+                                      {isSelected && <SelectedFileMark label={t('common.active')} className="text-[#ff003c]" />}
                                     </div>
                                   </button>
                                 );

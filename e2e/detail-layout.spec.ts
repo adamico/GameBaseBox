@@ -27,7 +27,7 @@ async function openCommando(page: Page, theme: Theme, viewport: { width: number;
 }
 
 async function openInformationTab(page: Page) {
-  await page.getByRole('button', { name: /notes|\[F3\] information|^info/i }).last().click();
+  await page.getByRole('tab', { name: /notes|\[F3\] information|^info/i }).last().click();
 }
 
 async function box(locator: Locator) {

@@ -50,6 +50,8 @@ const themeCard = (page: Page) => page.locator('.settings-card', { has: page.get
 const c64Cards = (page: Page) => page.getByTestId('c64-rom-card');
 const c64FocusedCard = (page: Page) => c64Cards(page).and(page.locator('[data-focused="true"]'));
 const c64IdleCard = (page: Page) => c64Cards(page).and(page.locator('[data-focused="false"]')).first();
+const detailTopBar = (page: Page) => page.getByTestId('detail-top-bar');
+const detailTabs = (page: Page) => page.getByRole('tablist', { name: 'Game details' });
 const listRows = (page: Page) => page.getByTestId('theme-list-view').locator('tbody tr:has([data-library-game-button])');
 
 function listRowTargets(rowName: string, row: (page: Page) => Locator): ContrastTarget[] {
@@ -158,6 +160,25 @@ export const CONTRAST_SCREENS: ContrastScreen[] = [
       { name: 'idle tile title', locate: (page) => c64IdleCard(page).getByTestId('c64-tile-title'), themes: ['c64-edition'] },
       { name: 'idle tile year', locate: (page) => c64IdleCard(page).getByTestId('c64-tile-year'), themes: ['c64-edition'] },
       { name: 'idle tile heart', locate: (page) => c64IdleCard(page).getByTestId('c64-favorite-button'), kind: 'non-text', themes: ['c64-edition'] },
+    ],
+  },
+  {
+    name: 'Detail page top bar and tabs',
+    open: async (page) => {
+      await openLibrary(page);
+      // Commando has extras, so the top bar shows both of its tabs.
+      await page.getByText('Commando').first().click();
+      await expect(detailTopBar(page)).toBeVisible();
+    },
+    targets: [
+      { name: 'Library button', locate: (page) => detailTopBar(page).getByRole('button', { name: /library/i }).locator('span') },
+      { name: 'Library button icon', locate: (page) => detailTopBar(page).getByRole('button', { name: /library/i }), kind: 'non-text' },
+      { name: 'logo subtitle', locate: (page) => detailTopBar(page).getByText('GameBase Box', { exact: true }) },
+      { name: 'selected top tab', locate: (page) => detailTopBar(page).getByRole('tab', { selected: true }).locator('[data-tab-label]') },
+      { name: 'top tab', locate: (page) => detailTopBar(page).getByRole('tab', { selected: false }).first().locator('[data-tab-label]') },
+      { name: 'favourite icon', locate: (page) => detailTopBar(page).getByRole('button', { name: /favorites/i }), kind: 'non-text' },
+      { name: 'selected sidebar tab', locate: (page) => detailTabs(page).getByRole('tab', { selected: true }).locator('[data-tab-label]') },
+      { name: 'sidebar tab', locate: (page) => detailTabs(page).getByRole('tab', { selected: false }).first().locator('[data-tab-label]') },
     ],
   },
   {

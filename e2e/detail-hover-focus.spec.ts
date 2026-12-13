@@ -29,7 +29,7 @@ for (const theme of themes) {
     const play = page.locator('#play-game-btn');
     if (await play.isVisible()) await play.hover();
     await page.getByRole('button', { name: 'Emulation settings', exact: true }).hover({ force: true });
-    await page.getByRole('button', { name: /files/i }).first().hover({ force: true });
+    await page.getByRole('tab', { name: /files/i }).first().hover({ force: true });
 
     await expect(detail).toHaveAttribute('data-focus-zone', zone!);
   });
@@ -62,7 +62,7 @@ for (const theme of themes) {
       await page.setViewportSize(viewport);
       const detail = await openCommando(page, theme);
       if (panel === 'Information') {
-        await page.getByRole('button', { name: /notes|\[F3\] information/i }).last().click();
+        await page.getByRole('tab', { name: /notes|\[F3\] information/i }).last().click();
       }
       const zone = await detail.getAttribute('data-focus-zone');
       const content = panel === 'file list'

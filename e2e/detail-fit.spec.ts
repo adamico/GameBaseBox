@@ -33,7 +33,7 @@ for (const theme of themes) {
       await expect(page.getByTestId('detail-view')).toBeVisible();
       expect(await documentOverflow(page)).toBeLessThanOrEqual(0);
 
-      await page.getByRole('button', { name: /^Extras/ }).first().click();
+      await page.getByRole('tab', { name: /^Extras/ }).first().click();
       const fullscreenButton = page.getByRole('button', { name: /fullscreen/i }).first();
       await expect(fullscreenButton).toBeVisible();
       expect(await documentOverflow(page)).toBeLessThanOrEqual(0);

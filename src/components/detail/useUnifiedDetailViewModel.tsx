@@ -1,5 +1,5 @@
 "use client";
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useEffectEvent, useMemo, useRef, useState } from 'react';
 import { getGameExtras, launchEmulator } from '../../lib/tauri-bridge';
 import { useSettings } from '../../contexts/SettingsContext';
 import { cleanMetadataValue, getGameStudios } from '../../lib/game-display';
@@ -392,29 +392,23 @@ export function useUnifiedDetailViewModel({
     setActiveSidebarTab(tabs[nextIndex]);
   }, [activeSidebarTab]);
 
-  useEffect(() => {
+  // C64 Edition: F1 / F3 / F5 select the sidebar tabs that show those labels. The
+  // listener is attached once and reads the latest state through an effect event:
+  // re-attaching it whenever `nav` changed dropped the key press that re-rendered it.
+  const handleFKeys = useEffectEvent((e: KeyboardEvent) => {
     if (!isC64) return;
-
-    const handleFKeys = (e: KeyboardEvent) => {
-      if (document.activeElement?.tagName === 'INPUT') return;
-      if (e.key === 'F1') {
-        e.preventDefault();
-        setActiveSidebarTab('files');
-        nav.setFocusedZone('sidebar-tabs');
-      } else if (e.key === 'F3') {
-        e.preventDefault();
-        setActiveSidebarTab('notes');
-        nav.setFocusedZone('sidebar-tabs');
-      } else if (e.key === 'F5') {
-        e.preventDefault();
-        setActiveSidebarTab('credits');
-        nav.setFocusedZone('sidebar-tabs');
-      }
-    };
-
-    window.addEventListener('keydown', handleFKeys);
-    return () => window.removeEventListener('keydown', handleFKeys);
-  }, [isC64, nav]);
+    if (document.activeElement?.tagName === 'INPUT') return;
+    const tab = e.key === 'F1' ? 'files' : e.key === 'F3' ? 'notes' : e.key === 'F5' ? 'credits' : null;
+    if (!tab) return;
+    e.preventDefault();
+    setActiveSidebarTab(tab);
+    nav.setFocusedZone('sidebar-tabs');
+  });
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => handleFKeys(event);
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, []);
 
 
   useEffect(() => {
