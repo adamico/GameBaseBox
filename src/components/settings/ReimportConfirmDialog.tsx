@@ -49,7 +49,7 @@ export function ReimportConfirmDialog({ platformName, onCancel, onConfirm }: Rei
   };
 
   return (
-    <Dialog title={t('settings.reimport.dialogTitle', { platform: platformName })} onClose={onCancel} onControllerButton={handleButton} className="max-w-lg">
+    <Dialog title={t('settings.reimport.dialogTitle', { platform: platformName })} onClose={onCancel} onControllerButton={handleButton}>
       <div data-testid="reimport-confirm-dialog" onKeyDown={handleKeyDown}>
         <div className="mb-2 flex items-center gap-3 text-xs font-black uppercase tracking-[0.2em] text-amber-400">
           <Icon icon={TriangleAlert} size="sm" />

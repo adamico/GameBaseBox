@@ -22,7 +22,7 @@ interface DialogProps {
   /** Called on Esc, a click outside, the Close button and controller B. */
   onClose: () => void;
   children: ReactNode;
-  /** Extra classes for the panel, for example a width. */
+  /** Extra classes for the panel, for example a width. A `max-w-` or `max-h-` here replaces the default. */
   className?: string;
   /**
    * Opens the Dialog as a popover under this element instead of centred, with
@@ -39,6 +39,15 @@ interface DialogProps {
 
 const POPOVER_GAP = 6;
 const VIEWPORT_MARGIN = 8;
+
+/** Default size of a centred Dialog, leaving out whatever `className` sets itself. */
+function centredSize(className: string) {
+  return [
+    'w-full',
+    /(^|\s)max-h-/.test(className) ? '' : 'max-h-[85vh]',
+    /(^|\s)max-w-/.test(className) ? '' : 'max-w-lg',
+  ].join(' ');
+}
 
 function ControllerInput({ onClose, onButton }: { onClose: () => void; onButton?: (button: string) => void }) {
   useGamepad({
@@ -141,7 +150,7 @@ export function Dialog({ title, onClose, children, className = '', anchor = null
           aria-modal="true"
           aria-labelledby={titleId}
           className={`flex flex-col rounded-theme-xl border border-theme-outline bg-theme-background p-5 text-theme-text shadow-xl ${
-            anchor ? 'fixed max-w-[calc(100vw-16px)]' : 'max-h-[85vh] w-full max-w-lg'
+            anchor ? 'fixed max-w-[calc(100vw-16px)]' : centredSize(className)
           } ${className}`}
         >
           <div className="mb-4 flex shrink-0 items-center justify-between gap-4">

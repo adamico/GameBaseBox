@@ -15,13 +15,13 @@ test.describe('Platform reimport', () => {
     await reimportButton.scrollIntoViewIfNeeded();
     await reimportButton.click();
 
-    const dialog = page.getByTestId('reimport-confirm-dialog');
-    await expect(dialog.getByRole('heading', { name: 'Reimport Atari 800?' })).toBeVisible();
+    const dialog = page.getByRole('dialog', { name: 'Reimport Atari 800?' });
+    await expect(dialog).toBeVisible();
 
     // Cancelling keeps the user in Settings.
     await dialog.getByRole('button', { name: 'Cancel' }).click();
     await expect(dialog).toBeHidden();
-    await expect(page.getByRole('heading', { name: /settings/i })).toBeVisible();
+    await expect(page.getByRole('dialog', { name: 'Settings' })).toBeVisible();
 
     await reimportButton.click();
     await dialog.getByRole('button', { name: 'Continue to Import' }).click();

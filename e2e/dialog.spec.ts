@@ -27,6 +27,16 @@ async function openBigBoxLibrary(page: Page) {
 // The filter bar's genre and sub-genre popovers are covered in filter-bar.spec.ts.
 const CASES: DialogCase[] = [
   {
+    name: 'Settings',
+    open: async (page) => {
+      const opener = page.getByTestId('library-header').getByRole('button', { name: 'Settings', exact: true });
+      if (!(await opener.isVisible())) await openLibrary(page);
+      await opener.click();
+      return opener;
+    },
+    dialog: (page) => page.getByRole('dialog', { name: 'Settings' }),
+  },
+  {
     name: 'BigBox sub-genre picker',
     open: async (page) => {
       const more = page.getByRole('button', { name: /^More/ });

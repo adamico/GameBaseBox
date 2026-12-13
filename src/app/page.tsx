@@ -158,26 +158,18 @@ function ImportedLibraryContent() {
     previousFullscreenRef.current = settings.isFullscreen;
   }, [settings.isFullscreen]);
 
+  // Settings opens as a Dialog over the Library, which keeps its last view underneath.
+  const isSettingsOpen = viewMode === 'settings';
+  const libraryViewMode = isSettingsOpen ? settings.lastViewMode || 'grid' : viewMode;
   const handleBackFromSettings = async () => {
     await playUiSoundEffectAndWait('close-detail-1', 0.52);
-    setViewMode('grid');
+    setViewMode(settings.lastViewMode || 'grid');
   };
 
   const handleBackFromDetail = async () => {
     await playUiSoundEffectAndWait('close-detail-1', 0.52);
     closeDetail();
   };
-
-  if (viewMode === 'settings') {
-    return (
-      <>
-        {launchSplash.visible ? <AppLaunchSplash onDismiss={launchSplash.dismiss} /> : null}
-        <main className="flex-1 min-h-0 bg-theme-background text-theme-text font-sans selection:bg-theme-primary/30 flex flex-col">
-          <SettingsView onBack={handleBackFromSettings} onOpenTigerHeli={openTigerHeliFromSettings} />
-        </main>
-      </>
-    );
-  }
 
   if (selectedGame) {
     return (
@@ -200,7 +192,7 @@ function ImportedLibraryContent() {
         onPlatformSelect={setActivePlatform}
         filters={filters}
         onFiltersChange={setFilters}
-        viewMode={viewMode}
+        viewMode={libraryViewMode}
         setViewMode={setViewMode}
         searchInput={searchInput}
         onSearchChange={setSearchInput}
@@ -244,6 +236,9 @@ function ImportedLibraryContent() {
           })();
         }}
       />
+      {isSettingsOpen ? (
+        <SettingsView onBack={handleBackFromSettings} onOpenTigerHeli={openTigerHeliFromSettings} />
+      ) : null}
     </>
   );
 }
