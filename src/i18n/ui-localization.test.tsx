@@ -85,9 +85,8 @@ describe('Comprehensive UI Localization Tests', () => {
     );
 
     // Header buttons in Turkish
-    expect(screen.getByText('← Kütüphaneye Dön')).toBeDefined();
-    expect(screen.getByText('Yapılandırmayı Kaydet')).toBeDefined();
-    expect(screen.getByText('⚙ Ayarlar')).toBeDefined();
+    expect(screen.getByText('Kütüphaneye Dön')).toBeDefined();
+    expect(screen.getByText('Ayarlar')).toBeDefined();
 
     // Tabs in Turkish
     expect(screen.getByText(/Tema & Arayüz/)).toBeDefined();
@@ -95,9 +94,6 @@ describe('Comprehensive UI Localization Tests', () => {
     expect(screen.getByText(/Medya & Galeri/)).toBeDefined();
     expect(screen.getByText(/İçerik Filtresi/)).toBeDefined();
     expect(screen.getByText(/Hakkında & Emeği Geçenler/)).toBeDefined();
-
-    // System status
-    expect(screen.getByText('SİSTEM DURUMU')).toBeDefined();
   });
 
   it('renders BigBoxFooter gamepad hints translated in Turkish', () => {

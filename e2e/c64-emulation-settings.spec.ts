@@ -8,7 +8,7 @@ test('C64 global and per-game settings persist independently and keyboard stays 
   await page.getByTestId('library-header').getByRole('button', { name: 'Settings' }).click();
   await page.getByRole('button', { name: /C64 Platform Paths/ }).click();
   await page.getByLabel('Region', { exact: true }).selectOption('ntsc');
-  await page.getByRole('button', { name: /Save Configuration/ }).click();
+  await page.getByRole('button', { name: /Back to Library/ }).click();
   await page.getByRole('button', { name: /^List/ }).click();
   await page.locator('button[data-library-game-button]').first().click();
   await expect(page.getByTestId('detail-view')).toBeVisible();

@@ -1,6 +1,7 @@
 {
   "common": {
     "save": "Išsaugoti",
+    "saved": "Išsaugota",
     "saveConfiguration": "Išsaugoti konfigūraciją",
     "cancel": "Atšaukti",
     "close": "Uždaryti",
@@ -245,13 +246,13 @@
   "settings": {
     "title": "Inställningar",
     "categoriesTitle": "Konfigurationskategorier",
-    "appearance": "🎨 Utseende & Gränssnitt",
-    "display": "🖥️ Skärm & Video",
-    "media": "🖼️ Media & Galleri",
-    "content": "🔞 Innehållsfilter",
-    "scrapers": "🌐 Metadatahämning",
-    "maintenance": "🛠️ Underhåll",
-    "about": "ℹ️ Om appen & Medverkande",
+    "appearance": "Utseende & Gränssnitt",
+    "display": "Skärm & Video",
+    "media": "Media & Galleri",
+    "content": "Innehållsfilter",
+    "scrapers": "Metadatahämning",
+    "maintenance": "Underhåll",
+    "about": "Om appen & Medverkande",
     "platformPaths": "Plattformsökvägar",
     "languageLabel": "Språk",
     "languageDescription": "Välj gränssnittets visningsspråk.",

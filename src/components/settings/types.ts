@@ -17,11 +17,11 @@ export interface SettingsTabOption {
 }
 
 const STATIC_SETTINGS_TABS: SettingsTabOption[] = [
-  { id: 'appearance', label: '🎨 Theme & UI' },
-  { id: 'display', label: '🖥️ Display & Video' },
-  { id: 'media', label: '🖼️ Media & Gallery' },
-  { id: 'content', label: '🔞 Content Filter' },
-  { id: 'about', label: 'ℹ️ About & Credits' },
+  { id: 'appearance', label: 'Theme & UI' },
+  { id: 'display', label: 'Display & Video' },
+  { id: 'media', label: 'Media & Gallery' },
+  { id: 'content', label: 'Content Filter' },
+  { id: 'about', label: 'About & Credits' },
 ];
 
 export function getPlatformPathsTabId(platformId: PlatformId): SettingsTabId {

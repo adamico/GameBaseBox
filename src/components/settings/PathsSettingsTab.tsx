@@ -38,8 +38,6 @@ function PathRow({
   browseIndex,
   onChange,
   onBrowse,
-  isMouseMode,
-  onMouseFocus,
   isFocused,
 }: PathRowProps) {
   const { theme } = useTheme();
@@ -59,12 +57,10 @@ function PathRow({
           value={value}
           onChange={(event) => onChange(event.target.value)}
           placeholder={placeholder}
-          onMouseEnter={() => isMouseMode && onMouseFocus(inputIndex)}
         />
         {onBrowse && browseIndex !== undefined && (
           <button
             onClick={onBrowse}
-            onMouseEnter={() => isMouseMode && onMouseFocus(browseIndex)}
             className={`focus-idx-${browseIndex} shrink-0 px-3 py-2 text-xs transition ${
               isFocused(browseIndex)
                 ? 'bg-theme-primary text-theme-surface border border-theme-primary'
@@ -245,7 +241,6 @@ export function PathsSettingsTab({
             <button
               key={profileId}
               onClick={() => setPreferredPlatformEmulator(profileId)}
-              onMouseEnter={() => isMouseMode && onMouseFocus(idx + startIndex)}
               className={`focus-idx-${idx + startIndex} rounded-theme px-4 py-1.5 text-[10px] font-black uppercase tracking-widest transition-all ${
                 (preferredEmulatorProfileId === profileId && ![startIndex, startIndex + 1].some(isFocused)) ||
                 isFocused(idx + startIndex)
@@ -1221,7 +1216,6 @@ export function PathsSettingsTab({
           <button
             type="button"
             onClick={() => onRequestReimport(platformId)}
-            onMouseEnter={() => isMouseMode && onMouseFocus(REIMPORT_FOCUS_INDEX)}
             className={`focus-idx-${REIMPORT_FOCUS_INDEX} shrink-0 border px-4 py-2 text-xs font-bold uppercase tracking-widest transition ${
               theme.effects.steppedBorders ? 'border-2' : 'rounded-theme'
             } ${
@@ -1235,7 +1229,7 @@ export function PathsSettingsTab({
         </div>
       )}
       <p className="text-[10px] text-theme-text-muted mt-auto pt-2">
-        ✅ {t('settings.browseHelp')}
+        {t('settings.browseHelp')}
       </p>
     </div>
   );

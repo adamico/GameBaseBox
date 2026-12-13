@@ -1,11 +1,11 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useSettings } from '../contexts/SettingsContext';
 import { useTheme } from '../contexts/ThemeContext';
 import { useGamepad } from '../hooks/useGamepad';
 import { useInputMode } from '../hooks/useInputMode';
-import { openDirectoryDialog, openFileDialog, openRetroArchCoreFileDialog, isTauri } from '../lib/tauri-bridge';
+import { openDirectoryDialog, openFileDialog, openRetroArchCoreFileDialog } from '../lib/tauri-bridge';
 import { playUiSoundEffect } from '../lib/ui-sound-effects';
 import { AboutSettingsTab } from './settings/AboutSettingsTab';
 import { AppearanceSettingsTab } from './settings/AppearanceSettingsTab';
@@ -27,7 +27,21 @@ import {
 } from './settings/types';
 import { PLATFORM_PROFILES } from '../lib/platform-capabilities';
 import { useTranslation } from '../i18n';
-import packageJson from '../../package.json';
+import { ArrowLeft, Check, FolderCog, Image, Info, Monitor, Palette, Settings as SettingsIcon, ShieldAlert, Wrench, type LucideIcon } from 'lucide-react';
+import { Button, FOCUS_RING } from './ui/Button';
+import { Icon } from './ui/Icon';
+
+/** How long the "Saved" confirmation stays up after a change. */
+const SAVED_NOTICE_MS = 1500;
+
+const TAB_ICONS: Partial<Record<SettingsTabId, LucideIcon>> = {
+  appearance: Palette,
+  display: Monitor,
+  media: Image,
+  content: ShieldAlert,
+  maintenance: Wrench,
+  about: Info,
+};
 
 interface SettingsViewProps {
   onBack: () => void;
@@ -66,14 +80,21 @@ export function SettingsView({ onBack, onOpenTigerHeli }: SettingsViewProps) {
     }
   }, [activeTab, settingsTabs]);
 
+  // Every change applies and saves at once; the notice confirms it.
+  const [savedNoticeKey, setSavedNoticeKey] = useState(0);
+  const showSavedNotice = useCallback(() => setSavedNoticeKey((key) => key + 1), []);
+
+  useEffect(() => {
+    if (savedNoticeKey === 0) return;
+    const timer = setTimeout(() => setSavedNoticeKey(0), SAVED_NOTICE_MS);
+    return () => clearTimeout(timer);
+  }, [savedNoticeKey]);
+
   const setField = useCallback(<K extends keyof EditableSettings>(key: K, value: EditableSettings[K]) => {
     setDraft((prev) => ({ ...prev, [key]: value }));
-  }, []);
-
-  const handleSave = useCallback(() => {
-    updateSettings(draft);
-    onBack();
-  }, [draft, onBack, updateSettings]);
+    updateSettings({ [key]: value } as Partial<EditableSettings>);
+    showSavedNotice();
+  }, [showSavedNotice, updateSettings]);
 
   const openReimportConfirm = useCallback((platformId: PlatformId) => {
     void playUiSoundEffect('menu-move-1', 0.28);
@@ -85,11 +106,9 @@ export function SettingsView({ onBack, onOpenTigerHeli }: SettingsViewProps) {
 
   const confirmReimport = useCallback(() => {
     if (!reimportConfirm || !requestPlatformReimport) return;
-    // Keep edits made on this screen (e.g. new folders) for the import.
-    updateSettings(draft);
     setReimportConfirm(null);
     requestPlatformReimport(reimportConfirm);
-  }, [draft, reimportConfirm, requestPlatformReimport, updateSettings]);
+  }, [reimportConfirm, requestPlatformReimport]);
 
   const handleReimportDialogInput = useCallback((input: 'LEFT' | 'RIGHT' | 'SELECT' | 'BACK') => {
     if (input === 'BACK') cancelReimport();
@@ -107,9 +126,10 @@ export function SettingsView({ onBack, onOpenTigerHeli }: SettingsViewProps) {
     [isMouseMode],
   );
 
+  // The focus ring shows only after keyboard or controller input (ADR 0001).
   const isContentFocused = useCallback(
-    (index: number) => navZone === 'content' && focusedIdx === index,
-    [navZone, focusedIdx],
+    (index: number) => !isMouseMode && navZone === 'content' && focusedIdx === index,
+    [isMouseMode, navZone, focusedIdx],
   );
 
   const browseDirectory = useCallback(async () => openDirectoryDialog(), []);
@@ -155,15 +175,6 @@ export function SettingsView({ onBack, onOpenTigerHeli }: SettingsViewProps) {
         if (dir === 'DOWN') {
           setNavZone('tabs');
           setFocusedIdx(0);
-          return;
-        }
-        if (dir === 'RIGHT') {
-          setFocusedIdx((prev) => (prev === 0 ? 1 : 0));
-          return;
-        }
-        if (dir === 'LEFT') {
-          setFocusedIdx((prev) => (prev === 1 ? 0 : 1));
-          return;
         }
         return;
       }
@@ -274,11 +285,7 @@ export function SettingsView({ onBack, onOpenTigerHeli }: SettingsViewProps) {
 
   const handleSelect = useCallback(() => {
     if (navZone === 'header') {
-      if (focusedIdx === 0) {
-        onBack();
-      } else {
-        handleSave();
-      }
+      onBack();
       return;
     }
 
@@ -299,10 +306,20 @@ export function SettingsView({ onBack, onOpenTigerHeli }: SettingsViewProps) {
         element.click();
       }
     }
-  }, [focusedIdx, handleSave, navZone, onBack, settingsTabs]);
+  }, [focusedIdx, navZone, onBack, settingsTabs]);
+
+  // One listener for the life of the view, calling the latest handler. Swapping
+  // listeners on re-render dropped the first key after a mouse click, because the
+  // switch out of mouse mode re-rendered mid-dispatch and removed the listener.
+  const handleKeyDownRef = useRef<(event: KeyboardEvent) => void>(() => {});
+  useEffect(() => {
+    const listener = (event: KeyboardEvent) => handleKeyDownRef.current(event);
+    window.addEventListener('keydown', listener);
+    return () => window.removeEventListener('keydown', listener);
+  }, []);
 
   useEffect(() => {
-    const handleKeyDown = (event: KeyboardEvent) => {
+    handleKeyDownRef.current = (event: KeyboardEvent) => {
       onGamepadInput();
 
       if (reimportConfirm) {
@@ -363,7 +380,7 @@ export function SettingsView({ onBack, onOpenTigerHeli }: SettingsViewProps) {
 
       if (event.key === 'Escape') {
         event.preventDefault();
-        handleSave();
+        onBack();
       }
       if (event.key === 'ArrowUp') {
         event.preventDefault();
@@ -387,9 +404,7 @@ export function SettingsView({ onBack, onOpenTigerHeli }: SettingsViewProps) {
       }
     };
 
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [handleSave, handleSelect, handleReimportDialogInput, moveFocus, onGamepadInput, isC64Theme, reimportConfirm, settingsTabs]);
+  }, [handleSelect, handleReimportDialogInput, moveFocus, onBack, onGamepadInput, isC64Theme, reimportConfirm, settingsTabs]);
 
   useGamepad({
     onButtonDown: (button) => {
@@ -401,7 +416,7 @@ export function SettingsView({ onBack, onOpenTigerHeli }: SettingsViewProps) {
         if (button === 'RIGHT' || button === 'DOWN') handleReimportDialogInput('RIGHT');
         return;
       }
-      if (button === 'B' || button === 'START') handleSave();
+      if (button === 'B' || button === 'START') onBack();
       if (button === 'UP' || button === 'DOWN' || button === 'LEFT' || button === 'RIGHT') moveFocus(button);
       if (button === 'A') handleSelect();
 
@@ -426,14 +441,8 @@ export function SettingsView({ onBack, onOpenTigerHeli }: SettingsViewProps) {
     isFocused: isContentFocused,
   };
 
-  const getC64KeyHint = (idx: number) => {
-    if (!isC64Theme) return '';
-    if (idx === 0) return ' [F1]';
-    if (idx === 1) return ' [F3]';
-    if (idx === 2) return ' [F5]';
-    if (idx === 3) return ' [F7]';
-    return '';
-  };
+  // F1/F3/F5/F7 jump to the first four categories, in C64 Edition only.
+  const getC64KeyHint = (idx: number) => (isC64Theme ? ['F1', 'F3', 'F5', 'F7'][idx] ?? null : null);
 
   const getTabLabel = (tab: SettingsTabOption) => {
     switch (tab.id) {
@@ -471,37 +480,29 @@ export function SettingsView({ onBack, onOpenTigerHeli }: SettingsViewProps) {
         }`}
       >
         <div className="flex items-center gap-2 sm:gap-4 min-w-0">
-          <button
+          <Button
             onClick={onBack}
-            onMouseEnter={() => isMouseMode && (setNavZone('header'), setFocusedIdx(0))}
-            className={`px-3 py-1.5 sm:px-4 sm:py-2 text-xs sm:text-sm font-medium uppercase tracking-wider transition-colors ${
-              theme.effects.steppedBorders ? 'border-2 border-theme-outline' : 'rounded-theme border border-theme-outline-variant'
-            } ${
-              navZone === 'header' && focusedIdx === 0
-                ? 'bg-theme-primary text-theme-surface border-theme-primary'
-                : 'bg-theme-surface/50 text-theme-text-muted hover:bg-theme-surface hover:text-theme-text'
-            }`}
+            size="sm"
+            className={!isMouseMode && navZone === 'header' ? 'outline-solid outline-2 outline-offset-2 outline-theme-primary' : ''}
           >
-            <span className="hidden sm:inline">← {t('common.backToLibrary')}</span>
-            <span className="sm:hidden">← {t('common.back')}</span>
-          </button>
-          <h2 className="text-base sm:text-xl font-black uppercase tracking-widest text-theme-text truncate">⚙ {t('settings.title')}</h2>
+            <Icon icon={ArrowLeft} size="sm" />
+            <span className="hidden sm:inline">{t('common.backToLibrary')}</span>
+            <span className="sm:hidden">{t('common.back')}</span>
+          </Button>
+          <h2 className="flex items-center gap-2 text-base sm:text-xl font-black uppercase tracking-widest text-theme-text truncate">
+            <Icon icon={SettingsIcon} />
+            {t('settings.title')}
+          </h2>
         </div>
 
-        <button
-          onClick={handleSave}
-          onMouseEnter={() => isMouseMode && (setNavZone('header'), setFocusedIdx(1))}
-          className={`px-4 py-1.5 sm:px-6 sm:py-2 text-xs sm:text-sm font-bold uppercase tracking-widest shadow-lg transition ${
-            theme.effects.steppedBorders ? 'border-2 border-theme-outline' : 'rounded-theme'
-          } ${
-            navZone === 'header' && focusedIdx === 1
-              ? 'bg-theme-primary text-theme-surface border-theme-primary'
-              : 'bg-theme-primary-container text-theme-primary border border-theme-primary/30 hover:bg-theme-primary/20'
-          }`}
-        >
-          <span className="hidden sm:inline">{t('common.saveConfiguration')}</span>
-          <span className="sm:hidden">{t('common.save')}</span>
-        </button>
+        <span role="status" className="flex min-h-5 items-center gap-1 text-xs font-bold uppercase tracking-widest text-theme-text">
+          {savedNoticeKey > 0 && (
+            <>
+              <Icon icon={Check} size="sm" />
+              {t('common.saved')}
+            </>
+          )}
+        </span>
       </div>
 
       <div
@@ -511,54 +512,45 @@ export function SettingsView({ onBack, onOpenTigerHeli }: SettingsViewProps) {
             : 'mx-auto w-full max-w-[1600px] gap-6 p-6'
         }`}
       >
-        <div
-          className={`flex flex-col justify-between pb-4 shrink-0 ${
+        <nav
+          aria-label={t('settings.categoriesTitle')}
+          className={`flex flex-col pb-4 shrink-0 ${
             isFullscreenLayout ? 'w-[320px] pr-4 2xl:w-[360px]' : 'w-64 pr-2'
           }`}
         >
-          <div className="flex flex-1 flex-col gap-2 overflow-y-auto min-h-0">
-            <div className="mb-2 px-2 text-xs font-bold uppercase tracking-widest text-theme-text-muted">
-              {t('settings.categoriesTitle')}
-            </div>
-
-            {settingsTabs.map((tab, idx) => (
-              <button
-                key={tab.id}
-                onClick={() => setActiveTab(tab.id)}
-                onMouseEnter={() => isMouseMode && (setNavZone('tabs'), setFocusedIdx(idx))}
-                className={`flex items-center gap-3 p-4 text-left transition shrink-0 ${
-                  theme.effects.steppedBorders
-                    ? `border-2 ${
-                        (activeTab === tab.id && navZone !== 'tabs') || (navZone === 'tabs' && focusedIdx === idx)
-                          ? 'border-theme-outline bg-theme-primary-container text-theme-text'
-                          : 'border-theme-outline-variant bg-theme-surface text-theme-text-muted hover:bg-theme-surface hover:text-theme-text'
-                      }`
-                    : `rounded-theme-lg border ${
-                        (activeTab === tab.id && navZone !== 'tabs') || (navZone === 'tabs' && focusedIdx === idx)
-                          ? 'border-theme-primary bg-theme-primary/10 text-theme-text shadow-lg shadow-theme-primary/5'
-                          : 'border-theme-outline-variant bg-theme-surface/30 text-theme-text-muted hover:bg-theme-surface/80 hover:text-theme-text'
-                      }`
-                }`}
-              >
-                <span className="font-semibold text-xs">
-                  {getTabLabel(tab)}
-                  {getC64KeyHint(idx)}
-                </span>
-              </button>
-            ))}
+          <div className="mb-2 px-3 text-xs font-bold uppercase tracking-widest text-theme-text-muted">
+            {t('settings.categoriesTitle')}
           </div>
-
-          {/* System Status in Sidebar Footer */}
-          <div className={`mt-auto p-4 border border-dashed border-theme-outline-variant bg-theme-surface/10 ${theme.effects.steppedBorders ? '' : 'rounded-theme-xl'}`}>
-            <div className="flex items-center gap-2 mb-1">
-              <span className="text-[10px] font-mono font-bold uppercase tracking-widest text-theme-primary">{t('common.systemStatus')}</span>
-            </div>
-            <p className="font-mono text-[9px] text-theme-text-muted leading-relaxed">
-              {t('common.version')}: {packageJson.version}<br />
-              {t('common.environment')}: {isTauri() ? t('common.desktop') : t('common.webDev')}
-            </p>
-          </div>
-        </div>
+          <ul className="flex flex-1 flex-col gap-1 overflow-y-auto min-h-0 p-1">
+            {settingsTabs.map((tab, idx) => {
+              const isActive = activeTab === tab.id;
+              const isFocused = !isMouseMode && navZone === 'tabs' && focusedIdx === idx;
+              const keyHint = getC64KeyHint(idx);
+              return (
+                <li key={tab.id}>
+                  <button
+                    type="button"
+                    aria-current={isActive ? 'page' : undefined}
+                    onClick={() => setActiveTab(tab.id)}
+                    className={`flex w-full items-center gap-3 px-3 py-2 text-left text-sm font-semibold transition-colors ${FOCUS_RING} ${
+                      theme.effects.steppedBorders ? '' : 'rounded-theme-lg'
+                    } ${
+                      isActive
+                        ? 'bg-theme-primary-container text-theme-text'
+                        : 'text-theme-text-muted hover:bg-theme-surface hover:text-theme-text'
+                    } ${isFocused ? 'outline-solid outline-2 outline-offset-2 outline-theme-primary' : ''}`}
+                  >
+                    <Icon icon={TAB_ICONS[tab.id] ?? FolderCog} />
+                    <span className="min-w-0 flex-1 truncate">{getTabLabel(tab)}</span>
+                    {keyHint && (
+                      <kbd className="font-mono text-xs">{keyHint}</kbd>
+                    )}
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
+        </nav>
 
         <div
           className={`relative flex flex-1 flex-col overflow-hidden shadow-2xl theme-panel ${
@@ -573,7 +565,7 @@ export function SettingsView({ onBack, onOpenTigerHeli }: SettingsViewProps) {
 
           <div className={`flex-1 overflow-y-auto ${isFullscreenLayout ? 'p-10 xl:p-12 2xl:p-14' : 'p-8'}`}>
             {activeTab === 'appearance' && (
-              <AppearanceSettingsTab draft={draft} setField={setField} {...contentNavProps} />
+              <AppearanceSettingsTab draft={draft} setField={setField} onSaved={showSavedNotice} {...contentNavProps} />
             )}
             {activeTab === 'display' && (
               <DisplaySettingsTab draft={draft} setField={setField} {...contentNavProps} />

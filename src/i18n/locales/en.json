@@ -1,6 +1,7 @@
 {
   "common": {
     "save": "Save",
+    "saved": "Saved",
     "saveConfiguration": "Save Configuration",
     "cancel": "Cancel",
     "close": "Close",
@@ -245,13 +246,13 @@
   "settings": {
     "title": "Settings",
     "categoriesTitle": "Configuration Categories",
-    "appearance": "🎨 Theme & UI",
-    "display": "🖥️ Display & Video",
-    "media": "🖼️ Media & Gallery",
-    "content": "🔞 Content Filter",
-    "scrapers": "🌐 Scrapers",
-    "maintenance": "🛠️ Maintenance",
-    "about": "ℹ️ About & Credits",
+    "appearance": "Theme & UI",
+    "display": "Display & Video",
+    "media": "Media & Gallery",
+    "content": "Content Filter",
+    "scrapers": "Scrapers",
+    "maintenance": "Maintenance",
+    "about": "About & Credits",
     "platformPaths": "Platform Paths",
     "languageLabel": "Language",
     "languageDescription": "Choose your interface display language. Your selection is applied immediately across the UI.",

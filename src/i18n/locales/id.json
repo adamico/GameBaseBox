@@ -1,6 +1,7 @@
 {
   "common": {
     "save": "Simpan",
+    "saved": "Tersimpan",
     "saveConfiguration": "Simpan Konfigurasi",
     "cancel": "Batal",
     "close": "Tutup",
@@ -245,13 +246,13 @@
   "settings": {
     "title": "Pengaturan",
     "categoriesTitle": "Kategori Konfigurasi",
-    "appearance": "🎨 Tampilan & Antarmuka",
-    "display": "🖥️ Layar & Video",
-    "media": "🖼️ Media & Galeri",
-    "content": "🔞 Filter Konten",
-    "scrapers": "🌐 Pengambil Data (Scraper)",
-    "maintenance": "🛠️ Pemeliharaan",
-    "about": "ℹ️ Tentang & Kredit",
+    "appearance": "Tampilan & Antarmuka",
+    "display": "Layar & Video",
+    "media": "Media & Galeri",
+    "content": "Filter Konten",
+    "scrapers": "Pengambil Data (Scraper)",
+    "maintenance": "Pemeliharaan",
+    "about": "Tentang & Kredit",
     "platformPaths": "Jalur Platform",
     "languageLabel": "Bahasa",
     "languageDescription": "Pilih bahasa tampilan antarmuka.",

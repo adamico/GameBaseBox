@@ -45,7 +45,9 @@ async function openListView(page: Page) {
 
 const dialog = (page: Page) => page.getByRole('dialog', { name: 'C64 emulation settings' });
 const header = (page: Page) => page.getByTestId('library-header');
-const listRows = (page: Page) => page.getByTestId('theme-list-view').locator('tbody tr:has([data-library-game-button])');
+const settingsMenu = (page: Page) => page.getByRole('navigation', { name: /categories/i });
+const themeCard = (page: Page) => page.locator('.settings-card', { has: page.getByRole('button', { name: 'Arcade Void' }) });
+const listRows =(page: Page) => page.getByTestId('theme-list-view').locator('tbody tr:has([data-library-game-button])');
 
 function listRowTargets(rowName: string, row: (page: Page) => Locator): ContrastTarget[] {
   return [
@@ -112,6 +114,27 @@ export const CONTRAST_SCREENS: ContrastScreen[] = [
       { name: 'dialog title', locate: (page) => dialog(page).getByRole('heading') },
       { name: 'dialog close icon', locate: (page) => dialog(page).getByRole('button', { name: 'Close' }), kind: 'non-text' },
       { name: 'dialog note', locate: (page) => dialog(page).getByText(/^Saved automatically/) },
+    ],
+  },
+  {
+    name: 'settings cards',
+    open: async (page) => {
+      await openLibrary(page);
+      await header(page).getByRole('button', { name: 'Settings' }).click();
+      await expect(settingsMenu(page)).toBeVisible();
+      // A key press moves Focus from the category menu onto the Theme card.
+      await page.keyboard.press('ArrowRight');
+      await expect(themeCard(page)).toHaveClass(/settings-card-focused/);
+    },
+    targets: [
+      { name: 'active category', locate: (page) => settingsMenu(page).locator('[aria-current="page"] span') },
+      { name: 'inactive category', locate: (page) => settingsMenu(page).locator('button:not([aria-current]) span').first() },
+      { name: 'category icon', locate: (page) => settingsMenu(page).locator('button:not([aria-current]) svg').first(), kind: 'non-text' },
+      { name: 'focused card title', locate: (page) => themeCard(page).locator('div').first() },
+      { name: 'focused card description', locate: (page) => themeCard(page).locator('p') },
+      { name: 'focused card selected option', locate: (page) => themeCard(page).getByRole('button', { pressed: true }).locator('span').first() },
+      { name: 'focused card option', locate: (page) => themeCard(page).getByRole('button', { pressed: false }).first().locator('span').first() },
+      { name: 'card description', locate: (page) => page.getByRole('button', { name: /^Sound set:/ }).locator('span') },
     ],
   },
   {

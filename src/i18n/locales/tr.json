@@ -1,6 +1,7 @@
 {
   "common": {
     "save": "Kaydet",
+    "saved": "Kaydedildi",
     "saveConfiguration": "Yapılandırmayı Kaydet",
     "cancel": "İptal",
     "close": "Kapat",
@@ -245,13 +246,13 @@
   "settings": {
     "title": "Ayarlar",
     "categoriesTitle": "Yapılandırma Kategorileri",
-    "appearance": "🎨 Tema & Arayüz",
-    "display": "🖥️ Ekran & Video",
-    "media": "🖼️ Medya & Galeri",
-    "content": "🔞 İçerik Filtresi",
-    "scrapers": "🌐 Kazıyıcılar (Scrapers)",
-    "maintenance": "🛠️ Bakım",
-    "about": "ℹ️ Hakkında & Emeği Geçenler",
+    "appearance": "Tema & Arayüz",
+    "display": "Ekran & Video",
+    "media": "Medya & Galeri",
+    "content": "İçerik Filtresi",
+    "scrapers": "Kazıyıcılar (Scrapers)",
+    "maintenance": "Bakım",
+    "about": "Hakkında & Emeği Geçenler",
     "platformPaths": "Platform Yolları",
     "languageLabel": "Dil",
     "languageDescription": "Arayüz görüntüleme dilini seçin. Değişiklik anında uygulanır.",

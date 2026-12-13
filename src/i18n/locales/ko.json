@@ -1,6 +1,7 @@
 {
   "common": {
     "save": "저장",
+    "saved": "저장됨",
     "saveConfiguration": "설정 저장",
     "cancel": "취소",
     "close": "닫기",
@@ -245,13 +246,13 @@
   "settings": {
     "title": "設定",
     "categoriesTitle": "設定カテゴリ",
-    "appearance": "🎨 外観・テーマ",
-    "display": "🖥️ 画面・表示",
-    "media": "🖼️ メディア設定",
-    "content": "🔞 コンテンツ制限",
-    "scrapers": "🌐 メタデータ取得",
-    "maintenance": "🛠️ メンテナンス",
-    "about": "ℹ️ アプリ情報",
+    "appearance": "外観・テーマ",
+    "display": "画面・表示",
+    "media": "メディア設定",
+    "content": "コンテンツ制限",
+    "scrapers": "メタデータ取得",
+    "maintenance": "メンテナンス",
+    "about": "アプリ情報",
     "platformPaths": "プラットフォームパス",
     "languageLabel": "表示言語",
     "languageDescription": "ユーザーインターフェースの表示言語を設定します。",

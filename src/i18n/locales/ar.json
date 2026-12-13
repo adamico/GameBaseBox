@@ -1,6 +1,7 @@
 {
   "common": {
     "save": "حفظ",
+    "saved": "تم الحفظ",
     "saveConfiguration": "حفظ الإعدادات",
     "cancel": "إلغاء",
     "close": "إغلاق",
@@ -245,13 +246,13 @@
   "settings": {
     "title": "الإعدادات",
     "categoriesTitle": "فئات الإعدادات",
-    "appearance": "🎨 المظهر والواجهة",
-    "display": "🖥️ الشاشة والفيديو",
-    "media": "🖼️ الوسائط والمعرض",
-    "content": "🔞 تصفية المحتوى",
-    "scrapers": "🌐 أدوات جلب البيانات",
-    "maintenance": "🛠️ الصيانة",
-    "about": "ℹ️ حول البرنامج والاعتمادات",
+    "appearance": "المظهر والواجهة",
+    "display": "الشاشة والفيديو",
+    "media": "الوسائط والمعرض",
+    "content": "تصفية المحتوى",
+    "scrapers": "أدوات جلب البيانات",
+    "maintenance": "الصيانة",
+    "about": "حول البرنامج والاعتمادات",
     "platformPaths": "مسارات المنصات",
     "languageLabel": "اللغة",
     "languageDescription": "اختر لغة عرض واجهة المستخدم.",

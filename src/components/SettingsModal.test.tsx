@@ -264,7 +264,6 @@ describe('SettingsView platform emulator settings', () => {
     currentSettings.c64Emulation = { global: {}, games: { '2813': { region: 'pal' } } };
     openSettingsTab('C64 Platform Paths');
     fireEvent.change(screen.getByLabelText('Region'), { target: { value: 'ntsc' } });
-    fireEvent.click(screen.getByText('Save Configuration'));
     expect(updateSettings).toHaveBeenCalledWith(expect.objectContaining({ c64Emulation: {
       global: { region: 'ntsc' }, games: { '2813': { region: 'pal' } },
     } }));
@@ -362,7 +361,6 @@ describe('SettingsView platform emulator settings', () => {
       target: { value: 'E:/NewAtari/Games' },
     });
 
-    fireEvent.click(screen.getByText('Save Configuration'));
 
     expect(updateSettings).toHaveBeenCalledWith(expect.objectContaining({
       platformSettings: expect.objectContaining({
@@ -389,10 +387,10 @@ describe('SettingsView platform emulator settings', () => {
     renderSettings();
 
     // Check F-key hints are present on the category labels
-    expect(screen.getByText(/Theme & UI \[F1\]/)).toBeTruthy();
-    expect(screen.getByText(/Display & Video \[F3\]/)).toBeTruthy();
-    expect(screen.getByText(/Media & Gallery \[F5\]/)).toBeTruthy();
-    expect(screen.getByText(/Content Filter \[F7\]/)).toBeTruthy();
+    expect(screen.getByRole('button', { name: /Theme & UI/ }).textContent).toContain('F1');
+    expect(screen.getByRole('button', { name: /Display & Video/ }).textContent).toContain('F3');
+    expect(screen.getByRole('button', { name: /Media & Gallery/ }).textContent).toContain('F5');
+    expect(screen.getByRole('button', { name: /Content Filter/ }).textContent).toContain('F7');
   });
 
   test('does not show C64 key hints in other themes', () => {
@@ -402,8 +400,7 @@ describe('SettingsView platform emulator settings', () => {
     renderSettings();
 
     // Check F-key hints are not present
-    expect(screen.queryByText(/Theme & UI \[F1\]/)).toBeNull();
-    expect(screen.getByText(/Theme & UI/)).toBeTruthy();
+    expect(screen.getByRole('button', { name: /Theme & UI/ }).textContent).not.toContain('F1');
   });
 
   test('C64 F-Keys switch tabs when c64 theme is active', () => {

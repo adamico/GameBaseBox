@@ -11,8 +11,6 @@ interface DisplaySettingsTabProps extends ContentNavProps {
 export function DisplaySettingsTab({
   draft,
   setField,
-  isMouseMode,
-  onMouseFocus,
   isFocused,
 }: DisplaySettingsTabProps) {
   const { theme } = useTheme();
@@ -24,7 +22,7 @@ export function DisplaySettingsTab({
       <div className={`settings-card p-5 ${theme.effects.steppedBorders ? 'border-2' : 'rounded-theme-xl border'} border-theme-outline-variant bg-theme-surface/30 ${isFocused(0) ? 'settings-card-focused' : ''}`}>
         <label className="group flex cursor-pointer items-center justify-between">
           <div>
-            <div className="flex items-center gap-2 text-sm font-semibold text-theme-text">🖥️ {t('settings.fullscreen')}</div>
+            <div className="flex items-center gap-2 text-sm font-semibold text-theme-text">{t('settings.fullscreen')}</div>
             <div className="mt-1 max-w-xl text-[10px] text-theme-text-muted leading-relaxed">
               {t('settings.fullscreenDescription')}
             </div>
@@ -33,7 +31,6 @@ export function DisplaySettingsTab({
             label={t('settings.fullscreen')}
             checked={draft.isFullscreen}
             onChange={() => setField('isFullscreen', !draft.isFullscreen)}
-            onMouseEnter={() => isMouseMode && onMouseFocus(0)}
             focusClassName="focus-idx-0"
             focused={isFocused(0)}
           />
@@ -56,7 +53,6 @@ export function DisplaySettingsTab({
             <button
               key={resolution.value}
               onClick={() => setField('displayResolution', resolution.value)}
-              onMouseEnter={() => isMouseMode && onMouseFocus(resolution.idx)}
               className={`focus-idx-${resolution.idx} rounded-theme px-4 py-1.5 text-[10px] font-black uppercase tracking-widest transition-all ${
                 (draft.displayResolution === resolution.value && ![1, 2, 3, 4, 5].some(isFocused)) || isFocused(resolution.idx)
                   ? 'bg-theme-primary text-theme-surface shadow-lg'
@@ -87,7 +83,6 @@ export function DisplaySettingsTab({
             <button
               key={density.value}
               onClick={() => setField('fullscreenDensity', density.value)}
-              onMouseEnter={() => isMouseMode && onMouseFocus(density.idx)}
               className={`focus-idx-${density.idx} rounded-theme px-4 py-1.5 text-[10px] font-black uppercase tracking-widest transition-all ${
                 (draft.fullscreenDensity === density.value && ![6, 7, 8, 9].some(isFocused)) || isFocused(density.idx)
                   ? 'bg-theme-primary text-theme-surface shadow-lg'
