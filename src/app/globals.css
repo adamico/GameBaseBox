@@ -39,6 +39,38 @@
   }
 }
 
+/* Every Theme is dark: ask the platform (WebKitGTK, Chromium) to draw native
+   pieces it still owns, like the open dropdown list and scrollbars, dark too. */
+:root {
+  color-scheme: dark;
+}
+
+/* Native dropdowns are themed on every platform. Without appearance: none,
+   WebKitGTK draws a light box under the Theme's text. The chevron is two
+   gradients in the dropdown's own text colour, so it follows the Theme. */
+@layer base {
+  select {
+    appearance: none;
+    background-color: var(--theme-background);
+    color: var(--theme-text);
+    background-image:
+      linear-gradient(45deg, transparent 50%, currentColor 50%),
+      linear-gradient(135deg, currentColor 50%, transparent 50%);
+    background-position:
+      calc(100% - 1.1em) 50%,
+      calc(100% - 0.75em) 50%;
+    background-size: 0.35em 0.35em;
+    background-repeat: no-repeat;
+    padding-inline-end: 2em;
+  }
+
+  select option,
+  select optgroup {
+    background-color: var(--theme-background);
+    color: var(--theme-text);
+  }
+}
+
 body {
   background: var(--theme-background, var(--background));
   color: var(--theme-text, var(--foreground));
