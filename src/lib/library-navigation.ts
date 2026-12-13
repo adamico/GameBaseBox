@@ -1,6 +1,12 @@
 /** The Letter jump's letters, in order: '#' for anything that is not A–Z. */
 export const LETTER_JUMP_LETTERS = ['#', ...Array.from({ length: 26 }, (_, index) => String.fromCharCode(65 + index))];
 
+/** The Letter jump's letter for a game: A–Z, or '#' for anything else. */
+export function getLetterJumpLetter(name: string): string {
+  const first = name.trim().charAt(0).toUpperCase();
+  return first >= 'A' && first <= 'Z' ? first : '#';
+}
+
 export type LibraryViewMode = 'grid' | 'list';
 export type VerticalDirection = 'UP' | 'DOWN';
 export type HorizontalDirection = 'LEFT' | 'RIGHT';
