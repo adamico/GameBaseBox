@@ -29,13 +29,24 @@ interface DialogProps {
    * no dimmed backdrop. It still closes and keeps focus like any Dialog.
    */
   anchor?: HTMLElement | null;
+  /**
+   * Controller buttons other than B, which always closes. A Dialog's owner
+   * passes them here because its own `useGamepad` sits outside the Dialog's
+   * controller layer and receives nothing while the Dialog is open.
+   */
+  onControllerButton?: (button: string) => void;
 }
 
 const POPOVER_GAP = 6;
 const VIEWPORT_MARGIN = 8;
 
-function CloseOnB({ onClose }: { onClose: () => void }) {
-  useGamepad({ onButtonDown: (button) => { if (button === 'B') onClose(); } });
+function ControllerInput({ onClose, onButton }: { onClose: () => void; onButton?: (button: string) => void }) {
+  useGamepad({
+    onButtonDown: (button) => {
+      if (button === 'B') onClose();
+      else onButton?.(button);
+    },
+  });
   return null;
 }
 
@@ -51,7 +62,7 @@ function CloseOnB({ onClose }: { onClose: () => void }) {
  * - Opens a controller layer: `useGamepad` listeners rendered inside receive
  *   buttons, and nothing underneath does.
  */
-export function Dialog({ title, onClose, children, className = '', anchor = null }: DialogProps) {
+export function Dialog({ title, onClose, children, className = '', anchor = null, onControllerButton }: DialogProps) {
   const { t } = useTranslation();
   const titleId = useId();
   const panel = useRef<HTMLDivElement>(null);
@@ -112,7 +123,7 @@ export function Dialog({ title, onClose, children, className = '', anchor = null
 
   return createPortal(
     <GamepadLayerContext.Provider value={layer}>
-      <CloseOnB onClose={onClose} />
+      <ControllerInput onClose={onClose} onButton={onControllerButton} />
       <div
         className={`fixed inset-0 z-[120] ${anchor ? '' : 'flex items-center justify-center bg-black/70 p-4'}`}
         onMouseDown={(event) => {
@@ -139,7 +150,7 @@ export function Dialog({ title, onClose, children, className = '', anchor = null
               <Icon icon={X} />
             </Button>
           </div>
-          <div ref={content} className="min-h-0 overflow-y-auto">
+          <div ref={content} className="min-h-0 flex-1 overflow-y-auto">
             {children}
           </div>
         </div>

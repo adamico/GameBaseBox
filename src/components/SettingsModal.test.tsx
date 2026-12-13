@@ -1,6 +1,6 @@
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
-import { useGamepad } from '../hooks/useGamepad';
-import { beforeEach, describe, expect, test, vi } from 'vitest';
+import { beforeAll, beforeEach, describe, expect, test, vi } from 'vitest';
+import { installFakeGamepad, press, runFrame } from '../test/fake-gamepad';
 import { createDefaultPlatformSettingsMap } from '../lib/platform-capabilities';
 import type { Settings } from '../contexts/SettingsContext';
 import { SettingsView } from './SettingsModal';
@@ -101,16 +101,8 @@ vi.mock('../contexts/SettingsContext', () => ({
   }),
 }));
 
-vi.mock('../hooks/useGamepad', () => ({
-  useGamepad: vi.fn(),
-}));
-
-vi.mock('../hooks/useInputMode', () => ({
-  useInputMode: () => ({
-    isMouseMode: true,
-    onGamepadInput: vi.fn(),
-  }),
-}));
+beforeAll(installFakeGamepad);
+beforeEach(() => runFrame());
 
 vi.mock('../lib/ui-sound-effects', () => ({
   playUiSoundEffect: vi.fn(),
@@ -198,8 +190,14 @@ function makeSettings(
 
 let currentSettings = makeSettings('c64');
 
-function renderSettings() {
-  render(<SettingsView onBack={vi.fn()} />);
+function renderSettings(onBack = vi.fn()) {
+  render(<SettingsView onBack={onBack} />);
+  return onBack;
+}
+
+/** Key presses go to whatever has real focus, as in the app. */
+function pressKey(key: string) {
+  fireEvent.keyDown(document.activeElement ?? document.body, { key });
 }
 
 function openSettingsTab(label: string) {
@@ -224,7 +222,7 @@ describe('SettingsView platform emulator settings', () => {
     renderSettings();
     fireEvent.click(screen.getByRole('button', { name: /Sound set: Original samples/i }));
     expect(screen.getByRole('button', { name: /Sound set: Synthesized retro/i })).toBeTruthy();
-    fireEvent.keyDown(window, { key: 'Escape' });
+    pressKey('Escape');
     expect(updateSettings).toHaveBeenCalledWith(expect.objectContaining({ uiSoundSet: 'synthesized' }));
   });
   beforeEach(() => {
@@ -246,14 +244,40 @@ describe('SettingsView platform emulator settings', () => {
     renderSettings();
     const firstCategory = screen.getByRole('button', { name: /Theme & UI/ });
 
-    fireEvent.keyDown(document.activeElement ?? window, { key: 'ArrowDown' });
-    fireEvent.keyDown(document.activeElement ?? window, { key: 'ArrowUp' });
+    pressKey('ArrowDown');
+    pressKey('ArrowUp');
     expect(firstCategory.className).toContain('outline-theme-primary');
 
     fireEvent.mouseMove(window, { clientX: 10, clientY: 10 });
     fireEvent.mouseMove(window, { clientX: 200, clientY: 200 });
     fireEvent.wheel(window);
     expect(firstCategory.className).toContain('outline-theme-primary');
+  });
+
+  test('is a Dialog that closes on Esc, the Close button and controller B', () => {
+    const onBack = renderSettings();
+    expect(screen.getByRole('dialog', { name: 'Settings' })).toBeTruthy();
+
+    pressKey('Escape');
+    fireEvent.click(screen.getByRole('button', { name: 'Close' }));
+    press('B');
+    expect(onBack).toHaveBeenCalledTimes(3);
+  });
+
+  test('closes on a click outside', () => {
+    const onBack = renderSettings();
+    fireEvent.mouseDown(screen.getByTestId('dialog-backdrop'));
+    expect(onBack).toHaveBeenCalledTimes(1);
+  });
+
+  test('keeps Tab inside the Dialog', () => {
+    renderSettings();
+    const dialog = screen.getByRole('dialog', { name: 'Settings' });
+    expect(dialog.contains(document.activeElement)).toBe(true);
+    const close = screen.getByRole('button', { name: 'Close' });
+    close.focus();
+    fireEvent.keyDown(close, { key: 'Tab', shiftKey: true });
+    expect(dialog.contains(document.activeElement)).toBe(true);
   });
 
   test('has a single Platforms category however many Platforms are imported', () => {
@@ -311,7 +335,7 @@ describe('SettingsView platform emulator settings', () => {
     currentSettings = makeSettings('c64', ['c64']);
     openPlatform('Commodore 64');
     fireEvent.focus(screen.getByLabelText('Region'));
-    act(() => vi.mocked(useGamepad).mock.calls.at(-1)?.[0].onButtonDown?.('A'));
+    press('A');
     expect((screen.getByLabelText('Region') as HTMLSelectElement).value).toBe('pal');
   });
 
@@ -448,17 +472,17 @@ describe('SettingsView platform emulator settings', () => {
     renderSettings();
 
     // Initially active tab is appearance, press F3 to switch to display tab
-    fireEvent.keyDown(window, { key: 'F3' });
+    pressKey('F3');
 
     // Verify display tab content is shown
     expect(screen.getByText(/Fullscreen Mode/)).toBeTruthy();
 
     // Press F1 to switch back to appearance
-    fireEvent.keyDown(window, { key: 'F1' });
+    pressKey('F1');
     expect(screen.getByText(/Application Theme/)).toBeTruthy();
 
     // Press F5 to switch to media tab
-    fireEvent.keyDown(window, { key: 'F5' });
+    pressKey('F5');
     expect(screen.getByText(/Cycle Multiple Images/)).toBeTruthy();
   });
 
@@ -469,7 +493,7 @@ describe('SettingsView platform emulator settings', () => {
     renderSettings();
 
     // Press F3
-    fireEvent.keyDown(window, { key: 'F3' });
+    pressKey('F3');
 
     // Verify it remains on appearance tab and doesn't show Display tab content
     expect(screen.queryByText(/Fullscreen Mode/)).toBeNull();
@@ -551,18 +575,42 @@ describe('SettingsView platform reimport', () => {
     showPlatform('Commodore 64');
 
     fireEvent.click(screen.getByText('Reimport MDB…'));
-    fireEvent.keyDown(window, { key: 'Escape' });
+    pressKey('Escape');
     expect(screen.queryByTestId('reimport-confirm-dialog')).toBeNull();
     expect(updateSettings).not.toHaveBeenCalled();
 
     fireEvent.click(screen.getByText('Reimport MDB…'));
-    fireEvent.keyDown(window, { key: 'Enter' });
+    pressKey('Enter');
     expect(requestReimport).not.toHaveBeenCalled();
     expect(screen.queryByTestId('reimport-confirm-dialog')).toBeNull();
 
     fireEvent.click(screen.getByText('Reimport MDB…'));
-    fireEvent.keyDown(window, { key: 'ArrowRight' });
-    fireEvent.keyDown(window, { key: 'Enter' });
+    pressKey('ArrowRight');
+    pressKey('Enter');
     expect(requestReimport).toHaveBeenCalledWith('c64');
+  });
+
+  test('the warning is a Dialog: controller B cancels it and Settings underneath ignores the controller', () => {
+    currentSettings = makeSettings('c64', ['c64']);
+    const onBack = vi.fn();
+    const requestReimport = vi.fn();
+    render(
+      <PlatformReimportProvider value={requestReimport}>
+        <SettingsView onBack={onBack} />
+      </PlatformReimportProvider>,
+    );
+    showPlatform('Commodore 64');
+
+    fireEvent.click(screen.getByText('Reimport MDB…'));
+    expect(screen.getByRole('dialog', { name: 'Reimport Commodore 64?' })).toBeTruthy();
+    press('B');
+    expect(screen.queryByTestId('reimport-confirm-dialog')).toBeNull();
+    expect(onBack).not.toHaveBeenCalled();
+
+    fireEvent.click(screen.getByText('Reimport MDB…'));
+    press('RIGHT');
+    press('A');
+    expect(requestReimport).toHaveBeenCalledWith('c64');
+    expect(onBack).not.toHaveBeenCalled();
   });
 });
