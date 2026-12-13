@@ -81,11 +81,14 @@ where
     let Some(appdir) = appdir.filter(|appdir| !appdir.is_empty()) else {
         return changes;
     };
+    // An `APPDIR` of `/` would make every absolute path count as inside the
+    // AppImage; path entries are then left alone.
     let appdir = appdir.trim_end_matches('/');
     let inside_appdir = |entry: &str| {
-        entry
-            .strip_prefix(appdir)
-            .is_some_and(|rest| rest.is_empty() || rest.starts_with('/'))
+        !appdir.is_empty()
+            && entry
+                .strip_prefix(appdir)
+                .is_some_and(|rest| rest.is_empty() || rest.starts_with('/'))
     };
     for (name, value) in vars {
         let (name, value): (String, String) = (name.into(), value.into());
@@ -126,6 +129,20 @@ mod tests {
         ];
         assert_eq!(plan(vars, None), EnvChanges::default());
         assert_eq!(plan(vars, Some("")), EnvChanges::default());
+    }
+
+    #[test]
+    fn a_root_appimage_directory_leaves_path_variables_alone() {
+        let vars = [
+            ("PATH", "/usr/bin:/bin"),
+            ("XDG_DATA_DIRS", "/usr/local/share:/usr/share"),
+            ("HOME", "/home/user"),
+        ];
+        for appdir in ["/", "//"] {
+            assert_eq!(plan(vars, Some(appdir)), EnvChanges::default(), "{appdir}");
+        }
+        let changes = plan([("APPIMAGE", "/GBBox.AppImage")], Some("/"));
+        assert_eq!(changes.unset, vec!["APPIMAGE"]);
     }
 
     const APPDIR: &str = "/tmp/.mount_GBBoxAbCdEf";
