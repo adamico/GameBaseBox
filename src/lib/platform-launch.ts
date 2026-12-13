@@ -1,7 +1,7 @@
 import type { Settings } from '../contexts/SettingsContext';
 import type { LaunchRequest } from './tauri-bridge';
 import { PLATFORM_EMULATOR_PROFILES } from './platform-capabilities';
-import type { C64Layers, C64Preferences } from '../types/c64';
+import type { C64Layers, C64Overrides, C64Preferences, C64Resolved, C64ResolvedValue } from '../types/c64';
 
 export function c64Layers(preferences: C64Preferences | undefined, gameId: string): C64Layers {
   return {
@@ -11,6 +11,23 @@ export function c64Layers(preferences: C64Preferences | undefined, gameId: strin
     ...(preferences?.danish ? { danish: preferences.danish } : {}),
     ...(preferences?.retroarchConfig ? { retroarchConfig: preferences.retroarchConfig } : {}),
   };
+}
+
+/**
+ * Browser-mode stand-in for the desktop app's `get_c64_launch_settings`: it
+ * resolves the override layers only (game, then global, then the emulator's
+ * default), since there is no GameBase database or launch script to read.
+ */
+export function resolveC64Overrides(layers: C64Layers): C64Resolved {
+  const choose = <K extends keyof C64Overrides>(key: K): C64ResolvedValue<NonNullable<C64Overrides[K]>> => {
+    if (layers.game[key] != null) return { value: layers.game[key]!, source: 'Game override' };
+    if (layers.global[key] != null) return { value: layers.global[key]!, source: 'Global override' };
+    return { value: null, source: 'Emulator default' };
+  };
+  const trueDrive = choose('trueDrive');
+  let virtualDevices = choose('virtualDevices');
+  if (virtualDevices.value == null && trueDrive.value != null) virtualDevices = { value: !trueDrive.value, source: 'Derived from true-drive' };
+  return { region: choose('region'), trueDrive, virtualDevices, reu: choose('reu'), rom: choose('rom'), warnings: [] };
 }
 
 export type LaunchSource = 'extras' | 'roms';

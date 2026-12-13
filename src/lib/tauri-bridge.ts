@@ -101,7 +101,7 @@ export interface LaunchResult {
 }
 
 export async function getC64LaunchSettings(gameId: string, layers: import('../types/c64').C64Layers): Promise<import('../types/c64').C64Resolved> {
-  if (!isTauri()) throw new Error('Effective database settings are available in the desktop app.');
+  if (!isTauri()) return (await import('./platform-launch')).resolveC64Overrides(layers);
   return invoke('get_c64_launch_settings', { gameId, layers });
 }
 
