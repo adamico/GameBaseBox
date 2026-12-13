@@ -41,8 +41,12 @@ export const SUPPORTED_LANGUAGES: Record<string, LanguageInfo> = {
 
 export const DEFAULT_LANGUAGE = 'en';
 
-export function normalizeLanguageCode(code: string): string {
-  if (!code) return DEFAULT_LANGUAGE;
+/**
+ * Maps a BCP 47 code (e.g. 'de-AT', 'zh-HK') to a supported language code,
+ * or returns null when no supported language matches.
+ */
+export function matchLanguageCode(code: string): string | null {
+  if (!code) return null;
   const cleanCode = code.trim();
   if (SUPPORTED_LANGUAGES[cleanCode]) return cleanCode;
 
@@ -64,5 +68,9 @@ export function normalizeLanguageCode(code: string): string {
     return 'zh-CN';
   }
 
-  return DEFAULT_LANGUAGE;
+  return null;
+}
+
+export function normalizeLanguageCode(code: string): string {
+  return matchLanguageCode(code) ?? DEFAULT_LANGUAGE;
 }

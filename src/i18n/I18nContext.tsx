@@ -2,7 +2,7 @@
 
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import { useSettings } from '../contexts/SettingsContext';
-import { SUPPORTED_LANGUAGES, DEFAULT_LANGUAGE, normalizeLanguageCode } from './languages';
+import { SUPPORTED_LANGUAGES, DEFAULT_LANGUAGE, normalizeLanguageCode, matchLanguageCode } from './languages';
 import type { LanguageInfo, LanguageDirection, NestedTranslationRecord } from './types';
 
 // Static imports of locale dictionaries
@@ -112,14 +112,17 @@ const I18nContext = createContext<I18nContextType | null>(null);
 
 export function detectSystemLanguage(): string {
   if (typeof window === 'undefined' || !navigator) return DEFAULT_LANGUAGE;
-  const navLanguages = navigator.languages || [navigator.language];
+  // Honour the user's preference order: the first entry that maps to a
+  // supported language wins, English included.
+  const navLanguages =
+    navigator.languages && navigator.languages.length > 0
+      ? navigator.languages
+      : [navigator.language];
   for (const lang of navLanguages) {
-    const matched = normalizeLanguageCode(lang);
-    if (matched && matched !== DEFAULT_LANGUAGE) {
-      return matched;
-    }
+    const matched = matchLanguageCode(lang);
+    if (matched) return matched;
   }
-  return normalizeLanguageCode(navigator.language || DEFAULT_LANGUAGE);
+  return DEFAULT_LANGUAGE;
 }
 
 export function I18nProvider({ children }: { children: React.ReactNode }) {
