@@ -45,6 +45,8 @@ async function openListView(page: Page) {
 
 const dialog = (page: Page) => page.getByRole('dialog', { name: 'C64 emulation settings' });
 const header = (page: Page) => page.getByTestId('library-header');
+const filterBar = (page: Page) => page.getByTestId('filter-bar');
+const popover = (page: Page) => page.getByRole('dialog', { name: 'Arcade sub-genres' });
 const listRows = (page: Page) => page.getByTestId('theme-list-view').locator('tbody tr:has([data-library-game-button])');
 
 function listRowTargets(rowName: string, row: (page: Page) => Locator): ContrastTarget[] {
@@ -72,8 +74,48 @@ export const CONTRAST_SCREENS: ContrastScreen[] = [
       { name: 'random game icon', locate: (page) => header(page).getByRole('button', { name: 'Random Game' }), kind: 'non-text' },
       { name: 'settings icon', locate: (page) => header(page).getByRole('button', { name: 'Settings' }), kind: 'non-text' },
       { name: 'exit icon', locate: (page) => header(page).getByRole('button', { name: 'Exit Application' }), kind: 'non-text' },
-      { name: 'genre label', locate: (page) => header(page).getByText(/^genre$/i) },
-      { name: 'genre button', locate: (page) => header(page).getByText(/^genre$/i).locator('xpath=following-sibling::div[1]/button[1]') },
+      { name: 'empty genre Filter button', locate: (page) => filterBar(page).getByRole('button', { name: /^Genre/ }).locator('span').first() },
+      { name: 'disabled sub-genre Filter button', locate: (page) => filterBar(page).getByRole('button', { name: /^Sub-Genre/ }).locator('span').first() },
+      { name: 'Library size', locate: (page) => filterBar(page).getByTestId('result-count') },
+    ],
+  },
+  {
+    name: 'filter bar with Filters',
+    open: async (page) => {
+      await openLibrary(page);
+      await filterBar(page).getByRole('button', { name: /^Genre/ }).click();
+      await page.getByRole('dialog', { name: 'Genre' }).getByRole('button', { name: 'Arcade', exact: true }).click();
+      await header(page).getByRole('textbox').fill('archon');
+      await expect(filterBar(page).getByTestId('search-filter-tag')).toBeVisible();
+      await page.mouse.move(0, 0);
+    },
+    targets: [
+      { name: '"Genre:" label', locate: (page) => filterBar(page).getByRole('button', { name: /^Genre/ }).locator('span').first() },
+      { name: 'genre value', locate: (page) => filterBar(page).getByRole('button', { name: /^Genre/ }).locator('span').nth(1) },
+      { name: 'genre chevron', locate: (page) => filterBar(page).getByRole('button', { name: /^Genre/ }).locator('svg'), kind: 'non-text' },
+      { name: 'genre ✕', locate: (page) => filterBar(page).getByRole('button', { name: 'Remove Genre filter' }), kind: 'non-text' },
+      { name: 'sub-genre Filter button', locate: (page) => filterBar(page).getByRole('button', { name: /^Sub-Genre/ }).locator('span').first() },
+      { name: 'search Filter tag', locate: (page) => filterBar(page).getByTestId('search-filter-tag').locator('span') },
+      { name: 'Result count', locate: (page) => filterBar(page).getByTestId('result-count') },
+      { name: 'Clear', locate: (page) => filterBar(page).getByRole('button', { name: 'Clear', exact: true }) },
+    ],
+  },
+  {
+    name: 'sub-genre popover',
+    open: async (page) => {
+      await openLibrary(page);
+      await filterBar(page).getByRole('button', { name: /^Genre/ }).click();
+      await page.getByRole('dialog', { name: 'Genre' }).getByRole('button', { name: 'Arcade', exact: true }).click();
+      await filterBar(page).getByRole('button', { name: /^Sub-Genre/ }).click();
+      await page.getByRole('dialog', { name: 'Arcade sub-genres' }).getByRole('button', { name: 'Pac Man' }).click();
+      await filterBar(page).getByRole('button', { name: /^Sub-Genre/ }).click();
+      await expect(popover(page)).toBeVisible();
+    },
+    targets: [
+      { name: 'popover title', locate: (page) => popover(page).getByRole('heading') },
+      { name: '"All …" option', locate: (page) => popover(page).getByRole('button', { name: 'All Arcade' }).locator('span') },
+      { name: 'option', locate: (page) => popover(page).getByRole('button', { name: 'Tetris' }).locator('span') },
+      { name: 'selected option', locate: (page) => popover(page).getByRole('button', { name: 'Pac Man' }).locator('span') },
     ],
   },
   {

@@ -18,7 +18,7 @@ import { useInputMode } from '@/hooks/useInputMode';
 import { UnifiedLibraryView } from '@/components/UnifiedLibraryView';
 import type { BigBoxSessionState } from '@/components/UnifiedLibraryView';
 import { useFavorites } from '@/hooks/useFavorites';
-import { useLibraryBrowserState } from '@/hooks/useLibraryBrowserState';
+import { getLibraryRefreshToken, useLibraryBrowserState } from '@/hooks/useLibraryBrowserState';
 import { AppLaunchSplash } from '@/components/AppLaunchSplash';
 import { DatabaseSetupView } from '@/components/setup/DatabaseSetupView';
 import { useWindowLibraryShelves } from '@/hooks/useWindowLibraryShelves';
@@ -79,6 +79,7 @@ function ImportedLibraryContent() {
   const [subGenres, setSubGenres] = useState<string[]>([]);
   const [showLaunchSplash, setShowLaunchSplash] = useState(() => !launchSplashShown);
   const [listGameCount, setListGameCount] = useState<number | undefined>(undefined);
+  const [librarySize, setLibrarySize] = useState<number | undefined>(undefined);
   const [bigBoxSession, setBigBoxSession] = useState<BigBoxSessionState | null>(null);
   const previousFullscreenRef = useRef(settings.isFullscreen);
   const windowDataEnabled = !settings.isFullscreen || viewMode === 'list';
@@ -110,6 +111,17 @@ function ImportedLibraryContent() {
 
     return () => { cancelled = true; };
   }, [filters, settings.activePlatformId, windowDataEnabled]);
+
+  // The Library size counts what the content filter lets the user see, and nothing else.
+  const libraryRefreshToken = getLibraryRefreshToken(settings);
+  useEffect(() => {
+    if (!windowDataEnabled) return;
+    let cancelled = false;
+    void getDbGameCount({ hideAdult: settings.hideAdultContent }, settings.activePlatformId).then((count) => {
+      if (!cancelled) setLibrarySize(count);
+    });
+    return () => { cancelled = true; };
+  }, [libraryRefreshToken, settings.activePlatformId, settings.hideAdultContent, windowDataEnabled]);
 
   useEffect(() => {
     if (!windowDataEnabled) return;
@@ -207,6 +219,7 @@ function ImportedLibraryContent() {
         genres={genres}
         subGenres={subGenres}
         listGameCount={listGameCount}
+        librarySize={librarySize}
         persistWindowSize={persistWindowSize}
         sessionState={bigBoxSession}
         onSessionChange={setBigBoxSession}
