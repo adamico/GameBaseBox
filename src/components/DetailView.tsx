@@ -231,7 +231,7 @@ export function DetailView({ game, onBack }: DetailViewProps) {
   };
 
   return (
-    <div className="relative h-full w-full" data-testid="detail-view">
+    <div className="relative h-full w-full" data-testid="detail-view" data-focus-zone={nav.focusedZone} data-focus-visible={nav.focusVisible}>
       {renderTheme()}
       
       {fullscreenMedia && (

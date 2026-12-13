@@ -67,6 +67,31 @@ test('a Library tile hover effect ends when the pointer leaves', async ({ page }
   await expect.poll(() => tileSize(tile)).toBe(restingWidth);
 });
 
+for (const theme of ['default', 'c64-edition', 'arcade-void', 'cyberpunk-crt'] as const) {
+  test(`${theme}: a key press shows a visible focus ring in the Library`, async ({ page }) => {
+    await page.addInitScript((themeId) => {
+      window.localStorage.setItem('gb64_settings', JSON.stringify(themeId === 'default' ? {} : { themeId }));
+    }, theme);
+    await page.goto('/');
+    await waitForAppReady(page);
+    const focused = page.locator('[data-library-game-button][aria-current="true"], [data-focused="true"]');
+
+    await page.keyboard.press('ArrowRight');
+    await expect(focused.first()).toBeVisible();
+
+    // A ring is an outline or a box shadow on the focused control or its card.
+    const ringed = await focused.first().evaluate((element) => {
+      for (let node: Element | null = element, depth = 0; node && depth < 4; node = node.parentElement, depth += 1) {
+        const style = getComputedStyle(node);
+        if (style.boxShadow !== 'none') return true;
+        if (style.outlineStyle !== 'none' && parseFloat(style.outlineWidth) > 0) return true;
+      }
+      return false;
+    });
+    expect(ringed).toBe(true);
+  });
+}
+
 test('the wheel scrolls the Library without moving Focus', async ({ page }) => {
   await seedImportedAtari800Settings(page);
   await page.goto('/');

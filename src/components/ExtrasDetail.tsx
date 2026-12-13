@@ -335,12 +335,6 @@ export function ExtrasDetail({
                         nav.setFocusedZone('extras-docs');
                       }
                     }}
-                    onMouseEnter={() => {
-                      if (nav) {
-                        setFocusedDocIndex(index);
-                        nav.hoverZone('extras-docs');
-                      }
-                    }}
                     className={`flex items-center gap-2.5 rounded-xl border px-2.5 py-1.5 text-left transition-all ${
                       isFocused
                         ? 'ring-2 ring-[var(--theme-tertiary)] border-[var(--theme-tertiary)] bg-gray-800/80 shadow-[0_0_12px_var(--theme-tertiary)] scale-[1.01]'
@@ -379,12 +373,6 @@ export function ExtrasDetail({
                       if (nav) {
                         setFocusedMediaIndex(index);
                         nav.setFocusedZone('extras-media');
-                      }
-                    }}
-                    onMouseEnter={() => {
-                      if (nav) {
-                        setFocusedMediaIndex(index);
-                        nav.hoverZone('extras-media');
                       }
                     }}
                     className={`flex items-center gap-2.5 rounded-xl border px-2.5 py-1.5 text-left transition-all ${

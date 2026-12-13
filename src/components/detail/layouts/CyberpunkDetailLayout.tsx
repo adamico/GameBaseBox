@@ -82,7 +82,6 @@ export function CyberpunkDetailLayout({ vm }: { vm: DetailViewModel }) {
                           onClick={() => {
                             document.getElementById('play-game-btn')?.click();
                           }}
-                          onMouseEnter={() => nav.hoverZone('play')}
                           className={`bg-[#ff003c] hover:bg-white text-black px-6 py-2.5 font-mono font-black text-xs transition-all flex items-center gap-2 border-0 uppercase rounded-none cursor-pointer ${
                             nav.isFocused('play') ? 'ring-2 ring-[#00f0ff] shadow-[0_0_12px_#00f0ff]' : ''
                           }`}
@@ -95,7 +94,6 @@ export function CyberpunkDetailLayout({ vm }: { vm: DetailViewModel }) {
                             onClick={() => {
                               document.getElementById('play-browser-btn')?.click();
                             }}
-                            onMouseEnter={() => nav.hoverZone('play-web')}
                             className={`border border-[#00f0ff]/40 hover:border-[#00f0ff] text-[#00f0ff] px-6 py-2.5 font-mono font-black text-xs transition-all bg-transparent rounded-none cursor-pointer ${
                               nav.isFocused('play-web') ? 'ring-2 ring-[#00f0ff] shadow-[0_0_12px_#00f0ff]' : ''
                             }`}
@@ -229,8 +227,7 @@ export function CyberpunkDetailLayout({ vm }: { vm: DetailViewModel }) {
                                 <button
                                   key={mediaItem.id}
                                   type="button"
-                                  onClick={() => setSelectedMedia(mediaItem.id)}
-                                  onMouseEnter={() => nav.hoverZone(zone)}
+                                  onClick={() => { setSelectedMedia(mediaItem.id); nav.setFocusedZone(zone); }}
                                   className={`rounded-none border px-2 py-0.5 text-[9px] font-mono font-black uppercase tracking-wider transition-all ${
                                     isActive
                                       ? 'bg-[#ff003c] text-black border-[#ff003c]'
@@ -249,7 +246,6 @@ export function CyberpunkDetailLayout({ vm }: { vm: DetailViewModel }) {
                           <button
                             type="button"
                             onClick={handleFullscreenMedia}
-                            onMouseEnter={() => nav.hoverZone(('media-' + activeMedia) as DetailZone)}
                             className={`w-full h-full overflow-hidden flex items-center justify-center rounded-none border border-white/5 transition-all ${
                               nav.isFocused(('media-' + activeMedia) as DetailZone) ? 'ring-2 ring-[#00f0ff] shadow-[0_0_12px_#00f0ff]' : ''
                             }`}
@@ -293,7 +289,6 @@ export function CyberpunkDetailLayout({ vm }: { vm: DetailViewModel }) {
                     ) : (
                       /* Extras Detail */
                       <div
-                        onMouseEnter={() => nav.hoverZone('media-extras')}
                         className={`w-1/2 border border-[#353437] shadow-[2px_2px_0_0_#ff003c] bg-[#141417] p-4 flex flex-col min-h-0 rounded-none overflow-hidden transition-all ${
                           nav.isFocused('media-extras') ? 'ring-2 ring-[#00f0ff] shadow-[0_0_12px_#00f0ff]' : ''
                         }`}
@@ -328,12 +323,11 @@ export function CyberpunkDetailLayout({ vm }: { vm: DetailViewModel }) {
                                 setActiveSidebarTab(tab);
                                 nav.setFocusedZone('sidebar-tabs');
                               }}
-                              onMouseEnter={() => nav.hoverZone('sidebar-tabs')}
                               className={`flex-1 py-3 text-[10px] font-mono font-black uppercase tracking-[0.2em] text-center border-r border-white/10 last:border-r-0 transition-colors ${
                                 activeSidebarTab === tab
                                   ? 'bg-[#ff003c]/10 text-[#ff003c] border-t-2 border-t-[#ff003c]'
                                   : 'bg-black/10 text-theme-text-muted hover:bg-black/20 hover:text-white'
-                              } ${nav.focusedZone === 'sidebar-tabs' && activeSidebarTab === tab ? 'outline-none ring-2 ring-inset ring-[#00f0ff]' : ''}`}
+                              } ${nav.isFocused('sidebar-tabs') && activeSidebarTab === tab ? 'outline-none ring-2 ring-inset ring-[#00f0ff]' : ''}`}
                             >
                               {tab === 'files' ? t('detail.files') : tab === 'notes' ? t('detail.notes') : t('detail.credits')}
                             </button>
@@ -358,10 +352,6 @@ export function CyberpunkDetailLayout({ vm }: { vm: DetailViewModel }) {
                                         setFocusedFileIndex(index);
                                         nav.setFocusedZone('sidebar-content');
                                       }
-                                    }}
-                                    onMouseEnter={() => {
-                                      setFocusedFileIndex(index);
-                                      nav.hoverZone('sidebar-content');
                                     }}
                                     className={`w-full p-2.5 rounded-none border text-left flex justify-between items-center transition-all ${
                                       isSelected
@@ -457,7 +447,7 @@ export function CyberpunkDetailLayout({ vm }: { vm: DetailViewModel }) {
                               </h3>
                             </div>
                             
-                            <div onMouseEnter={() => nav.hoverZone('sid')} className={`w-full ${nav.focusCls('sid')}`}>
+                            <div className={`w-full ${nav.focusCls('sid')}`}>
                               <MusicPlayer platformId={settings.activePlatformId} filename={game.sidFilename} compact={true} />
                             </div>
 

@@ -146,10 +146,9 @@ export function UnifiedDetailLayout(props: DetailLayoutProps) {
                   })}
                 </nav>
 
-                {settings.activePlatformId === 'c64' && <C64GameSettings key={String(game.id)} gameId={String(game.id)} onMouseEnter={() => nav.hoverZone('emulation-settings')} className={nav.focusCls('emulation-settings')} />}
+                {settings.activePlatformId === 'c64' && <C64GameSettings key={String(game.id)} gameId={String(game.id)} className={nav.focusCls('emulation-settings')} />}
                 <button
                   onClick={onToggleFavorite}
-                  onMouseEnter={() => nav.hoverZone('favorite')}
                   className={`ml-2 flex h-11 w-11 shrink-0 items-center justify-center rounded-theme-xl border text-xl transition-all ${nav.focusCls('favorite')}`}
                   style={{
                     borderColor: isFavorite ? 'rgba(244, 114, 182, 0.54)' : 'var(--theme-outline)',
