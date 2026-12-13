@@ -1,0 +1,124 @@
+"use client";
+
+import { useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
+import { createPortal } from 'react-dom';
+import { X } from 'lucide-react';
+import { GamepadLayerContext, pushGamepadLayer, useGamepad } from '../../hooks/useGamepad';
+import { useTranslation } from '../../i18n';
+import { Button } from './Button';
+import { Icon } from './Icon';
+
+const FOCUSABLE =
+  'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]';
+
+/** Controls Tab can reach, in order; skips roving-tabindex options at -1. */
+function tabStops(root: HTMLElement | null) {
+  return Array.from(root?.querySelectorAll<HTMLElement>(FOCUSABLE) ?? []).filter((element) => element.tabIndex >= 0);
+}
+
+interface DialogProps {
+  /** Accessible name, shown as the Dialog's heading. */
+  title: ReactNode;
+  /** Called on Esc, a click outside, the Close button and controller B. */
+  onClose: () => void;
+  children: ReactNode;
+  /** Extra classes for the panel, for example a width. */
+  className?: string;
+}
+
+function CloseOnB({ onClose }: { onClose: () => void }) {
+  useGamepad({ onButtonDown: (button) => { if (button === 'B') onClose(); } });
+  return null;
+}
+
+/**
+ * The one Dialog. Render it while it is open and unmount it to close it.
+ *
+ * - Renders in a portal on `document.body`, because the header's blur effect
+ *   traps fixed-position content.
+ * - Closes on Esc, a click outside, the Close icon button and controller B.
+ * - Keeps Tab inside, and keyboard events from reaching window listeners
+ *   underneath. Focus moves to the first control in the content (unless the
+ *   content already focused one) and returns to the opener on close.
+ * - Opens a controller layer: `useGamepad` listeners rendered inside receive
+ *   buttons, and nothing underneath does.
+ */
+export function Dialog({ title, onClose, children, className = '' }: DialogProps) {
+  const { t } = useTranslation();
+  const titleId = useId();
+  const panel = useRef<HTMLDivElement>(null);
+  const content = useRef<HTMLDivElement>(null);
+  const closeButton = useRef<HTMLButtonElement>(null);
+  // Read during the first render, before any child effect can move focus.
+  const [opener] = useState(() => (typeof document === 'undefined' ? null : document.activeElement as HTMLElement | null));
+  const [layer] = useState(() => Symbol('dialog'));
+
+  useEffect(() => pushGamepadLayer(layer), [layer]);
+
+  useEffect(() => {
+    if (!panel.current?.contains(document.activeElement)) {
+      (tabStops(content.current)[0] ?? closeButton.current)?.focus();
+    }
+    return () => {
+      if (opener?.isConnected) opener.focus();
+    };
+  }, [opener]);
+
+  const handleKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
+    event.stopPropagation();
+    if (event.key === 'Escape') {
+      event.preventDefault();
+      onClose();
+      return;
+    }
+    if (event.key === 'Tab') {
+      const controls = tabStops(panel.current);
+      const first = controls[0];
+      const last = controls.at(-1);
+      const active = document.activeElement;
+      if (event.shiftKey && (active === first || !panel.current?.contains(active))) {
+        event.preventDefault();
+        last?.focus();
+      } else if (!event.shiftKey && (active === last || !panel.current?.contains(active))) {
+        event.preventDefault();
+        first?.focus();
+      }
+    }
+  };
+
+  return createPortal(
+    <GamepadLayerContext.Provider value={layer}>
+      <CloseOnB onClose={onClose} />
+      <div
+        className="fixed inset-0 z-[120] flex items-center justify-center bg-black/70 p-4"
+        onMouseDown={(event) => {
+          if (event.target !== event.currentTarget) return;
+          // Without this the press would blur the opener that closing refocuses.
+          event.preventDefault();
+          onClose();
+        }}
+        onKeyDown={handleKeyDown}
+        data-testid="dialog-backdrop"
+      >
+        <div
+          ref={panel}
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby={titleId}
+          className={`flex max-h-[85vh] w-full max-w-lg flex-col rounded-theme-xl border border-theme-outline bg-theme-background p-5 text-theme-text shadow-xl ${className}`}
+        >
+          <div className="mb-4 flex shrink-0 items-center justify-between gap-4">
+            <h2 id={titleId} className="text-base font-bold">{title}</h2>
+            <Button ref={closeButton} variant="icon" size="sm" aria-label={t('common.close')} onClick={onClose}>
+              <Icon icon={X} />
+            </Button>
+          </div>
+          <div ref={content} className="min-h-0 overflow-y-auto">
+            {children}
+          </div>
+        </div>
+      </div>
+    </GamepadLayerContext.Provider>,
+    document.body,
+  );
+}
