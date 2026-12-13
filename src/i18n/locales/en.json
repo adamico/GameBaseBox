@@ -273,6 +273,8 @@
     "menuSoundsDescription": "Play retro UI and menu navigation sounds while moving around the frontend interfaces.",
     "c64RasterLabel": "C64 Background Raster Lines",
     "c64RasterDescription": "Show animated background raster loading colour lines when C64 Edition theme is active.",
+    "launchSplashLabel": "Show splash screen on launch",
+    "launchSplashDescription": "Show the GBBox splash while the Library loads. Any key, click or controller button skips it.",
     "fullscreen": "Fullscreen Mode",
     "fullscreenDescription": "Enable borderless fullscreen display for arcade cabinet or big screen experience.",
     "density": "UI Density",

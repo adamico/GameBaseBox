@@ -29,6 +29,7 @@ function renderWithProviders(ui: React.ReactNode, language = 'tr') {
     <SettingsContext.Provider
       value={{
         settings: customSettings,
+        isLoaded: true,
         updateSettings: () => {},
         setActivePlatform: () => {},
         resolveMediaPath: (p) => p,

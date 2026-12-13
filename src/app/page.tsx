@@ -20,6 +20,7 @@ import type { BigBoxSessionState } from '@/components/UnifiedLibraryView';
 import { useFavorites } from '@/hooks/useFavorites';
 import { getLibraryRefreshToken, useLibraryBrowserState } from '@/hooks/useLibraryBrowserState';
 import { AppLaunchSplash } from '@/components/AppLaunchSplash';
+import { isLaunchSplashEnabled, useLaunchSplash } from '@/hooks/useLaunchSplash';
 import { DatabaseSetupView } from '@/components/setup/DatabaseSetupView';
 import { useWindowLibraryShelves } from '@/hooks/useWindowLibraryShelves';
 import { usePlatformImport } from '@/hooks/usePlatformImport';
@@ -46,12 +47,8 @@ function getRequiredPlatformFolderKeys(platformId: keyof typeof PLATFORM_PROFILE
   return getManifestRequiredPlatformFolderKeys(platformId) as SetupFolderKey[];
 }
 
-// The launch splash plays once per app session, not each time the library remounts
-// (for example after reimporting a platform).
-let launchSplashShown = false;
-
 function ImportedLibraryContent() {
-  const { settings, updateSettings, setActivePlatform } = useSettings();
+  const { settings, isLoaded: settingsLoaded, updateSettings, setActivePlatform } = useSettings();
   const { favorites } = useFavorites();
   const { onGamepadInput } = useInputMode();
   const {
@@ -62,6 +59,7 @@ function ImportedLibraryContent() {
     setGames,
     handleGameSelect,
     handleSort,
+    isLibraryReady,
     jumpLetter,
     jumpToLetter,
     loadNextPage,
@@ -79,7 +77,11 @@ function ImportedLibraryContent() {
   } = useLibraryBrowserState();
   const [genres, setGenres] = useState<string[]>([]);
   const [subGenres, setSubGenres] = useState<string[]>([]);
-  const [showLaunchSplash, setShowLaunchSplash] = useState(() => !launchSplashShown);
+  const launchSplash = useLaunchSplash({
+    enabled: isLaunchSplashEnabled(settings),
+    settingsLoaded,
+    libraryReady: isLibraryReady,
+  });
   const [listGameCount, setListGameCount] = useState<number | undefined>(undefined);
   const [librarySize, setLibrarySize] = useState<number | undefined>(undefined);
   const [bigBoxSession, setBigBoxSession] = useState<BigBoxSessionState | null>(null);
@@ -143,14 +145,10 @@ function ImportedLibraryContent() {
     };
   }, [filters.genre, settings.activePlatformId, windowDataEnabled]);
 
+  // Lets end-to-end tests wait for the app rather than for a splash that may never show.
   useEffect(() => {
-    launchSplashShown = true;
-    const timeoutId = window.setTimeout(() => {
-      setShowLaunchSplash(false);
-    }, 5000);
-
-    return () => window.clearTimeout(timeoutId);
-  }, []);
+    if (launchSplash.appReady) document.documentElement.dataset.appReady = 'true';
+  }, [launchSplash.appReady]);
 
   useEffect(() => {
     if (previousFullscreenRef.current && !settings.isFullscreen) {
@@ -173,7 +171,7 @@ function ImportedLibraryContent() {
   if (viewMode === 'settings') {
     return (
       <>
-        {showLaunchSplash ? <AppLaunchSplash /> : null}
+        {launchSplash.visible ? <AppLaunchSplash onDismiss={launchSplash.dismiss} /> : null}
         <main className="flex-1 min-h-0 bg-theme-background text-theme-text font-sans selection:bg-theme-primary/30 flex flex-col">
           <SettingsView onBack={handleBackFromSettings} onOpenTigerHeli={openTigerHeliFromSettings} />
         </main>
@@ -184,7 +182,7 @@ function ImportedLibraryContent() {
   if (selectedGame) {
     return (
       <>
-        {showLaunchSplash ? <AppLaunchSplash /> : null}
+        {launchSplash.visible ? <AppLaunchSplash onDismiss={launchSplash.dismiss} /> : null}
         <main className="flex-1 min-h-0 overflow-hidden bg-[var(--theme-background)] text-[var(--theme-text)] font-sans selection:bg-[var(--theme-primary-container)]">
           <DetailView game={selectedGame} onBack={handleBackFromDetail} />
         </main>
@@ -194,7 +192,7 @@ function ImportedLibraryContent() {
 
   return (
     <>
-      {showLaunchSplash ? <AppLaunchSplash /> : null}
+      {launchSplash.visible ? <AppLaunchSplash onDismiss={launchSplash.dismiss} /> : null}
       <UnifiedLibraryView
         settings={settings}
         updateSettings={updateSettings}

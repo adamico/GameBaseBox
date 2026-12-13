@@ -62,7 +62,7 @@ export function getSettingsItemCount(tabId: SettingsTabId): number {
 
   switch (tabId) {
     case 'appearance':
-      return 7;
+      return 8;
     case 'display':
       return 14;
     case 'media':
@@ -92,6 +92,7 @@ export type EditableSettings = Pick<
   | 'uiSoundSet'
   | 'c64RasterLines'
   | 'bigBoxAnimateVertical'
+  | 'showLaunchSplash'
   | 'activePlatformId'
   | 'platformSettings'
   | 'language'
@@ -116,6 +117,7 @@ export function getEditableSettings(settings: Settings): EditableSettings {
     uiSoundSet: settings.uiSoundSet === 'synthesized' ? 'synthesized' : 'original',
     c64RasterLines: settings.c64RasterLines ?? true,
     bigBoxAnimateVertical: settings.bigBoxAnimateVertical,
+    showLaunchSplash: settings.showLaunchSplash,
     activePlatformId: settings.activePlatformId,
     platformSettings: settings.platformSettings,
     language: settings.language || 'system',

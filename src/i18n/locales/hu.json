@@ -273,6 +273,8 @@
     "menuSoundsDescription": "Odtwarzaj retro dźwięki podczas nawigacji.",
     "c64RasterLabel": "Linie rastrowe C64 w tle",
     "c64RasterDescription": "Pokazuj animowane linie rastrowe ładowania C64.",
+    "launchSplashLabel": "Nyitóképernyő megjelenítése indításkor",
+    "launchSplashDescription": "A GBBox nyitóképernyője látszik, amíg a könyvtár betöltődik. Bármely billentyű, kattintás vagy kontrollergomb átugorja.",
     "fullscreen": "Tryb pełnoekranowy",
     "fullscreenDescription": "Włącz bezramkowy pełny ekran dla automatów arcade lub TV.",
     "density": "Gęstość interfejsu",

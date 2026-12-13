@@ -273,6 +273,8 @@
     "menuSoundsDescription": "Reproduce sonidos retro al navegar.",
     "c64RasterLabel": "Líneas raster de fondo C64",
     "c64RasterDescription": "Muestra líneas animadas de carga ráster C64.",
+    "launchSplashLabel": "Mostrar pantalla de inicio al arrancar",
+    "launchSplashDescription": "Muestra la pantalla de GBBox mientras se carga la biblioteca. Cualquier tecla, clic o botón del mando la omite.",
     "fullscreen": "Pantalla completa",
     "fullscreenDescription": "Habilita pantalla completa sin bordes.",
     "density": "Densidad de interfaz",

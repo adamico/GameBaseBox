@@ -355,6 +355,8 @@ export function useLibraryBrowserState() {
     handleSort,
     jumpLetter,
     jumpToLetter,
+    // Ready once the first page of games has landed (BigBox loads its own rails).
+    isLibraryReady: !libraryEnabled || loadedGeneration > 0,
     loadNextPage,
     mounted,
     openTigerHeliFromSettings,

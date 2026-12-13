@@ -1,7 +1,12 @@
 import { expect, Page } from '@playwright/test';
 
+/**
+ * Waits until the Library is ready and the Launch splash, if it showed, has gone.
+ * The splash is off by default in Windowed mode, so its absence alone proves nothing.
+ */
 export async function waitForAppReady(page: Page) {
-  await expect(page.locator('.app-launch-splash')).toBeHidden({ timeout: 15000 });
+  await expect(page.locator('html')).toHaveAttribute('data-app-ready', 'true', { timeout: 15000 });
+  await expect(page.locator('.app-launch-splash')).toHaveCount(0);
 }
 
 export async function seedImportedAtari800Settings(page: Page) {

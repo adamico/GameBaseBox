@@ -273,6 +273,8 @@
     "menuSoundsDescription": "Mainkan efek suara retro saat bernavigasi.",
     "c64RasterLabel": "Garis Raster Latar C64",
     "c64RasterDescription": "Tampilkan animasi garis raster saat memuat tema C64.",
+    "launchSplashLabel": "Tampilkan layar pembuka saat mulai",
+    "launchSplashDescription": "Tampilkan layar GBBox selama pustaka dimuat. Tombol apa pun, klik, atau tombol kontroler akan melewatinya.",
     "fullscreen": "Mode Layar Penuh",
     "fullscreenDescription": "Aktifkan layar penuh tanpa batas untuk arcade atau TV.",
     "density": "Kerapatan UI",

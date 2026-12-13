@@ -273,6 +273,8 @@
     "menuSoundsDescription": "メニュー操作時にレトロな効果音を鳴らします。",
     "c64RasterLabel": "C64 ラスター演出",
     "c64RasterDescription": "C64特有のロード画面ラスターラインを表示します。",
+    "launchSplashLabel": "起動時にスプラッシュ画面を表示",
+    "launchSplashDescription": "ライブラリの読み込み中に GBBox のスプラッシュ画面を表示します。任意のキー、クリック、コントローラーのボタンでスキップできます。",
     "fullscreen": "全画面モード",
     "fullscreenDescription": "アーケード筐体や大型TV向けの全画面表示にします。",
     "density": "UIの表示密度",

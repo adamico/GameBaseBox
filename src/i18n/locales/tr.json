@@ -273,6 +273,8 @@
     "menuSoundsDescription": "Menülerde gezinirken retro ses efektleri çalın.",
     "c64RasterLabel": "C64 Arka Plan Raster Çizgileri",
     "c64RasterDescription": "C64 teması aktifken animasyonlu raster çizgilerini gösterin.",
+    "launchSplashLabel": "Açılışta karşılama ekranını göster",
+    "launchSplashDescription": "Kitaplık yüklenirken GBBox karşılama ekranını gösterir. Herhangi bir tuş, tıklama veya oyun kumandası düğmesi onu geçer.",
     "fullscreen": "Tam Ekran Modu",
     "fullscreenDescription": "Büyük ekran veya arcade deneyimi için kenarlıksız tam ekranı etkinleştirin.",
     "density": "Arayüz Yoğunluğu",

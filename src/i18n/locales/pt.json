@@ -273,6 +273,8 @@
     "menuSoundsDescription": "Tocar sons retro durante a navegação nos menus.",
     "c64RasterLabel": "Linhas Raster de Fundo C64",
     "c64RasterDescription": "Exibir linhas animadas de carregamento raster do C64.",
+    "launchSplashLabel": "Mostrar ecrã inicial ao abrir",
+    "launchSplashDescription": "Mostra o ecrã do GBBox enquanto a biblioteca carrega. Qualquer tecla, clique ou botão do comando ignora-o.",
     "fullscreen": "Modo Tela Cheia",
     "fullscreenDescription": "Ativar tela cheia sem bordas para arcades ou monitores grandes.",
     "density": "Densidade da Interface",

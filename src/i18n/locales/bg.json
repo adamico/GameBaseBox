@@ -273,6 +273,8 @@
     "menuSoundsDescription": "Odtwarzaj retro dźwięki podczas nawigacji.",
     "c64RasterLabel": "Linie rastrowe C64 w tle",
     "c64RasterDescription": "Pokazuj animowane linie rastrowe ładowania C64.",
+    "launchSplashLabel": "Показване на начален екран при стартиране",
+    "launchSplashDescription": "Показва началния екран на GBBox, докато библиотеката се зарежда. Всеки клавиш, щракване или бутон на контролера го пропуска.",
     "fullscreen": "Tryb pełnoekranowy",
     "fullscreenDescription": "Włącz bezramkowy pełny ekran dla automatów arcade lub TV.",
     "density": "Gęstość interfejsu",
