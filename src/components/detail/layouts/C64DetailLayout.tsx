@@ -48,6 +48,7 @@ export function C64DetailLayout({ vm }: { vm: DetailViewModel }) {
     handlePlayWeb,
     handleLaunchVersion,
   } = vm;
+  const { configuredEmulatorName } = getPlatformLaunchSettings(settings);
     const loadCommand = `LOAD "${game.name.substring(0, 16).replace(/[^a-zA-Z0-9]/g, '_').toUpperCase()}",8,1`;
     const publisher = cleanMetadataValue(game.publisher?.name) || 'UNKNOWN';
     const developer = cleanMetadataValue(game.developer?.name) || 'UNKNOWN';
@@ -106,7 +107,7 @@ export function C64DetailLayout({ vm }: { vm: DetailViewModel }) {
                 }`}
               >
                 <span className="flex items-center gap-1.5"><Icon icon={ExternalLink} size="sm" />{t('detail.externalLaunch').toUpperCase()}</span>
-                <span className="text-[9px]">{getPlatformLaunchSettings(settings).providerLabel}</span>
+                {configuredEmulatorName ? <span className="text-[9px]">{configuredEmulatorName}</span> : null}
               </button>
 
               {canPlayEmbedded && (
