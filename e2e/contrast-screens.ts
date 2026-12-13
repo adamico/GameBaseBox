@@ -43,6 +43,7 @@ async function openListView(page: Page) {
   await expect(listRows(page).nth(2)).toBeVisible();
 }
 
+const dialog = (page: Page) => page.getByRole('dialog', { name: 'C64 emulation settings' });
 const header = (page: Page) => page.getByTestId('library-header');
 const listRows = (page: Page) => page.getByTestId('theme-list-view').locator('tbody tr:has([data-library-game-button])');
 
@@ -97,6 +98,20 @@ export const CONTRAST_SCREENS: ContrastScreen[] = [
     targets: [
       { name: 'platform picker label', locate: (page) => header(page).getByTestId('platform-switcher').locator('span').first() },
       { name: 'platform picker value', locate: (page) => header(page).getByLabel('Active platform') },
+    ],
+  },
+  {
+    name: 'dialog',
+    open: async (page) => {
+      await openListView(page);
+      await listRows(page).first().locator('[data-library-game-button]').click();
+      await page.getByRole('button', { name: 'Emulation settings', exact: true }).click();
+      await expect(dialog(page)).toBeVisible();
+    },
+    targets: [
+      { name: 'dialog title', locate: (page) => dialog(page).getByRole('heading') },
+      { name: 'dialog close icon', locate: (page) => dialog(page).getByRole('button', { name: 'Close' }), kind: 'non-text' },
+      { name: 'dialog note', locate: (page) => dialog(page).getByText(/^Saved automatically/) },
     ],
   },
   {
