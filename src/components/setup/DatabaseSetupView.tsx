@@ -214,9 +214,8 @@ export function DatabaseSetupView({
                   value={selectedPlatformId}
                   onChange={(event) => onPlatformSelect(event.target.value)}
                   disabled={isImporting}
-                  className="mt-2 w-full bg-theme-surface/50 border border-theme-outline/30 px-4 py-3 text-sm font-bold text-theme-text outline-none transition-all focus:border-theme-primary rounded-theme-md disabled:cursor-not-allowed disabled:opacity-45"
+                  className="mt-2 w-full bg-theme-background border border-theme-outline/30 py-3 pl-4 pr-10 text-sm font-bold text-theme-text outline-none transition-all focus:border-theme-primary rounded-theme-md disabled:cursor-not-allowed disabled:opacity-45"
                   style={{
-                    backgroundColor: theme.id === 'c64-edition' ? theme.colors.primaryContainer : undefined,
                     borderWidth: theme.effects.steppedBorders ? '2px' : '1px'
                   }}
                 >

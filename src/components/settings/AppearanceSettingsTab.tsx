@@ -38,7 +38,7 @@ export function AppearanceSettingsTab({
             value={draft.language || 'system'}
             onChange={(e) => setField('language', e.target.value)}
             onFocus={() => onMouseFocus(5)}
-            className={`w-full cursor-pointer border px-3 py-2 text-sm bg-theme-background text-theme-text transition-all focus:outline-none focus:border-theme-primary ${
+            className={`w-full cursor-pointer border py-2 pl-3 pr-8 text-sm bg-theme-background text-theme-text transition-all focus:outline-none focus:border-theme-primary ${
               theme.effects.steppedBorders ? 'border-2' : 'rounded-theme-lg border-theme-outline-variant'
             }`}
           >
