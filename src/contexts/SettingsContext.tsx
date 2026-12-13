@@ -42,6 +42,8 @@ export interface Settings {
   c64RasterLines: boolean;
   bigBoxAnimateVertical: boolean;
   confirmFullscreenExit: boolean;
+  /** Unset means the mode's default: on in BigBox mode, off in Windowed mode. */
+  showLaunchSplash?: boolean;
   lastBigBoxRailId: string | null;
   lastBigBoxGameId: string | null;
   activePlatformId: PlatformId;
@@ -54,6 +56,8 @@ export interface Settings {
 
 interface SettingsContextType {
   settings: Settings;
+  /** True once the saved settings have been read. */
+  isLoaded: boolean;
   updateSettings: (newSettings: Partial<Settings>) => void;
   setActivePlatform: (platformId: PlatformId) => void;
   resolveMediaPath: (type: 'screenshot' | 'sound' | 'musician' | 'extras', filename: string) => string;
@@ -601,7 +605,7 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
   }, []);
 
   return (
-    <SettingsContext.Provider value={{ settings, updateSettings, setActivePlatform, resolveMediaPath, findAllVariants, markAsPlayed }}>
+    <SettingsContext.Provider value={{ settings, isLoaded, updateSettings, setActivePlatform, resolveMediaPath, findAllVariants, markAsPlayed }}>
       {children}
     </SettingsContext.Provider>
   );

@@ -268,6 +268,8 @@
     "menuSoundsDescription": "Spela retroljud vid menynavigering.",
     "c64RasterLabel": "C64 rasterbakgrundslinjer",
     "c64RasterDescription": "Visa animerade rasterladdningslinjer i C64-tema.",
+    "launchSplashLabel": "Rodyti pradžios ekraną paleidžiant",
+    "launchSplashDescription": "Rodo GBBox pradžios ekraną, kol įkeliama biblioteka. Bet kuris klavišas, spustelėjimas ar valdiklio mygtukas jį praleidžia.",
     "fullscreen": "Helskärmsläge",
     "fullscreenDescription": "Aktivera kantlöst helskärmsläge för arkadkabinetter.",
     "density": "UI-täthet",

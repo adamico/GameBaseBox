@@ -268,6 +268,8 @@
     "menuSoundsDescription": "Retro-Soundeffekte bei Navigation abspielen.",
     "c64RasterLabel": "C64 Hintergrund-Rasterlinien",
     "c64RasterDescription": "Animierte Raster-Ladefarblinien anzeigen.",
+    "launchSplashLabel": "Startbildschirm beim Start anzeigen",
+    "launchSplashDescription": "Zeigt den GBBox-Startbildschirm, während die Bibliothek lädt. Jede Taste, jeder Klick oder Controller-Knopf überspringt ihn.",
     "fullscreen": "Vollbildmodus",
     "fullscreenDescription": "Rahmenlosen Vollbildmodus für Arcade- oder Großbildschirme aktivieren.",
     "density": "UI-Dichte",

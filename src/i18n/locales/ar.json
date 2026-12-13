@@ -268,6 +268,8 @@
     "menuSoundsDescription": "تشغيل أصوات ريترو عند التنقل.",
     "c64RasterLabel": "خطوط نقطية لخلفية C64",
     "c64RasterDescription": "إظهار خطوط نقطية متحركة عند تفعيل مظهر C64.",
+    "launchSplashLabel": "إظهار شاشة البداية عند التشغيل",
+    "launchSplashDescription": "عرض شاشة GBBox أثناء تحميل المكتبة. أي مفتاح أو نقرة أو زر في وحدة التحكم يتخطاها.",
     "fullscreen": "وضع ملء الشاشة",
     "fullscreenDescription": "تمكين وضع ملء الشاشة بدون حواف.",
     "density": "كثافة الواجهة",

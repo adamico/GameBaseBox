@@ -4,6 +4,7 @@ import { Check } from 'lucide-react';
 import { ThemedToggle } from './ThemedToggle';
 import { Icon } from '../ui/Icon';
 import { useTranslation, SUPPORTED_LANGUAGES } from '../../i18n';
+import { isLaunchSplashEnabled } from '../../hooks/useLaunchSplash';
 
 interface AppearanceSettingsTabProps extends ContentNavProps {
   draft: EditableSettings;
@@ -119,6 +120,25 @@ export function AppearanceSettingsTab({
           Sound set: {draft.uiSoundSet === 'synthesized' ? 'Synthesized retro' : 'Original samples'}
           <span className="mt-1 block text-xs text-theme-text-muted">Select to switch sound sets.</span>
         </button>
+      </div>
+
+      {/* Launch splash toggle */}
+      <div className={`settings-card p-5 ${theme.effects.steppedBorders ? 'border-2' : 'rounded-theme-xl border'} border-theme-outline-variant bg-theme-surface/30 ${isFocused(7) ? 'settings-card-focused' : ''}`}>
+        <label className="group flex cursor-pointer items-center justify-between">
+          <div>
+            <div className="flex items-center gap-2 text-sm font-semibold text-theme-text">{t('settings.launchSplashLabel')}</div>
+            <div className="mt-1 max-w-xl text-[10px] text-theme-text-muted leading-relaxed">
+              {t('settings.launchSplashDescription')}
+            </div>
+          </div>
+          <ThemedToggle
+            label={t('settings.launchSplashLabel')}
+            checked={isLaunchSplashEnabled(draft)}
+            onChange={() => setField('showLaunchSplash', !isLaunchSplashEnabled(draft))}
+            focusClassName="focus-idx-7"
+            focused={isFocused(7)}
+          />
+        </label>
       </div>
 
       {/* Card 4: C64 Raster Lines Toggle (only when C64 Edition theme is selected) */}

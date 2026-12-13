@@ -221,46 +221,38 @@ html[data-theme="c64-edition"] .alphabet-jump-bar button.text-blue-400 {
   background: transparent !important;
 }
 
+/* The Launch splash fades in quickly and leaves as soon as the app is ready. */
 @keyframes app-launch-splash-fade {
-  0% {
+  from {
     opacity: 0;
   }
-  18% {
+  to {
     opacity: 1;
-  }
-  72% {
-    opacity: 1;
-  }
-  100% {
-    opacity: 0;
   }
 }
 
 @keyframes app-launch-splash-image {
-  0% {
-    opacity: 0.35;
+  from {
     transform: scale(1.06);
   }
-  22% {
-    opacity: 1;
+  to {
     transform: scale(1);
-  }
-  78% {
-    opacity: 1;
-    transform: scale(1);
-  }
-  100% {
-    opacity: 0.25;
-    transform: scale(0.98);
   }
 }
 
 .app-launch-splash {
-  animation: app-launch-splash-fade 5s ease-in-out forwards;
+  animation: app-launch-splash-fade 0.25s ease-out both;
 }
 
 .app-launch-splash-image {
-  animation: app-launch-splash-image 5s ease-in-out forwards;
+  animation: app-launch-splash-image 1.2s ease-out both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .app-launch-splash,
+  .app-launch-splash-image {
+    animation: none;
+  }
 }
 
 .noise-bg {

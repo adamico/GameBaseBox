@@ -268,6 +268,8 @@
     "menuSoundsDescription": "导航时播放复古音效。",
     "c64RasterLabel": "C64 光栅背景效果",
     "c64RasterDescription": "显示复古 C64 动画光栅加载扫描线。",
+    "launchSplashLabel": "啟動時顯示啟動畫面",
+    "launchSplashDescription": "在遊戲庫載入時顯示 GBBox 啟動畫面。按任意鍵、點擊或按手把按鈕即可略過。",
     "fullscreen": "全屏模式",
     "fullscreenDescription": "为街机框体或大屏幕开启无边框全屏模式。",
     "density": "界面密度",

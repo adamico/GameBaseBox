@@ -268,6 +268,8 @@
     "menuSoundsDescription": "Spela retroljud vid menynavigering.",
     "c64RasterLabel": "C64 rasterbakgrundslinjer",
     "c64RasterDescription": "Visa animerade rasterladdningslinjer i C64-tema.",
+    "launchSplashLabel": "Taispeáin scáileán tosaigh ag an tús",
+    "launchSplashDescription": "Taispeáin scáileán GBBox fad a lódálann an leabharlann. Scipeálann eochair, cliceáil nó cnaipe rialaitheora é.",
     "fullscreen": "Helskärmsläge",
     "fullscreenDescription": "Aktivera kantlöst helskärmsläge för arkadkabinetter.",
     "density": "UI-täthet",
