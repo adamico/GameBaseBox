@@ -15,6 +15,8 @@ use std::process::Command;
 /// AppImage. Outside an AppImage the command inherits the environment unchanged.
 /// Set per-tool variables on the returned command; they apply on top.
 pub fn command(program: impl AsRef<OsStr>) -> Command {
+    // The one place that builds a command from scratch; everything else uses this.
+    #[allow(clippy::disallowed_methods)]
     let mut command = Command::new(program);
     apply(&mut command);
     command
@@ -340,6 +342,8 @@ mod tests {
             ("LD_LIBRARY_PATH", "/tmp/.mount_GBBoxAbCdEf/usr/lib/:"),
             ("LC_ALL", "C"),
         ];
+        // A bare command, so only the planned changes are on it.
+        #[allow(clippy::disallowed_methods)]
         let mut command = Command::new("mdb-tables");
         plan(vars, Some(APPDIR)).apply_to(&mut command);
         command.env("MDBICONV", "UTF-8").env("LC_ALL", "C.UTF-8");

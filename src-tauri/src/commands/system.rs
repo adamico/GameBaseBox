@@ -521,6 +521,8 @@ mod tests {
             }
         }
 
+        // Never started: the tests pass a fake `start`.
+        #[allow(clippy::disallowed_methods)]
         fn launchers(programs: &[&str]) -> Vec<Command> {
             programs.iter().map(Command::new).collect()
         }
