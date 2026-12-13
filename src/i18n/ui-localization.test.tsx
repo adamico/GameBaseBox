@@ -229,24 +229,24 @@ describe('Comprehensive UI Localization Tests', () => {
       const { t } = useTranslation();
       return (
         <div>
-          <button id="play-btn">🚀 {t('detail.playGame').toUpperCase()}</button>
+          <button id="play-btn">{t('detail.playInGbbox')}</button>
+          <button id="external-btn">{t('detail.externalLaunch')}</button>
           <div id="c64-banner">SYSTEM // {t('extras.title').toUpperCase()}</div>
           <button id="f1-tab">[F1] {t('detail.files').toUpperCase()}</button>
           <button id="f3-tab">[F3] {t('detail.info').toUpperCase()}</button>
           <button id="f5-tab">[F5] {t('detail.credits').toUpperCase()}</button>
-          <span id="act-badge">{t('common.active').toUpperCase()}</span>
         </div>
       );
     }
 
     renderWithProviders(<DetailTestComponent />, 'tr');
 
-    expect(screen.getByText(/OYUNU BAŞLAT/)).toBeDefined();
+    expect(screen.getByText("GBBox'ta oyna")).toBeDefined();
+    expect(screen.getByText('Harici başlatma')).toBeDefined();
     expect(screen.getByText(/SYSTEM \/\/ EKSTRA VE BELGELER/)).toBeDefined();
     expect(screen.getByText(/\[F1\] DOSYALAR/)).toBeDefined();
     expect(screen.getByText(/\[F3\] BILGI/)).toBeDefined();
     expect(screen.getByText(/\[F5\] EMEĞI GEÇENLER/)).toBeDefined();
-    expect(screen.getByText('AKTİF')).toBeDefined();
   });
 
   it('renders Windowed / Standard Detail layout sections in Turkish', () => {

@@ -71,7 +71,7 @@ describe('PlayButton platform launch requests', () => {
 
     render(<PlayButton game={game} />);
 
-    fireEvent.click(screen.getByRole('button', { name: /launch emulator/i }));
+    fireEvent.click(screen.getByRole('button', { name: /external launch/i }));
 
     await waitFor(() => {
       expect(mockLaunchEmulator).toHaveBeenCalledWith({
@@ -92,7 +92,7 @@ describe('PlayButton platform launch requests', () => {
 
     render(<PlayButton game={mockGames[0]} />);
 
-    expect(screen.getByRole('button', { name: /play embedded/i })).toBeTruthy();
+    expect(screen.getByRole('button', { name: /play in gbbox/i })).toBeTruthy();
   });
 
   it('saves a per-game C64 override separately from imported data', () => {

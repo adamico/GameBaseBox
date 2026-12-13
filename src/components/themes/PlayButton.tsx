@@ -10,6 +10,8 @@ import { buildLaunchRequest, buildPlatformAssetPath, getPlatformLaunchSettings }
 import { supportsEmbeddedEmulation } from '../../lib/platform-capabilities';
 import { useTheme } from '../../contexts/ThemeContext';
 import { useTranslation } from '../../i18n';
+import { ExternalLink, Play, TriangleAlert } from 'lucide-react';
+import { Icon } from '../ui/Icon';
 
 export interface PlayLaunchTarget {
   label?: string;
@@ -22,29 +24,6 @@ interface PlayButtonProps {
   launchTarget?: PlayLaunchTarget | null;
   nav?: DetailNavigationHook;
   compact?: boolean;
-}
-
-function RocketGlyph({ className = 'h-5 w-5' }: { className?: string }) {
-  return (
-    <svg aria-hidden="true" viewBox="0 0 24 24" className={className} fill="none">
-      <path d="M14.6 4.8c2.9.3 4.6 2 4.9 4.9l-3.7 3.7-4.9-4.9 3.7-3.7Z" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" />
-      <path d="M9.3 9.7 5.4 13.6c-.7.7-1.2 1.6-1.4 2.5l-.5 2.4 2.4-.5c.9-.2 1.8-.7 2.5-1.4l3.9-3.9" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" />
-      <path d="m8.1 15.9-2 2" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" />
-      <path d="M13.1 6.9 17 10.8" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" />
-      <circle cx="15.6" cy="8.4" r="1.2" fill="currentColor" />
-    </svg>
-  );
-}
-
-function EmbeddedGlyph({ className = 'h-5 w-5' }: { className?: string }) {
-  return (
-    <svg aria-hidden="true" viewBox="0 0 24 24" className={className} fill="none">
-      <rect x="4.2" y="6.2" width="15.6" height="10.8" rx="2.1" stroke="currentColor" strokeWidth="1.7" />
-      <path d="M10 19.1h4" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" />
-      <path d="M12 17v2.1" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" />
-      <path d="m10.2 9.4 4.4 2.2-4.4 2.2V9.4Z" fill="currentColor" />
-    </svg>
-  );
 }
 
 export function PlayButton({ game, launchTarget, nav, compact = false }: PlayButtonProps) {
@@ -136,7 +115,7 @@ export function PlayButton({ game, launchTarget, nav, compact = false }: PlayBut
   };
 
   const buttonLabel: Record<typeof status, string> = {
-    idle:      t('detail.playGame'),
+    idle:      t('detail.externalLaunch'),
     launching: t('common.loading'),
     success:   t('common.success'),
     error:     t('common.error'),
@@ -164,15 +143,14 @@ export function PlayButton({ game, launchTarget, nav, compact = false }: PlayBut
 
   const buttonMinHeight = compact ? '56px' : '66px';
   const iconWrapClass = compact ? 'h-8 w-8' : 'h-9 w-9';
-  const iconGlyphClass = compact ? 'h-[18px] w-[18px]' : 'h-5 w-5';
   const buttonPaddingClass = compact ? 'px-4 py-2.5' : 'px-5 py-3';
   const buttonGridClass = compact ? 'grid-cols-[32px_minmax(0,1fr)_auto]' : 'grid-cols-[36px_minmax(0,1fr)_auto]';
   const labelClass = compact
     ? 'text-[12px] uppercase tracking-[0.16em] leading-none'
     : 'text-[14px] uppercase tracking-[0.16em] leading-none';
   const sideLabelClass = compact
-    ? 'shrink-0 text-right text-[9px] uppercase tracking-[0.18em] text-white/75'
-    : 'shrink-0 text-right text-[10px] uppercase tracking-[0.18em] text-white/75';
+    ? 'shrink-0 text-right text-[9px] uppercase tracking-[0.18em]'
+    : 'shrink-0 text-right text-[10px] uppercase tracking-[0.18em]';
   const webButtonClass = isArcade
     ? 'border-theme-primary bg-transparent text-theme-primary shadow-none hover:bg-theme-primary/10 hover:scale-[1.02]'
     : 'border-theme-primary/70 bg-theme-primary-container text-theme-primary shadow-[0_0_0_1px_var(--theme-primary-container)_inset] hover:border-theme-primary hover:brightness-110';
@@ -194,7 +172,7 @@ export function PlayButton({ game, launchTarget, nav, compact = false }: PlayBut
               style={{ minHeight: buttonMinHeight }}
             >
               <span className={`flex shrink-0 items-center justify-center rounded-[10px] bg-black/18 ${iconWrapClass} ${nativeIconStyles[status]}`}>
-                <RocketGlyph className={iconGlyphClass} />
+                <Icon icon={ExternalLink} size={compact ? 'md' : 'lg'} />
               </span>
               <span className={`min-w-0 truncate ${labelClass}`}>{buttonLabel[status]}</span>
               <span className={sideLabelClass}>
@@ -213,10 +191,9 @@ export function PlayButton({ game, launchTarget, nav, compact = false }: PlayBut
                 style={{ minHeight: buttonMinHeight }}
               >
                 <span className={`flex shrink-0 items-center justify-center rounded-[10px] bg-black/18 ${iconWrapClass} ${webIconClass}`}>
-                  <EmbeddedGlyph className={iconGlyphClass} />
+                  <Icon icon={Play} size={compact ? 'md' : 'lg'} />
                 </span>
-                <span className={`min-w-0 truncate ${labelClass}`}>{t('detail.playEmbedded')}</span>
-                <span className={sideLabelClass}>Instant</span>
+                <span className={`min-w-0 truncate ${labelClass}`}>{t('detail.playInGbbox')}</span>
               </button>
             </div>
           )}
@@ -228,8 +205,9 @@ export function PlayButton({ game, launchTarget, nav, compact = false }: PlayBut
           </p>
         )}
         {!platformLaunchSettings.emulatorPath && status === 'idle' && (
-          <p className="text-[10px] text-yellow-600 text-center">
-            ⚠ Desktop emulator not set
+          <p className="flex items-center justify-center gap-1 text-[10px] text-yellow-600">
+            <Icon icon={TriangleAlert} size="sm" />
+            Desktop emulator not set
           </p>
         )}
       </div>

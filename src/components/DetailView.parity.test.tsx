@@ -111,9 +111,9 @@ describe('active unified detail preservation', () => {
     expect(document.querySelector('[data-detail-modal="open"]')).toBeNull();
     expect(onBack).not.toHaveBeenCalled();
 
-    fireEvent.click(screen.getByRole('button', { name: /^Extras/ }));
+    fireEvent.click(screen.getByRole('tab', { name: /^Extras/ }));
     expect(screen.getByTestId('fixture-extras').textContent).toBe('Docs/manual.pdf');
-    fireEvent.click(screen.getByRole('button', { name: /Credits/i }));
+    fireEvent.click(screen.getByRole('tab', { name: /Credits/i }));
     expect(screen.getAllByText('Fixture Musician').length).toBeGreaterThan(0);
     expect(screen.getAllByText('Fixture Programmer').length).toBeGreaterThan(0);
     expect(screen.getAllByText('Fixture Artist').length).toBeGreaterThan(0);
