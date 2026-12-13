@@ -64,7 +64,7 @@ function SettingsDialog({ children, onClose }: { children: React.ReactNode; onCl
   </div>, document.body);
 }
 
-export function C64GameSettings({ gameId, onMouseEnter, className }: { gameId: string; onMouseEnter?: () => void; className?: string }) {
+export function C64GameSettings({ gameId, className }: { gameId: string; className?: string }) {
   const { settings, updateSettings } = useSettings();
   const [open, setOpen] = useState(false);
   const id = useId();
@@ -77,7 +77,7 @@ export function C64GameSettings({ gameId, onMouseEnter, className }: { gameId: s
     updateSettings({ c64Emulation: { ...preferences, global: preferences?.global ?? {}, games } });
   };
   return <>
-    <button id="c64-emulation-settings" type="button" aria-haspopup="dialog" aria-expanded={open} onMouseEnter={onMouseEnter} onClick={() => setOpen(true)}
+    <button id="c64-emulation-settings" type="button" aria-haspopup="dialog" aria-expanded={open} onClick={() => setOpen(true)}
       className={`min-h-11 rounded-theme border border-theme-outline-variant bg-theme-surface/60 px-3 text-xs font-semibold text-theme-text focus-visible:outline-2 focus-visible:outline-theme-primary ${className ?? ''}`}>Emulation settings</button>
     {open && <SettingsDialog onClose={() => setOpen(false)}><div id={id} className="space-y-3">
       <GameEditor gameId={gameId} layers={layers} onChange={save} />

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef } from 'react';
 import { ImageSlider } from '../ImageSlider';
 import type { Game } from '../../types/game';
 import { useTranslation } from '../../i18n/I18nContext';
@@ -22,10 +22,7 @@ interface CyberpunkCrtGridProps {
   focusedRailId?: string | null;
   focusedIndex?: number;
   gridColumns?: number;
-  onFocusChange?: (index: number) => void;
-  onFocusSectionItem?: (railId: string, index: number) => void;
   onEndReached?: () => void | Promise<void>;
-  onFocusRailItem?: (railId: string, gameIndex: number) => void;
 }
 
 function getMetadata(game: Game) {
@@ -45,7 +42,7 @@ function CtrFocusedTitle({ game }: { game: Game }) {
   );
 }
 
-function CyberpunkRail({ games, focusedGameId, onFocusGame, onSelectGame, railId, title }: Pick<CyberpunkCrtGridProps, 'onSelectGame'> & { focusedGameId?: string | null; games: Game[]; onFocusGame: (gameId: string | null, gameIndex?: number) => void; railId: string; title: string }) {
+function CyberpunkRail({ games, focusedGameId, onSelectGame, railId, title }: Pick<CyberpunkCrtGridProps, 'onSelectGame'> & { focusedGameId?: string | null; games: Game[]; railId: string; title: string }) {
   const { t } = useTranslation();
   const railScrollRef = useRef<HTMLDivElement>(null);
 
@@ -77,7 +74,7 @@ function CyberpunkRail({ games, focusedGameId, onFocusGame, onSelectGame, railId
       </div>
       {games.length > 0 ? (
         <div ref={railScrollRef} className="no-scrollbar flex snap-x snap-mandatory gap-4 overflow-x-auto pb-3" data-testid="cyberpunk-rail-scroll">
-          {games.map((game, gameIndex) => {
+          {games.map((game) => {
             const focused = focusedGameId === game.id.toString();
             return (
               <article
@@ -87,8 +84,6 @@ function CyberpunkRail({ games, focusedGameId, onFocusGame, onSelectGame, railId
                 data-game-id={game.id.toString()}
                 data-testid={focused ? 'cyberpunk-focused-rail-card' : 'cyberpunk-rail-card'}
                 onClick={() => onSelectGame(game)}
-                onMouseEnter={() => onFocusGame(game.id.toString(), gameIndex)}
-                onMouseLeave={() => onFocusGame(null)}
                 style={{ width: 'clamp(280px, 16vw, 360px)', flexShrink: 0 }}
               >
                 <div className="aspect-video overflow-hidden border border-[color-mix(in_srgb,var(--theme-primary)_45%,transparent)] bg-black">
@@ -127,14 +122,10 @@ export function CyberpunkCrtGrid({
   isFavorite,
   toggleFavorite,
   focusedIndex = -1,
-  onFocusChange,
-  onFocusSectionItem,
   onEndReached,
-  onFocusRailItem,
 }: CyberpunkCrtGridProps) {
   const { t } = useTranslation();
   const endSentinelRef = useRef<HTMLDivElement>(null);
-  const [hoveredRailGameId, setHoveredRailGameId] = useState<string | null>(null);
 
   useEffect(() => {
     if (!onEndReached || !endSentinelRef.current || !('IntersectionObserver' in window)) return;
@@ -149,11 +140,7 @@ export function CyberpunkCrtGrid({
   const librarySections = alphabetSections ?? [{ id: 'cyberpunk-library', label: alphabetLabel ?? t('library.libraryDatabase').toUpperCase(), games }];
 
   const railProps = (railId: string) => ({
-    focusedGameId: focusedRailId === railId ? focusedGameId : hoveredRailGameId,
-    onFocusGame: (gameId: string | null, gameIndex?: number) => {
-      setHoveredRailGameId(gameId);
-      if (gameId && gameIndex !== undefined) onFocusRailItem?.(railId, gameIndex);
-    },
+    focusedGameId: focusedRailId === railId ? focusedGameId : null,
   });
 
   const isSearching = Boolean(searchInput?.trim() && searchInput.trim().length >= 2);
@@ -191,7 +178,7 @@ export function CyberpunkCrtGrid({
                   : focusedIndex === index;
                 const favorite = isFavorite(game.id.toString());
                 return (
-                  <article key={`${section.id}-${game.id}-${index}`} className={`group relative min-w-0 max-w-full cursor-pointer border bg-[var(--theme-surface)] p-1 transition-[border-color,box-shadow] ${focused ? 'border-2 border-[var(--theme-primary)] shadow-[2px_2px_0_var(--theme-primary),-1px_-1px_0_var(--theme-tertiary)]' : 'border-[var(--theme-outline-variant)] hover:border-[var(--theme-primary)]'}`} data-focused={focused ? 'true' : 'false'} data-testid="cyberpunk-library-card" onClick={() => onSelectGame(game)} onMouseEnter={() => { onFocusChange?.(index); onFocusSectionItem?.(section.id, index); }} style={{ contentVisibility: 'auto', containIntrinsicSize: '0 230px', minWidth: 0, maxWidth: '100%' }}>
+                  <article key={`${section.id}-${game.id}-${index}`} className={`group relative min-w-0 max-w-full cursor-pointer border bg-[var(--theme-surface)] p-1 transition-[border-color,box-shadow] ${focused ? 'border-2 border-[var(--theme-primary)] shadow-[2px_2px_0_var(--theme-primary),-1px_-1px_0_var(--theme-tertiary)]' : 'border-[var(--theme-outline-variant)] hover:border-[var(--theme-primary)]'}`} data-focused={focused ? 'true' : 'false'} data-testid="cyberpunk-library-card" onClick={() => onSelectGame(game)} style={{ contentVisibility: 'auto', containIntrinsicSize: '0 230px', minWidth: 0, maxWidth: '100%' }}>
                     <div className="aspect-[1.75] min-h-0 min-w-0 overflow-hidden bg-black"><ImageSlider defer type="screenshot" filename={game.screenshotFilename} alt={`${game.name} cover graphic`} className={`h-full min-h-0 w-full min-w-0 object-cover transition-[filter,opacity] duration-200 ${focused ? 'grayscale opacity-100' : 'opacity-85 group-hover:grayscale group-hover:opacity-100'}`} /></div>
                     <div className="mt-1 flex min-w-0 items-start gap-1 font-mono text-[9px] uppercase tracking-wide"><div className="min-w-0 flex-1"><div className="truncate font-black text-[var(--theme-text)]">{game.name}</div><div className="truncate text-[var(--theme-text-muted)]">{getMetadata(game)}</div></div><button aria-label={`Toggle favorite for ${game.name}`} className="shrink-0 text-sm text-[var(--theme-tertiary)]" onClick={(event) => { event.stopPropagation(); toggleFavorite(game.id.toString()); }}>{favorite ? '★' : '☆'}</button></div>
                   </article>

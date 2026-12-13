@@ -93,7 +93,6 @@ describe('Comprehensive UI Localization Tests', () => {
     expect(screen.getByText(/Tema & Arayüz/)).toBeDefined();
     expect(screen.getByText(/Ekran & Video/)).toBeDefined();
     expect(screen.getByText(/Medya & Galeri/)).toBeDefined();
-    expect(screen.getByText(/Giriş & Kontrol/)).toBeDefined();
     expect(screen.getByText(/İçerik Filtresi/)).toBeDefined();
     expect(screen.getByText(/Hakkında & Emeği Geçenler/)).toBeDefined();
 

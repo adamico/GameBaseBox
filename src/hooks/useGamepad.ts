@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef } from 'react';
+import { noteInputModality } from '../lib/input-modality';
 
 type GamepadButtonMap = {
   [key: number]: string;
@@ -60,6 +61,7 @@ function pollGamepads() {
       if (isPressed && !wasPressed) {
         const mappedName = STANDARD_MAP[btnIdx];
         if (mappedName) {
+          noteInputModality('keys');
           subscribers.forEach(sub => sub.onButtonDown?.(mappedName));
         } else {
           console.log(`[Gamepad] Pad ${i} button ${btnIdx} pressed`);
@@ -75,6 +77,7 @@ function pollGamepads() {
       const prevVal = lastAxes[i][axisIdx] || 0;
       
       const fire = (btn: string) => {
+        noteInputModality('keys');
         subscribers.forEach(sub => sub.onButtonDown?.(btn));
       };
 

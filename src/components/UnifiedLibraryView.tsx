@@ -135,7 +135,7 @@ export function UnifiedLibraryView({
   const { theme } = useTheme();
   const { t } = useTranslation();
   const { favorites, toggleFavorite, isFavorite } = useFavorites();
-  const { showMouse, isMouseMode } = useInputMode();
+  const { showMouse } = useInputMode();
 
   // Fullscreen positioning states
   const [activeRailIndex, setActiveRailIndex] = useState(sessionState?.activeRailIndex ?? 0);
@@ -566,7 +566,6 @@ export function UnifiedLibraryView({
       void playUiSoundEffect('menu-move-1', 0.3);
     },
     persistWindowSize,
-    scrollNavigation: settings.scrollNavigation,
     recentlyPlayedIds: settings.recentlyPlayedIds,
     onFocusSearchInput: () => {
       const input = headerRef.current?.querySelector('input');
@@ -591,13 +590,6 @@ export function UnifiedLibraryView({
   const c64FavoriteGames = bigboxRails.find((r) => r.id === 'favorites')?.games ?? [];
   const c64ClassicGames = bigboxRails.find((r) => r.id === 'classics')?.games ?? [];
 
-  // BigBox sound for list navigation
-  const triggerListFocusChange = (idx: number) => {
-    setFocusedIndex(idx);
-    if (settings.isFullscreen) {
-      void playUiSoundEffect('menu-move-1', 0.3);
-    }
-  };
 
   // RENDER FULLSCREEN BIGBOX LAYOUT
   if (settings.isFullscreen) {
@@ -700,7 +692,6 @@ export function UnifiedLibraryView({
                 sortBy={filters.sortBy}
                 sortDirection={filters.sortDirection}
                 focusedIndex={focusedIndex >= 0 ? focusedIndex : -1}
-                onFocusChange={triggerListFocusChange}
                 onGameFocus={setFocusedIndex}
                 isFavorite={isFavorite}
                 onEndReached={loadNextPage}
@@ -745,8 +736,6 @@ export function UnifiedLibraryView({
                     gridColumns={layout.gridColumns}
                     games={bigboxFlatGames}
                     isFavorite={isFavorite}
-                    onFocusSectionItem={(railId, index) => focusRailItem(navigationRails.findIndex((r) => r.id === railId), railId, index)}
-                    onFocusRailItem={(railId, index) => focusRailItem(navigationRails.findIndex((r) => r.id === railId), railId, index)}
                     onSelectGame={handleSelectGame}
                     recentGames={c64RecentGames}
                     toggleFavorite={toggleFavorite}
@@ -768,8 +757,6 @@ export function UnifiedLibraryView({
                     games={bigboxFlatGames}
                     gridColumns={layout.gridColumns}
                     isFavorite={isFavorite}
-                    onFocusSectionItem={(railId, index) => focusRailItem(navigationRails.findIndex((r) => r.id === railId), railId, index)}
-                    onFocusRailItem={(railId, index) => focusRailItem(navigationRails.findIndex((r) => r.id === railId), railId, index)}
                     onSelectGame={handleSelectGame}
                     recentGames={c64RecentGames}
                     toggleFavorite={toggleFavorite}
@@ -891,7 +878,6 @@ export function UnifiedLibraryView({
                 games={games}
                 isFavorite={isFavorite}
                 onEndReached={loadNextPage}
-                onFocusChange={isMouseMode && settings.mouseHoverSelection ? setFocusedIndex : undefined}
                 onSelectGame={handleSelectGame}
                 recentGames={recentGames}
                 toggleFavorite={toggleFavorite}
@@ -908,7 +894,6 @@ export function UnifiedLibraryView({
                 gridColumns={undefined}
                 isFavorite={isFavorite}
                 onEndReached={loadNextPage}
-                onFocusChange={isMouseMode && settings.mouseHoverSelection ? setFocusedIndex : undefined}
                 onSelectGame={handleSelectGame}
                 recentGames={recentGames}
                 toggleFavorite={toggleFavorite}
@@ -921,8 +906,6 @@ export function UnifiedLibraryView({
                 games={recentGames}
                 isFavorite={isFavorite}
                 isArcadeVoid={isArcadeVoid}
-                isMouseMode={isMouseMode}
-                onFocusChange={() => {}}
                 onSelectGame={handleSelectGame}
                 section="recent"
                 subtitle="Your latest launches, kept near the top for quick return trips."
@@ -934,8 +917,6 @@ export function UnifiedLibraryView({
                 games={favoriteGames}
                 isFavorite={isFavorite}
                 isArcadeVoid={isArcadeVoid}
-                isMouseMode={isMouseMode}
-                onFocusChange={() => {}}
                 onSelectGame={handleSelectGame}
                 section="favorites"
                 subtitle="Pinned titles from your personal shortlist."
@@ -946,8 +927,6 @@ export function UnifiedLibraryView({
                 games={classicGames}
                 isFavorite={isFavorite}
                 isArcadeVoid={isArcadeVoid}
-                isMouseMode={isMouseMode}
-                onFocusChange={() => {}}
                 onSelectGame={handleSelectGame}
                 section="legendary"
                 subtitle="Essential GB64 staples surfaced in the windowed library too."
@@ -958,7 +937,6 @@ export function UnifiedLibraryView({
                 games={games}
                 onSelectGame={handleSelectGame}
                 focusedIndex={focusedIndex >= 0 ? focusedIndex : -1}
-                onFocusChange={isMouseMode && settings.mouseHoverSelection ? setFocusedIndex : undefined}
                 onGameFocus={setFocusedIndex}
                 onEndReached={loadNextPage}
               />
@@ -994,7 +972,6 @@ export function UnifiedLibraryView({
               sortBy={filters.sortBy}
               sortDirection={filters.sortDirection}
               focusedIndex={focusedIndex >= 0 ? focusedIndex : -1}
-              onFocusChange={isMouseMode && settings.mouseHoverSelection ? setFocusedIndex : undefined}
               onGameFocus={setFocusedIndex}
               isFavorite={isFavorite}
               onEndReached={loadNextPage}

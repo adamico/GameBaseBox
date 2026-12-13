@@ -72,7 +72,6 @@ export interface UseUnifiedLibraryNavigationProps {
   onLetterJump?: () => void;
   onNavigationMove?: () => void;
   persistWindowSize?: (size: { width: number; height: number }) => void;
-  scrollNavigation?: boolean;
   recentlyPlayedIds?: string[];
   onFocusSearchInput?: () => void;
   onSelectRandomGame?: () => void;
@@ -118,7 +117,6 @@ export function useUnifiedLibraryNavigation({
   onLetterJump,
   onNavigationMove,
   persistWindowSize,
-  scrollNavigation = true,
   recentlyPlayedIds = [],
   onFocusSearchInput,
   onSelectRandomGame,
@@ -668,7 +666,8 @@ export function useUnifiedLibraryNavigation({
     },
   });
 
-  // 4. Windowed Wheel and Resize listeners (de-registered in Fullscreen)
+  // 4. Windowed resize listener (de-registered in Fullscreen). The wheel is left to
+  // the browser so it scrolls the panel under the pointer (ADR 0001).
   useEffect(() => {
     if (isFullscreen) return;
 
@@ -688,43 +687,13 @@ export function useUnifiedLibraryNavigation({
       }, 500);
     };
 
-    const handleWheel = (event: WheelEvent) => {
-      if (!scrollNavigation || selectedGame || viewMode === 'settings') return;
-      if (event.target instanceof Element && event.target.closest('[data-library-scroll-container]')) return;
-
-      const columns = getLibraryColumnCount(viewMode);
-      const recentCount = recentlyPlayedIds.length;
-      const maxIndex = games.length - 1;
-
-      if (event.deltaY > 0) {
-        setFocusedIndex((previous) =>
-          moveLibraryFocusVertically(previous, 'DOWN', columns, recentCount, maxIndex),
-        );
-      } else if (event.deltaY < 0) {
-        setFocusedIndex((previous) =>
-          moveLibraryFocusVertically(previous, 'UP', columns, recentCount, maxIndex),
-        );
-      }
-    };
-
     window.addEventListener('resize', handleResize);
-    window.addEventListener('wheel', handleWheel, { passive: true });
 
     return () => {
       window.removeEventListener('resize', handleResize);
-      window.removeEventListener('wheel', handleWheel);
       clearTimeout(timeoutId);
     };
-  }, [
-    isFullscreen,
-    games,
-    persistWindowSize,
-    selectedGame,
-    setFocusedIndex,
-    recentlyPlayedIds.length,
-    scrollNavigation,
-    viewMode,
-  ]);
+  }, [isFullscreen, persistWindowSize]);
 
   return {
     currentFocusedIndex,

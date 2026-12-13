@@ -184,7 +184,6 @@ export function PlayButton({ game, launchTarget, nav, compact = false }: PlayBut
       <div className="flex flex-col gap-2">
         <div className="grid grid-cols-1 gap-3 w-full">
           <div
-            onMouseEnter={() => nav && nav.hoverZone('play')}
             className={`flex-1 rounded-lg transition-all ${nav ? nav.focusCls('play') : ''}`}
           >
             <button
@@ -205,7 +204,6 @@ export function PlayButton({ game, launchTarget, nav, compact = false }: PlayBut
           </div>
           {canPlayEmbedded && (
             <div
-              onMouseEnter={() => nav && nav.hoverZone('play-web')}
               className={`flex-1 rounded-lg transition-all ${nav ? nav.focusCls('play-web') : ''}`}
             >
               <button

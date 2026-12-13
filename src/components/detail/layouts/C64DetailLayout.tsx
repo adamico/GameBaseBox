@@ -96,7 +96,6 @@ export function C64DetailLayout({ vm }: { vm: DetailViewModel }) {
                 type="button"
                 id="play-game-btn"
                 onClick={() => handleLaunchVersion(selectedVersion)}
-                onMouseEnter={() => nav.hoverZone('play')}
                 className={`flex-1 py-3 px-4 flex items-center justify-between transition-all cursor-pointer border-6 text-xs font-bold uppercase ${
                   nav.isFocused('play')
                     ? 'bg-theme-tertiary border-t-white border-l-white border-b-black border-r-black text-black font-black'
@@ -112,7 +111,6 @@ export function C64DetailLayout({ vm }: { vm: DetailViewModel }) {
                   type="button"
                   id="play-browser-btn"
                   onClick={() => document.getElementById('play-browser-btn-hidden')?.click()}
-                  onMouseEnter={() => nav.hoverZone('play-web')}
                   className={`flex-1 py-3 px-4 flex items-center justify-between transition-all cursor-pointer border-6 text-xs font-bold uppercase ${
                     nav.isFocused('play-web')
                       ? 'bg-theme-tertiary border-t-white border-l-white border-b-black border-r-black text-black font-black'
@@ -170,7 +168,6 @@ export function C64DetailLayout({ vm }: { vm: DetailViewModel }) {
             ) : (
               /* Extras Viewport */
               <div
-                onMouseEnter={() => nav.hoverZone('media-extras')}
                 className={`flex-1 min-h-0 overflow-hidden bg-black flex flex-col p-4 border-8 border-t-theme-secondary border-l-theme-secondary border-b-theme-outline-variant border-r-theme-outline-variant ${
                   nav.isFocused('media-extras') ? 'ring-2 ring-theme-primary' : ''
                 }`}
@@ -208,8 +205,7 @@ export function C64DetailLayout({ vm }: { vm: DetailViewModel }) {
                   <button
                     key={mediaItem.id}
                     type="button"
-                    onClick={() => setSelectedMedia(mediaItem.id)}
-                    onMouseEnter={() => nav.hoverZone(zone)}
+                    onClick={() => { setSelectedMedia(mediaItem.id); nav.setFocusedZone(zone); }}
                     className={`h-full overflow-hidden bg-black flex items-center justify-center transition-all cursor-pointer ${
                       isActive
                         ? 'border-4 border-theme-tertiary scale-102 ring-2 ring-theme-primary'
@@ -240,7 +236,7 @@ export function C64DetailLayout({ vm }: { vm: DetailViewModel }) {
 
             {/* Soundtrack Module */}
             {showSoundtrack && (
-              <div onMouseEnter={() => nav.hoverZone('sid')} className={`shrink-0 ${nav.focusCls('sid')}`}>
+              <div className={`shrink-0 ${nav.focusCls('sid')}`}>
                 <MusicPlayer platformId={settings.activePlatformId} filename={game.sidFilename} compact={true} />
               </div>
             )}
@@ -255,12 +251,11 @@ export function C64DetailLayout({ vm }: { vm: DetailViewModel }) {
                     setActiveSidebarTab('files');
                     nav.setFocusedZone('sidebar-tabs');
                   }}
-                  onMouseEnter={() => nav.hoverZone('sidebar-tabs')}
                   className={`flex-1 py-2 text-[10px] font-mono font-bold uppercase tracking-wider text-center border-r-4 border-theme-outline-variant transition-colors cursor-pointer ${
                     activeSidebarTab === 'files'
                       ? 'bg-theme-secondary text-[#131313]'
                       : 'bg-[#131313] text-theme-primary hover:bg-[#1f1f1f]'
-                  } ${nav.focusedZone === 'sidebar-tabs' && activeSidebarTab === 'files' ? 'outline-none ring-2 ring-inset ring-theme-tertiary' : ''}`}
+                  } ${nav.isFocused('sidebar-tabs') && activeSidebarTab === 'files' ? 'outline-none ring-2 ring-inset ring-theme-tertiary' : ''}`}
                 >
                   [F1] {t('detail.files').toUpperCase()}
                 </button>
@@ -270,12 +265,11 @@ export function C64DetailLayout({ vm }: { vm: DetailViewModel }) {
                     setActiveSidebarTab('notes');
                     nav.setFocusedZone('sidebar-tabs');
                   }}
-                  onMouseEnter={() => nav.hoverZone('sidebar-tabs')}
                   className={`flex-1 py-2 text-[10px] font-mono font-bold uppercase tracking-wider text-center border-r-4 border-theme-outline-variant transition-colors cursor-pointer ${
                     activeSidebarTab === 'notes'
                       ? 'bg-theme-secondary text-[#131313]'
                       : 'bg-[#131313] text-theme-primary hover:bg-[#1f1f1f]'
-                  } ${nav.focusedZone === 'sidebar-tabs' && activeSidebarTab === 'notes' ? 'outline-none ring-2 ring-inset ring-theme-tertiary' : ''}`}
+                  } ${nav.isFocused('sidebar-tabs') && activeSidebarTab === 'notes' ? 'outline-none ring-2 ring-inset ring-theme-tertiary' : ''}`}
                 >
                   [F3] {t('detail.info').toUpperCase()}
                 </button>
@@ -285,12 +279,11 @@ export function C64DetailLayout({ vm }: { vm: DetailViewModel }) {
                     setActiveSidebarTab('credits');
                     nav.setFocusedZone('sidebar-tabs');
                   }}
-                  onMouseEnter={() => nav.hoverZone('sidebar-tabs')}
                   className={`flex-1 py-2 text-[10px] font-mono font-bold uppercase tracking-wider text-center transition-colors cursor-pointer ${
                     activeSidebarTab === 'credits'
                       ? 'bg-theme-secondary text-[#131313]'
                       : 'bg-[#131313] text-theme-primary hover:bg-[#1f1f1f]'
-                  } ${nav.focusedZone === 'sidebar-tabs' && activeSidebarTab === 'credits' ? 'outline-none ring-2 ring-inset ring-theme-tertiary' : ''}`}
+                  } ${nav.isFocused('sidebar-tabs') && activeSidebarTab === 'credits' ? 'outline-none ring-2 ring-inset ring-theme-tertiary' : ''}`}
                 >
                   [F5] {t('detail.credits').toUpperCase()}
                 </button>
@@ -321,10 +314,6 @@ export function C64DetailLayout({ vm }: { vm: DetailViewModel }) {
                           }}
                           onDoubleClick={() => {
                             void handleLaunchVersion(version);
-                          }}
-                          onMouseEnter={() => {
-                            setFocusedFileIndex(index);
-                            nav.hoverZone('sidebar-content');
                           }}
                           className={`w-full p-2 text-left flex justify-between items-center transition-all cursor-pointer border-4 text-xs ${
                             isSelected

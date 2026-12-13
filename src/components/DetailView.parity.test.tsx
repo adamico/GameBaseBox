@@ -101,8 +101,7 @@ describe('active unified detail preservation', () => {
     const titleScreen = screen.queryByRole('button', { name: /^Title Screen/ }) ??
       screen.getAllByTestId('fixture-image').find((node) => node.getAttribute('data-filename') === 'title.png')?.closest('button');
     expect(titleScreen).toBeTruthy();
-    fireEvent.mouseMove(window);
-    fireEvent.mouseEnter(titleScreen!);
+    // Hover never moves Focus (ADR 0001); clicking the preview selects it.
     fireEvent.click(titleScreen!);
     fireEvent.keyDown(window, { key: 'Enter' });
     const modal = document.querySelector('[data-detail-modal="open"]');

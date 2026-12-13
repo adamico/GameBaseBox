@@ -61,7 +61,7 @@ export function ArcadeSidebar({ vm }: { vm: DetailViewModel }) {
                   </div>
                 </div>
               ) : null}
-              <div onMouseEnter={() => nav.hoverZone('sid')} className={nav.focusCls('sid')}>
+              <div className={nav.focusCls('sid')}>
                 <MusicPlayer platformId={settings.activePlatformId} filename={game.sidFilename} compact={true} />
               </div>
             </div>
@@ -103,12 +103,11 @@ export function ArcadeSidebar({ vm }: { vm: DetailViewModel }) {
                 setActiveSidebarTab('files');
                 nav.setFocusedZone('sidebar-tabs');
               }}
-              onMouseEnter={() => nav.hoverZone('sidebar-tabs')}
               className={`flex-1 py-3 text-[10px] font-black uppercase tracking-[0.2em] border-r border-theme-outline/20 text-center transition-colors ${
                 activeSidebarTab === 'files'
                   ? 'bg-theme-primary/10 border-t-2 border-t-theme-primary text-theme-primary'
                   : 'bg-black/10 text-theme-text-muted hover:bg-black/20 hover:text-theme-text'
-              } ${nav.focusedZone === 'sidebar-tabs' && activeSidebarTab === 'files' ? 'outline-none ring-2 ring-inset ring-theme-tertiary' : ''}`}
+              } ${nav.isFocused('sidebar-tabs') && activeSidebarTab === 'files' ? 'outline-none ring-2 ring-inset ring-theme-tertiary' : ''}`}
             >
               {t('detail.files').toUpperCase()}
             </button>
@@ -118,12 +117,11 @@ export function ArcadeSidebar({ vm }: { vm: DetailViewModel }) {
                 setActiveSidebarTab('notes');
                 nav.setFocusedZone('sidebar-tabs');
               }}
-              onMouseEnter={() => nav.hoverZone('sidebar-tabs')}
               className={`flex-1 py-3 text-[10px] font-black uppercase tracking-[0.2em] border-r border-theme-outline/20 text-center transition-colors ${
                 activeSidebarTab === 'notes'
                   ? 'bg-theme-primary/10 border-t-2 border-t-theme-primary text-theme-primary'
                   : 'bg-black/10 text-theme-text-muted hover:bg-black/20 hover:text-theme-text'
-              } ${nav.focusedZone === 'sidebar-tabs' && activeSidebarTab === 'notes' ? 'outline-none ring-2 ring-inset ring-theme-tertiary' : ''}`}
+              } ${nav.isFocused('sidebar-tabs') && activeSidebarTab === 'notes' ? 'outline-none ring-2 ring-inset ring-theme-tertiary' : ''}`}
             >
               {t('detail.notes').toUpperCase()}
             </button>
@@ -133,12 +131,11 @@ export function ArcadeSidebar({ vm }: { vm: DetailViewModel }) {
                 setActiveSidebarTab('credits');
                 nav.setFocusedZone('sidebar-tabs');
               }}
-              onMouseEnter={() => nav.hoverZone('sidebar-tabs')}
               className={`flex-1 py-3 text-[10px] font-black uppercase tracking-[0.2em] text-center transition-colors ${
                 activeSidebarTab === 'credits'
                   ? 'bg-theme-primary/10 border-t-2 border-t-theme-primary text-theme-primary'
                   : 'bg-black/10 text-theme-text-muted hover:bg-black/20 hover:text-theme-text'
-              } ${nav.focusedZone === 'sidebar-tabs' && activeSidebarTab === 'credits' ? 'outline-none ring-2 ring-inset ring-theme-tertiary' : ''}`}
+              } ${nav.isFocused('sidebar-tabs') && activeSidebarTab === 'credits' ? 'outline-none ring-2 ring-inset ring-theme-tertiary' : ''}`}
             >
               {t('detail.credits').toUpperCase()}
             </button>
@@ -158,10 +155,6 @@ export function ArcadeSidebar({ vm }: { vm: DetailViewModel }) {
                         selectVersion(version.id);
                         setFocusedFileIndex(index);
                         nav.setFocusedZone('sidebar-content');
-                      }}
-                      onMouseEnter={() => {
-                        setFocusedFileIndex(index);
-                        nav.hoverZone('sidebar-content');
                       }}
                       className={`w-full p-2.5 rounded-lg border text-left flex justify-between items-center transition-all ${
                         isSelected

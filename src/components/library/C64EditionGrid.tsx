@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef } from 'react';
 import { ImageSlider } from '../ImageSlider';
 import type { Game } from '../../types/game';
 import { useTranslation } from '../../i18n/I18nContext';
@@ -23,10 +23,7 @@ interface C64EditionGridProps {
   focusedRailId?: string | null;
   focusedIndex?: number;
   gridColumns?: number;
-  onFocusChange?: (index: number) => void;
-  onFocusSectionItem?: (railId: string, index: number) => void;
   onEndReached?: () => void | Promise<void>;
-  onFocusRailItem?: (railId: string, gameIndex: number) => void;
 }
 
 function getStudio(game: Game) {
@@ -44,7 +41,7 @@ function C64FocusTitle({ game }: { game: Game }) {
   );
 }
 
-function C64Rail({ games, focusedGameId, onFocusGame, onSelectGame, railId, title }: Pick<C64EditionGridProps, 'onSelectGame'> & { focusedGameId?: string | null; games: Game[]; onFocusGame: (gameId: string | null, gameIndex?: number) => void; railId: string; title: string }) {
+function C64Rail({ games, focusedGameId, onSelectGame, railId, title }: Pick<C64EditionGridProps, 'onSelectGame'> & { focusedGameId?: string | null; games: Game[]; railId: string; title: string }) {
   const railScrollRef = useRef<HTMLDivElement>(null);
 
   const scrollRail = (direction: 'previous' | 'next') => {
@@ -75,7 +72,7 @@ function C64Rail({ games, focusedGameId, onFocusGame, onSelectGame, railId, titl
       </div>
       {games.length > 0 ? (
         <div ref={railScrollRef} className="no-scrollbar flex snap-x snap-mandatory gap-5 overflow-x-auto pb-3" data-testid="c64-rail-scroll">
-          {games.map((game, gameIndex) => {
+          {games.map((game) => {
             const focused = focusedGameId === game.id.toString();
             return (
                 <article
@@ -84,8 +81,6 @@ function C64Rail({ games, focusedGameId, onFocusGame, onSelectGame, railId, titl
                   data-game-id={game.id.toString()}
                   data-testid={focused ? 'c64-focused-rail-card' : 'c64-rail-card'}
                   onClick={() => onSelectGame(game)}
-                  onMouseEnter={() => onFocusGame(game.id.toString(), gameIndex)}
-                  onMouseLeave={() => onFocusGame(null)}
                   style={{ width: 'clamp(300px, 32vw, 440px)' }}
                 >
                   <div className="aspect-video overflow-hidden border-4 border-[var(--theme-outline-variant)] bg-black" data-testid="c64-recent-media">
@@ -127,14 +122,10 @@ export function C64EditionGrid({
   isFavorite,
   toggleFavorite,
   focusedIndex = -1,
-  onFocusChange,
-  onFocusSectionItem,
   onEndReached,
-  onFocusRailItem,
 }: C64EditionGridProps) {
   const { t } = useTranslation();
   const endSentinelRef = useRef<HTMLDivElement>(null);
-  const [hoveredRailGameId, setHoveredRailGameId] = useState<string | null>(null);
 
   useEffect(() => {
     if (!onEndReached || !endSentinelRef.current || !('IntersectionObserver' in window)) return;
@@ -154,9 +145,9 @@ export function C64EditionGrid({
     <div className="c64-edition-grid grid gap-8 px-4 pb-24 pt-6 sm:px-6 lg:grid-cols-[minmax(0,1fr)] lg:px-8" data-c64-presentation="monitor" data-testid="c64-edition-grid">
       {!isSearching && (
         <>
-          <C64Rail games={recentGames} focusedGameId={focusedRailId === 'recent' ? focusedGameId : hoveredRailGameId} onFocusGame={(gameId, gameIndex) => { setHoveredRailGameId(gameId); if (gameId && gameIndex !== undefined) onFocusRailItem?.('recent', gameIndex); }} onSelectGame={onSelectGame} railId="recent" title={t('library.recentRail')} />
-          <C64Rail games={favoriteGames} focusedGameId={focusedRailId === 'favorites' ? focusedGameId : hoveredRailGameId} onFocusGame={(gameId, gameIndex) => { setHoveredRailGameId(gameId); if (gameId && gameIndex !== undefined) onFocusRailItem?.('favorites', gameIndex); }} onSelectGame={onSelectGame} railId="favorites" title={t('library.c64FavoriteRail')} />
-          <C64Rail games={classicGames} focusedGameId={focusedRailId === 'classics' ? focusedGameId : hoveredRailGameId} onFocusGame={(gameId, gameIndex) => { setHoveredRailGameId(gameId); if (gameId && gameIndex !== undefined) onFocusRailItem?.('classics', gameIndex); }} onSelectGame={onSelectGame} railId="classics" title={t('library.classicsRail')} />
+          <C64Rail games={recentGames} focusedGameId={focusedRailId === 'recent' ? focusedGameId : null} onSelectGame={onSelectGame} railId="recent" title={t('library.recentRail')} />
+          <C64Rail games={favoriteGames} focusedGameId={focusedRailId === 'favorites' ? focusedGameId : null} onSelectGame={onSelectGame} railId="favorites" title={t('library.c64FavoriteRail')} />
+          <C64Rail games={classicGames} focusedGameId={focusedRailId === 'classics' ? focusedGameId : null} onSelectGame={onSelectGame} railId="classics" title={t('library.classicsRail')} />
         </>
       )}
 
@@ -188,10 +179,6 @@ export function C64EditionGrid({
                   data-focused={focused ? 'true' : 'false'}
                   data-testid="c64-rom-card"
                   onClick={() => onSelectGame(game)}
-                  onMouseEnter={() => {
-                    onFocusChange?.(index);
-                    onFocusSectionItem?.(section.id, index);
-                  }}
                   style={{ contentVisibility: 'auto', containIntrinsicSize: '0 300px' }}
                 >
                   <div className="aspect-[3/4] overflow-hidden bg-black" data-testid="c64-rom-media">

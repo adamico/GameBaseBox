@@ -173,7 +173,6 @@ export function StandardDetailLayout({ vm }: { vm: DetailViewModel }) {
 
                       <div className="flex w-full items-end">
                         <div
-                          onMouseEnter={() => nav.hoverZone('play')}
                           className="w-full"
                           style={{ maxWidth: `${detailLayout?.heroActionWidth ?? 340}px` }}
                         >
@@ -240,8 +239,7 @@ export function StandardDetailLayout({ vm }: { vm: DetailViewModel }) {
                                         <button
                                           key={mediaItem.id}
                                           type="button"
-                                          onClick={() => setSelectedMedia(mediaItem.id)}
-                                          onMouseEnter={() => nav.hoverZone(zone)}
+                                          onClick={() => { setSelectedMedia(mediaItem.id); nav.setFocusedZone(zone); }}
                                           className={`rounded-theme-sm border px-2 py-0.5 text-[9px] font-black uppercase tracking-wider transition-all ${
                                             isActive
                                               ? 'bg-theme-primary text-theme-surface border-theme-primary shadow-sm shadow-theme-primary/30'
@@ -260,7 +258,6 @@ export function StandardDetailLayout({ vm }: { vm: DetailViewModel }) {
                                   <button
                                     type="button"
                                     onClick={handleFullscreenMedia}
-                                    onMouseEnter={() => nav.hoverZone(('media-' + activeMedia) as DetailZone)}
                                     className={`group w-full h-full overflow-hidden flex items-center justify-center rounded-theme-md transition-colors ${nav.focusCls(('media-' + activeMedia) as DetailZone)}`}
                                   >
                                     <div className="w-full h-full rounded-theme-md overflow-hidden bg-black/45 flex items-center justify-center">
@@ -304,7 +301,6 @@ export function StandardDetailLayout({ vm }: { vm: DetailViewModel }) {
                                 <button
                                   type="button"
                                   onClick={() => setSelectedMedia('boxfront')}
-                                  onMouseEnter={() => nav.hoverZone('media-boxfront')}
                                   className={`${insetPanelCls} overflow-hidden hover:border-theme-primary/50 text-left transition-all ${nav.focusCls('media-boxfront')}`}
                                 >
                                   <div className="flex h-full min-h-0 w-full flex-col" style={{ padding: Math.max(10, panelPadding - 4) }}>
@@ -353,7 +349,7 @@ export function StandardDetailLayout({ vm }: { vm: DetailViewModel }) {
                         <section
                           className={`${panelCls} flex h-full min-h-0 min-w-0 flex-col ${largePanelFocusCls} overflow-hidden`}
                         >
-                          <div onMouseEnter={() => nav.hoverZone('media-extras')} className="h-full min-h-0 min-w-0 overflow-y-auto custom-scrollbar" style={{ padding: panelPadding }}>
+                          <div className="h-full min-h-0 min-w-0 overflow-y-auto custom-scrollbar" style={{ padding: panelPadding }}>
                             <ExtrasDetail
                               game={game}
                               extras={archiveExtras}
@@ -399,10 +395,6 @@ export function StandardDetailLayout({ vm }: { vm: DetailViewModel }) {
                                     onClick={() => {
                                       selectVersion(version.id);
                                       nav.setFocusedZone('versions');
-                                    }}
-                                    onMouseEnter={() => {
-                                      selectVersion(version.id);
-                                      nav.hoverZone('versions');
                                     }}
                                     className={`flex items-center justify-center rounded-theme-md border transition-all ${
                                       selected && nav.isFocused('versions') 
@@ -482,7 +474,7 @@ export function StandardDetailLayout({ vm }: { vm: DetailViewModel }) {
                                   </div>
                                 </div>
                               ) : null}
-                              <div onMouseEnter={() => nav.hoverZone('sid')} className={nav.focusCls('sid')}>
+                              <div className={nav.focusCls('sid')}>
                                 <MusicPlayer platformId={settings.activePlatformId} filename={game.sidFilename} compact={true} />
                               </div>
                             </div>

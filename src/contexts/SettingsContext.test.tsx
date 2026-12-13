@@ -62,6 +62,22 @@ describe('SettingsContext', () => {
     window.localStorage.clear();
   });
 
+  test('loads saved settings that still hold the retired mouse settings, and drops them', async () => {
+    localStorage.setItem('gb64_settings', JSON.stringify({
+      themeId: 'c64-edition',
+      scrollNavigation: false,
+      mouseHoverSelection: false,
+    }));
+    const wrapper = ({ children }: { children: React.ReactNode }) => <SettingsProvider>{children}</SettingsProvider>;
+    const { result } = renderHook(() => useSettings(), { wrapper });
+
+    await waitFor(() => expect(result.current.settings.themeId).toBe('c64-edition'));
+    expect(result.current.settings).not.toHaveProperty('scrollNavigation');
+    expect(result.current.settings).not.toHaveProperty('mouseHoverSelection');
+    await waitFor(() => expect(JSON.parse(localStorage.getItem('gb64_settings')!)).not.toHaveProperty('scrollNavigation'));
+    expect(JSON.parse(localStorage.getItem('gb64_settings')!)).not.toHaveProperty('mouseHoverSelection');
+  });
+
   test('provides default settings correctly upon init', () => {
     render(
       <SettingsProvider>

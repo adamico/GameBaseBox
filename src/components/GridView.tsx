@@ -7,12 +7,11 @@ interface GridViewProps {
   games: Game[];
   onSelectGame: (game: Game) => void;
   focusedIndex?: number;
-  onFocusChange?: (index: number) => void;
   onGameFocus?: (index: number) => void;
   onEndReached?: () => void | Promise<void>;
 }
 
-export function GridView({ games, onSelectGame, focusedIndex = -1, onFocusChange, onGameFocus, onEndReached }: GridViewProps) {
+export function GridView({ games, onSelectGame, focusedIndex = -1, onGameFocus, onEndReached }: GridViewProps) {
   const { isFavorite, toggleFavorite } = useFavorites();
   const containerRef = useRef<HTMLDivElement>(null);
   const endSentinelRef = useRef<HTMLDivElement>(null);
@@ -60,7 +59,6 @@ export function GridView({ games, onSelectGame, focusedIndex = -1, onFocusChange
               : 'hover:scale-105 hover:border-[var(--theme-outline)] hover:bg-[var(--theme-primary-container)]'
           }`}
           onClick={() => onSelectGame(game)}
-          onMouseEnter={() => onFocusChange?.(index)}
           style={{ contentVisibility: 'auto', containIntrinsicSize: '0 230px' }}
         >
           <div className="mb-2 flex aspect-[1.6] overflow-hidden rounded-[var(--theme-radius-sm)] border border-[var(--theme-outline-variant)] bg-[var(--theme-background)]">
