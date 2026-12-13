@@ -8,9 +8,8 @@ test.describe('Platform reimport', () => {
     await waitForAppReady(page);
 
     await page.getByTestId('library-header').getByRole('button', { name: 'Settings' }).click();
-    const atari800Tab = page.getByRole('button', { name: /Atari 800 Platform Paths/i });
-    await atari800Tab.scrollIntoViewIfNeeded();
-    await atari800Tab.click();
+    await page.getByRole('navigation', { name: /categories/i }).getByRole('button', { name: 'Platforms' }).click();
+    await page.getByRole('list', { name: 'Imported platforms' }).getByRole('button', { name: 'Atari 800' }).click();
 
     const reimportButton = page.getByRole('button', { name: 'Reimport MDB…' });
     await reimportButton.scrollIntoViewIfNeeded();
@@ -37,7 +36,8 @@ test.describe('Platform reimport', () => {
 
     // Back returns to the platform that was active before (C64), not the reimported one.
     await page.getByTestId('library-header').getByRole('button', { name: 'Settings' }).click();
-    await expect(page.getByRole('button', { name: /C64 Platform Paths/i })).toBeVisible();
+    await page.getByRole('navigation', { name: /categories/i }).getByRole('button', { name: 'Platforms' }).click();
+    await expect(page.getByRole('button', { name: 'Commodore 64', pressed: true })).toBeVisible();
     await expect.poll(() => page.evaluate(
       () => JSON.parse(localStorage.getItem('gb64_settings') ?? '{}').activePlatformId,
     )).toBe('c64');

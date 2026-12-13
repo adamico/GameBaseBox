@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { useGamepad } from '../hooks/useGamepad';
 import { beforeEach, describe, expect, test, vi } from 'vitest';
 import { createDefaultPlatformSettingsMap } from '../lib/platform-capabilities';
@@ -207,6 +207,17 @@ function openSettingsTab(label: string) {
   fireEvent.click(screen.getByText(label));
 }
 
+/** Shows one imported Platform's paths in the Platforms category. */
+function showPlatform(name: string) {
+  if (!screen.queryByRole('list', { name: 'Imported platforms' })) fireEvent.click(screen.getByText('Platforms'));
+  fireEvent.click(screen.getByRole('button', { name }));
+}
+
+function openPlatform(name: string) {
+  renderSettings();
+  showPlatform(name);
+}
+
 describe('SettingsView platform emulator settings', () => {
   test('switches the sound set and includes it when saving settings', () => {
     currentSettings = makeSettings('c64', ['c64']);
@@ -231,29 +242,42 @@ describe('SettingsView platform emulator settings', () => {
     expect(setTheme).toHaveBeenCalledWith('cyberpunk-crt');
   });
 
-  test('shows one platform paths tab for each imported platform', () => {
-    currentSettings = makeSettings('c64', ['c64', 'atari800']);
+  test('has a single Platforms category however many Platforms are imported', () => {
+    currentSettings = makeSettings('c64', ['c64', 'atari800', 'atari2600']);
 
     renderSettings();
 
-    expect(screen.queryByText('📁 Local Paths')).toBeNull();
-    expect(screen.getByText('C64 Platform Paths')).toBeTruthy();
-    expect(screen.getByText('Atari 800 Platform Paths')).toBeTruthy();
+    const menu = screen.getByRole('navigation', { name: /categories/i });
+    const platformEntries = within(menu).getAllByRole('button').filter((b) => /platform/i.test(b.textContent ?? ''));
+    expect(platformEntries.map((b) => b.textContent)).toEqual(['Platforms']);
   });
 
-  test('hides platform paths tabs for unimported platforms', () => {
-    currentSettings = makeSettings('c64', ['c64']);
+  test('lists only the imported Platforms in the Platforms category', () => {
+    currentSettings = makeSettings('c64', ['c64', 'atari800']);
 
-    renderSettings();
+    openSettingsTab('Platforms');
 
-    expect(screen.getByText('C64 Platform Paths')).toBeTruthy();
-    expect(screen.queryByText('Atari 800 Platform Paths')).toBeNull();
+    const list = screen.getByRole('list', { name: 'Imported platforms' });
+    expect(within(list).getAllByRole('button').map((b) => b.textContent)).toEqual(['Commodore 64', 'Atari 800']);
+  });
+
+  test('opens on the active Platform and switches to another imported Platform', () => {
+    currentSettings = makeSettings('atari800', ['c64', 'atari800']);
+
+    openSettingsTab('Platforms');
+    expect(screen.getByRole('button', { name: 'Atari 800', pressed: true })).toBeTruthy();
+    expect(screen.getByDisplayValue('E:/Atari/Games')).toBeTruthy();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Commodore 64' }));
+    expect(screen.getByRole('button', { name: 'Commodore 64', pressed: true })).toBeTruthy();
+    expect(screen.getByDisplayValue('D:/GB64/Games')).toBeTruthy();
+    expect(screen.queryByText('Altirra Executable (Altirra64.exe)')).toBeNull();
   });
 
   test('keeps C64 paths editable while Atari 800 is active', () => {
     currentSettings = makeSettings('atari800', ['c64', 'atari800']);
 
-    openSettingsTab('C64 Platform Paths');
+    openPlatform('Commodore 64');
 
     expect(screen.getByDisplayValue('D:/GB64/Games')).toBeTruthy();
     expect(screen.queryByText('Altirra Executable (Altirra64.exe)')).toBeNull();
@@ -262,7 +286,7 @@ describe('SettingsView platform emulator settings', () => {
   test('saves global C64 overrides without replacing per-game choices', () => {
     currentSettings = makeSettings('c64', ['c64']);
     currentSettings.c64Emulation = { global: {}, games: { '2813': { region: 'pal' } } };
-    openSettingsTab('C64 Platform Paths');
+    openPlatform('Commodore 64');
     fireEvent.change(screen.getByLabelText('Region'), { target: { value: 'ntsc' } });
     expect(updateSettings).toHaveBeenCalledWith(expect.objectContaining({ c64Emulation: {
       global: { region: 'ntsc' }, games: { '2813': { region: 'pal' } },
@@ -271,7 +295,7 @@ describe('SettingsView platform emulator settings', () => {
 
   test('gamepad selection changes a focused C64 override', () => {
     currentSettings = makeSettings('c64', ['c64']);
-    openSettingsTab('C64 Platform Paths');
+    openPlatform('Commodore 64');
     fireEvent.focus(screen.getByLabelText('Region'));
     act(() => vi.mocked(useGamepad).mock.calls.at(-1)?.[0].onButtonDown?.('A'));
     expect((screen.getByLabelText('Region') as HTMLSelectElement).value).toBe('pal');
@@ -280,7 +304,7 @@ describe('SettingsView platform emulator settings', () => {
   test('shows Atari 800 path controls only from the imported Atari 800 tab', () => {
     currentSettings = makeSettings('c64', ['c64', 'atari800']);
 
-    openSettingsTab('Atari 800 Platform Paths');
+    openPlatform('Atari 800');
 
     expect(screen.getByDisplayValue('E:/Atari/Games')).toBeTruthy();
     expect(screen.getByText('Default Desktop Emulator')).toBeTruthy();
@@ -293,7 +317,7 @@ describe('SettingsView platform emulator settings', () => {
   test('shows Atari 2600 path controls and RetroArch settings from the imported Atari 2600 tab', () => {
     currentSettings = makeSettings('c64', ['c64', 'atari2600']);
 
-    openSettingsTab('Atari 2600 Platform Paths');
+    openPlatform('Atari 2600');
 
     expect(screen.getByDisplayValue('F:/Atari2600/Games')).toBeTruthy();
     expect(screen.getByDisplayValue('F:/Atari2600/Screenshots')).toBeTruthy();
@@ -306,7 +330,7 @@ describe('SettingsView platform emulator settings', () => {
   test('shows BBC Micro folders with RetroArch and BeebEm settings from the imported BBC tab', () => {
     currentSettings = makeSettings('c64', ['c64', 'bbcmicro']);
 
-    openSettingsTab('Acorn BBC Micro Platform Paths');
+    openPlatform('Acorn BBC Micro');
 
     expect(screen.getByDisplayValue('G:/BBC/Games')).toBeTruthy();
     expect(screen.getByDisplayValue('G:/BBC/Screenshots')).toBeTruthy();
@@ -323,7 +347,7 @@ describe('SettingsView platform emulator settings', () => {
   test('shows Amiga folders with RetroArch and UAE settings from the imported Amiga tab', () => {
     currentSettings = makeSettings('c64', ['c64', 'amiga']);
 
-    openSettingsTab('Commodore Amiga Platform Paths');
+    openPlatform('Commodore Amiga');
 
     expect(screen.getByDisplayValue('H:/Amiga/Games')).toBeTruthy();
     expect(screen.getByDisplayValue('H:/Amiga/Screenshots')).toBeTruthy();
@@ -340,7 +364,7 @@ describe('SettingsView platform emulator settings', () => {
   test('does not show scraped media in platform paths', () => {
     currentSettings = makeSettings('c64', ['c64', 'atari800']);
 
-    openSettingsTab('C64 Platform Paths');
+    openPlatform('Commodore 64');
 
     expect(screen.queryByText('Scraped Media Folder')).toBeNull();
     expect(screen.queryByDisplayValue('/media/scraped')).toBeNull();
@@ -351,12 +375,12 @@ describe('SettingsView platform emulator settings', () => {
 
     renderSettings();
 
-    fireEvent.click(screen.getByText('C64 Platform Paths'));
+    showPlatform('Commodore 64');
     fireEvent.change(screen.getByDisplayValue('D:/GB64/Games'), {
       target: { value: 'D:/NewGB64/Games' },
     });
 
-    fireEvent.click(screen.getByText('Atari 800 Platform Paths'));
+    showPlatform('Atari 800');
     fireEvent.change(screen.getByDisplayValue('E:/Atari/Games'), {
       target: { value: 'E:/NewAtari/Games' },
     });
@@ -476,7 +500,7 @@ describe('SettingsView platform reimport', () => {
     currentSettings = makeSettings('c64', ['c64']);
     currentSettings.platformSettings.c64.library.sourceMdbPath = 'D:/GB64/GBC_v19.mdb';
 
-    openSettingsTab('C64 Platform Paths');
+    openPlatform('Commodore 64');
     expect(screen.queryByTestId('platform-reimport-card')).toBeNull();
   });
 
@@ -485,7 +509,7 @@ describe('SettingsView platform reimport', () => {
     currentSettings.platformSettings.atari800.library.sourceMdbPath = 'E:/Atari/Atari 800 v12.mdb';
     const requestReimport = renderWithReimport();
 
-    fireEvent.click(screen.getByText('Atari 800 Platform Paths'));
+    showPlatform('Atari 800');
     expect(screen.getByText('E:/Atari/Atari 800 v12.mdb')).toBeTruthy();
     fireEvent.change(screen.getByDisplayValue('E:/Atari/Games'), { target: { value: 'E:/NewAtari/Games' } });
 
@@ -510,7 +534,7 @@ describe('SettingsView platform reimport', () => {
   test('keyboard: Escape cancels the warning without leaving settings; arrows and Enter confirm', () => {
     currentSettings = makeSettings('c64', ['c64']);
     const requestReimport = renderWithReimport();
-    fireEvent.click(screen.getByText('C64 Platform Paths'));
+    showPlatform('Commodore 64');
 
     fireEvent.click(screen.getByText('Reimport MDB…'));
     fireEvent.keyDown(window, { key: 'Escape' });
