@@ -104,7 +104,9 @@ test('the header has no emoji or text-character icons and no game-count box', as
   const header = page.getByTestId('library-header');
   const text = await header.innerText();
   expect(text).not.toMatch(/[⌀-⏿☀-➿\u{1F300}-\u{1FAFF}]/u);
-  await expect(header.getByText(/\d[\d,]* Games/i)).toHaveCount(0);
+  // The Result count belongs to the filter bar; there's no separate count box by the platform picker.
+  await expect(header.getByText(/\d[\d,]* Games/i)).toHaveCount(1);
+  await expect(header.getByTestId('filter-bar').getByText(/\d[\d,]* Games/i)).toHaveCount(1);
 });
 
 test('switching Theme restyles the header without a reload', async ({ page }) => {

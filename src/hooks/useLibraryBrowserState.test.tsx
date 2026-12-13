@@ -118,7 +118,7 @@ describe('useLibraryBrowserState', () => {
     expect(result.current.selectedGame).toBeNull();
   });
 
-  it('debounces search and clears letter, genre, and subGenre when text search becomes active', async () => {
+  it('debounces search, clears the letter and keeps the genre Filters when text search becomes active', async () => {
     const { result } = renderHook(() => useLibraryBrowserState());
 
     await waitFor(() => {
@@ -144,8 +144,8 @@ describe('useLibraryBrowserState', () => {
 
     expect(result.current.filters.searchQuery).toBe('Commando');
     expect(result.current.filters.letter).toBeUndefined();
-    expect(result.current.filters.genre).toBeUndefined();
-    expect(result.current.filters.subGenre).toBeUndefined();
+    expect(result.current.filters.genre).toBe('Action');
+    expect(result.current.filters.subGenre).toBe('Puzzle');
   });
 
   it('does not set searchQuery or clear filters when search input has fewer than 2 characters', async () => {

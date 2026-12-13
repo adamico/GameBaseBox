@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
+import { useEffect, useId, useLayoutEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { X } from 'lucide-react';
 import { GamepadLayerContext, pushGamepadLayer, useGamepad } from '../../hooks/useGamepad';
@@ -24,7 +24,15 @@ interface DialogProps {
   children: ReactNode;
   /** Extra classes for the panel, for example a width. */
   className?: string;
+  /**
+   * Opens the Dialog as a popover under this element instead of centred, with
+   * no dimmed backdrop. It still closes and keeps focus like any Dialog.
+   */
+  anchor?: HTMLElement | null;
 }
+
+const POPOVER_GAP = 6;
+const VIEWPORT_MARGIN = 8;
 
 function CloseOnB({ onClose }: { onClose: () => void }) {
   useGamepad({ onButtonDown: (button) => { if (button === 'B') onClose(); } });
@@ -43,7 +51,7 @@ function CloseOnB({ onClose }: { onClose: () => void }) {
  * - Opens a controller layer: `useGamepad` listeners rendered inside receive
  *   buttons, and nothing underneath does.
  */
-export function Dialog({ title, onClose, children, className = '' }: DialogProps) {
+export function Dialog({ title, onClose, children, className = '', anchor = null }: DialogProps) {
   const { t } = useTranslation();
   const titleId = useId();
   const panel = useRef<HTMLDivElement>(null);
@@ -54,6 +62,22 @@ export function Dialog({ title, onClose, children, className = '' }: DialogProps
   const [layer] = useState(() => Symbol('dialog'));
 
   useEffect(() => pushGamepadLayer(layer), [layer]);
+
+  useLayoutEffect(() => {
+    const element = panel.current;
+    if (!anchor || !element) return;
+    const place = () => {
+      const opener = anchor.getBoundingClientRect();
+      const top = opener.bottom + POPOVER_GAP;
+      const rightmost = window.innerWidth - element.offsetWidth - VIEWPORT_MARGIN;
+      element.style.left = `${Math.max(VIEWPORT_MARGIN, Math.min(opener.left, rightmost))}px`;
+      element.style.top = `${top}px`;
+      element.style.maxHeight = `${window.innerHeight - top - VIEWPORT_MARGIN}px`;
+    };
+    place();
+    window.addEventListener('resize', place);
+    return () => window.removeEventListener('resize', place);
+  }, [anchor]);
 
   useEffect(() => {
     if (!panel.current?.contains(document.activeElement)) {
@@ -90,7 +114,7 @@ export function Dialog({ title, onClose, children, className = '' }: DialogProps
     <GamepadLayerContext.Provider value={layer}>
       <CloseOnB onClose={onClose} />
       <div
-        className="fixed inset-0 z-[120] flex items-center justify-center bg-black/70 p-4"
+        className={`fixed inset-0 z-[120] ${anchor ? '' : 'flex items-center justify-center bg-black/70 p-4'}`}
         onMouseDown={(event) => {
           if (event.target !== event.currentTarget) return;
           // Without this the press would blur the opener that closing refocuses.
@@ -105,7 +129,9 @@ export function Dialog({ title, onClose, children, className = '' }: DialogProps
           role="dialog"
           aria-modal="true"
           aria-labelledby={titleId}
-          className={`flex max-h-[85vh] w-full max-w-lg flex-col rounded-theme-xl border border-theme-outline bg-theme-background p-5 text-theme-text shadow-xl ${className}`}
+          className={`flex flex-col rounded-theme-xl border border-theme-outline bg-theme-background p-5 text-theme-text shadow-xl ${
+            anchor ? 'fixed max-w-[calc(100vw-16px)]' : 'max-h-[85vh] w-full max-w-lg'
+          } ${className}`}
         >
           <div className="mb-4 flex shrink-0 items-center justify-between gap-4">
             <h2 id={titleId} className="text-base font-bold">{title}</h2>

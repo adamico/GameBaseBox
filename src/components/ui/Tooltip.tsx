@@ -17,6 +17,7 @@ import { createPortal } from 'react-dom';
 export const TOOLTIP_DELAY_MS = 120;
 
 interface TooltipProps {
+  /** Empty shows no tooltip, so a control can keep its wrapper (and Focus) while it has nothing to explain. */
   content: string;
   /** The control the tooltip describes. It receives `aria-describedby`. */
   children: ReactElement<{ 'aria-describedby'?: string }>;
@@ -35,7 +36,7 @@ export function Tooltip({ content, children }: TooltipProps) {
   const timerRef = useRef<number | null>(null);
   const [isHovered, setIsHovered] = useState(false);
   const [isFocused, setIsFocused] = useState(false);
-  const isOpen = isHovered || isFocused;
+  const isOpen = Boolean(content) && (isHovered || isFocused);
 
   const clearTimer = useCallback(() => {
     if (timerRef.current !== null) {
@@ -97,7 +98,7 @@ export function Tooltip({ content, children }: TooltipProps) {
       onFocus={onFocus}
       onBlur={() => setIsFocused(false)}
     >
-      {cloneElement(children, { 'aria-describedby': id })}
+      {cloneElement(children, { 'aria-describedby': content ? id : undefined })}
       <span id={id} hidden>
         {content}
       </span>
