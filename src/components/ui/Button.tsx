@@ -56,8 +56,10 @@ const VARIANT: Record<ButtonVariant, string> = {
     'border-[var(--theme-outline)] bg-[var(--theme-surface)] text-[var(--theme-text)] hover:bg-[var(--theme-primary-container)]',
   icon:
     'border-transparent bg-transparent text-[var(--theme-text-muted)] hover:bg-[var(--theme-primary-container)] hover:text-[var(--theme-text)]',
+  // Selected is a solid fill; hovering an unselected toggle only outlines it,
+  // so the selected one always stands out.
   toggle:
-    'border-transparent bg-transparent text-[var(--theme-text-muted)] hover:bg-[var(--theme-primary-container)] hover:text-[var(--theme-text)] aria-pressed:border-[var(--theme-primary)] aria-pressed:bg-[var(--theme-primary-container)] aria-pressed:text-[var(--theme-text)]',
+    'border-transparent bg-transparent text-[var(--theme-text-muted)] aria-[pressed=false]:hover:border-[var(--theme-outline)] aria-[pressed=false]:hover:text-[var(--theme-text)] aria-pressed:border-[var(--theme-primary)] aria-pressed:bg-[var(--theme-primary)] aria-pressed:text-[var(--theme-background)]',
   destructive:
     'border-[var(--theme-tertiary)] bg-transparent text-[var(--theme-tertiary)] hover:bg-[var(--theme-tertiary)] hover:text-[var(--theme-background)]',
 };

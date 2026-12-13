@@ -99,20 +99,18 @@ export function LibraryHeader({
             </div>
 
             <div role="group" aria-label={t('library.viewMode')} aria-keyshortcuts="V" className="flex items-center gap-1">
-              <Button variant="toggle" pressed={viewMode === 'grid'} onClick={() => onViewModeChange('grid')}>
-                <Icon icon={LayoutGrid} size="sm" />
-                {t('library.grid')}
-              </Button>
-              <Button variant="toggle" pressed={viewMode === 'list'} onClick={() => onViewModeChange('list')}>
-                <Icon icon={List} size="sm" />
-                {t('library.list')}
-              </Button>
-              <kbd
-                aria-hidden="true"
-                className="ml-1 rounded-[var(--theme-radius-sm)] border border-[var(--theme-outline)] px-1.5 py-0.5 font-mono text-[11px] font-bold text-[var(--theme-text-muted)]"
-              >
-                V
-              </kbd>
+              <Tooltip content={`${t('library.grid')} (V)`}>
+                <Button variant="toggle" pressed={viewMode === 'grid'} aria-keyshortcuts="V" onClick={() => onViewModeChange('grid')}>
+                  <Icon icon={LayoutGrid} size="sm" />
+                  {t('library.grid')}
+                </Button>
+              </Tooltip>
+              <Tooltip content={`${t('library.list')} (V)`}>
+                <Button variant="toggle" pressed={viewMode === 'list'} aria-keyshortcuts="V" onClick={() => onViewModeChange('list')}>
+                  <Icon icon={List} size="sm" />
+                  {t('library.list')}
+                </Button>
+              </Tooltip>
             </div>
 
             <Tooltip content={t('navigation.settings')}>

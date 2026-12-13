@@ -73,8 +73,8 @@ describe('Comprehensive UI Localization Tests', () => {
     // Quick Search placeholder in Turkish
     expect(screen.getByPlaceholderText('HIZLI ARAMA')).toBeDefined();
     // Grid and List labels in Turkish
-    expect(screen.getByText(/Izgara/)).toBeDefined();
-    expect(screen.getByText(/Liste/)).toBeDefined();
+    expect(screen.getByRole('button', { name: 'Izgara' })).toBeDefined();
+    expect(screen.getByRole('button', { name: 'Liste' })).toBeDefined();
     // Genre label in Turkish
     expect(screen.getByText('Tür')).toBeDefined();
   });

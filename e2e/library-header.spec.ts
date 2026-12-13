@@ -76,6 +76,33 @@ test('Grid/List reports which view is active and switches the view', async ({ pa
   await expect(page.getByRole('columnheader', { name: 'Title' })).toBeHidden();
 });
 
+test('the V shortcut is in the Grid and List tooltips, not beside the toggle', async ({ page }) => {
+  await openLibrary(page);
+  const header = page.getByTestId('library-header');
+  await expect(header.locator('kbd')).toHaveCount(0);
+
+  for (const name of ['Grid', 'List']) {
+    await header.getByRole('button', { name, exact: true }).hover();
+    await expect(page.getByRole('tooltip')).toHaveText(`${name} (V)`, { timeout: 300 });
+  }
+});
+
+for (const themeId of ['arcade-void', 'cyberpunk-crt', 'c64-edition']) {
+  test(`in ${themeId} the active view stands out from a hovered inactive one`, async ({ page }) => {
+    await openLibrary(page, themeId);
+    const header = page.getByTestId('library-header');
+    const grid = header.getByRole('button', { name: 'Grid', exact: true });
+    const list = header.getByRole('button', { name: 'List', exact: true });
+    const background = (button: typeof grid) =>
+      button.evaluate((element) => getComputedStyle(element).backgroundColor);
+    // Compare settled colours, not a frame in the middle of the hover transition.
+    await page.addStyleTag({ content: '*, *::before, *::after { transition: none !important; }' });
+
+    await list.hover();
+    expect(await background(grid)).not.toBe(await background(list));
+  });
+}
+
 for (const name of ['Settings', 'Exit Application', 'Random Game']) {
   test(`the ${name} tooltip appears quickly on hover and on keyboard focus`, async ({ page }) => {
     await openLibrary(page);

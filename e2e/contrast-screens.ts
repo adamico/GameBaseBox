@@ -78,7 +78,6 @@ export const CONTRAST_SCREENS: ContrastScreen[] = [
       { name: 'search box', locate: (page) => header(page).getByRole('textbox') },
       { name: 'active view toggle', locate: (page) => header(page).getByRole('button', { name: 'Grid', exact: true }) },
       { name: 'inactive view toggle', locate: (page) => header(page).getByRole('button', { name: 'List', exact: true }) },
-      { name: 'view key hint', locate: (page) => header(page).locator('kbd') },
       { name: 'random game icon', locate: (page) => header(page).getByRole('button', { name: 'Random Game' }), kind: 'non-text' },
       { name: 'settings icon', locate: (page) => header(page).getByRole('button', { name: 'Settings' }), kind: 'non-text' },
       { name: 'exit icon', locate: (page) => header(page).getByRole('button', { name: 'Exit Application' }), kind: 'non-text' },
