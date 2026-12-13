@@ -4,7 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useSettings } from '../contexts/SettingsContext';
 import { useTheme } from '../contexts/ThemeContext';
 import { useGamepad } from '../hooks/useGamepad';
-import { useInputMode } from '../hooks/useInputMode';
+import { useKeyFocusVisible } from '../lib/input-modality';
 import { openDirectoryDialog, openFileDialog, openRetroArchCoreFileDialog } from '../lib/tauri-bridge';
 import { playUiSoundEffect } from '../lib/ui-sound-effects';
 import { AboutSettingsTab } from './settings/AboutSettingsTab';
@@ -55,7 +55,8 @@ export function SettingsView({ onBack, onOpenTigerHeli }: SettingsViewProps) {
   const { settings, updateSettings } = useSettings();
   const { theme } = useTheme();
   const { t } = useTranslation();
-  const { isMouseMode, onGamepadInput } = useInputMode();
+  // The focus ring shows only after keyboard or controller input (ADR 0001).
+  const keyFocusVisible = useKeyFocusVisible();
   const isFullscreenLayout = settings.isFullscreen;
   const [draft, setDraft] = useState<EditableSettings>(() => getEditableSettings(settings));
   const [activeTab, setActiveTab] = useState<SettingsTabId>('appearance');
@@ -122,20 +123,15 @@ export function SettingsView({ onBack, onOpenTigerHeli }: SettingsViewProps) {
     else setReimportChoice(input === 'RIGHT' ? 'confirm' : 'cancel');
   }, [cancelReimport, confirmReimport, reimportChoice]);
 
-  const focusContent = useCallback(
-    (index: number) => {
-      if (isMouseMode) {
-        setNavZone('content');
-        setFocusedIdx(index);
-      }
-    },
-    [isMouseMode],
-  );
+  // A control that takes real focus (a click, Tab) becomes the Focus too.
+  const focusContent = useCallback((index: number) => {
+    setNavZone('content');
+    setFocusedIdx(index);
+  }, []);
 
-  // The focus ring shows only after keyboard or controller input (ADR 0001).
   const isContentFocused = useCallback(
-    (index: number) => !isMouseMode && navZone === 'content' && focusedIdx === index,
-    [isMouseMode, navZone, focusedIdx],
+    (index: number) => keyFocusVisible && navZone === 'content' && focusedIdx === index,
+    [keyFocusVisible, navZone, focusedIdx],
   );
 
   const browseDirectory = useCallback(async () => openDirectoryDialog(), []);
@@ -326,8 +322,6 @@ export function SettingsView({ onBack, onOpenTigerHeli }: SettingsViewProps) {
 
   useEffect(() => {
     handleKeyDownRef.current = (event: KeyboardEvent) => {
-      onGamepadInput();
-
       if (reimportConfirm) {
         const input = event.key === 'Escape' ? 'BACK'
           : event.key === 'Enter' ? 'SELECT'
@@ -410,11 +404,10 @@ export function SettingsView({ onBack, onOpenTigerHeli }: SettingsViewProps) {
       }
     };
 
-  }, [handleSelect, handleReimportDialogInput, moveFocus, onBack, onGamepadInput, isC64Theme, reimportConfirm, settingsTabs]);
+  }, [handleSelect, handleReimportDialogInput, moveFocus, onBack, isC64Theme, reimportConfirm, settingsTabs]);
 
   useGamepad({
     onButtonDown: (button) => {
-      onGamepadInput();
       if (reimportConfirm) {
         if (button === 'B') handleReimportDialogInput('BACK');
         if (button === 'A') handleReimportDialogInput('SELECT');
@@ -442,8 +435,7 @@ export function SettingsView({ onBack, onOpenTigerHeli }: SettingsViewProps) {
   });
 
   const contentNavProps = {
-    isMouseMode,
-    onMouseFocus: focusContent,
+    onControlFocus: focusContent,
     isFocused: isContentFocused,
   };
 
@@ -484,7 +476,7 @@ export function SettingsView({ onBack, onOpenTigerHeli }: SettingsViewProps) {
           <Button
             onClick={onBack}
             size="sm"
-            className={!isMouseMode && navZone === 'header' ? 'outline-solid outline-2 outline-offset-2 outline-theme-primary' : ''}
+            className={keyFocusVisible && navZone === 'header' ? 'outline-solid outline-2 outline-offset-2 outline-theme-primary' : ''}
           >
             <Icon icon={ArrowLeft} size="sm" />
             <span className="hidden sm:inline">{t('common.backToLibrary')}</span>
@@ -525,7 +517,7 @@ export function SettingsView({ onBack, onOpenTigerHeli }: SettingsViewProps) {
           <ul className="flex flex-1 flex-col gap-1 overflow-y-auto min-h-0 p-1">
             {settingsTabs.map((tab, idx) => {
               const isActive = activeTab === tab.id;
-              const isFocused = !isMouseMode && navZone === 'tabs' && focusedIdx === idx;
+              const isFocused = keyFocusVisible && navZone === 'tabs' && focusedIdx === idx;
               const keyHint = getC64KeyHint(idx);
               return (
                 <li key={tab.id}>

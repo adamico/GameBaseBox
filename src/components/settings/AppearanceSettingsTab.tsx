@@ -17,7 +17,7 @@ export function AppearanceSettingsTab({
   draft,
   setField,
   onSaved,
-  onMouseFocus,
+  onControlFocus,
   isFocused,
 }: AppearanceSettingsTabProps) {
   const { theme, setTheme, availableThemes } = useTheme();
@@ -42,7 +42,7 @@ export function AppearanceSettingsTab({
             aria-label={t('settings.languageLabel')}
             value={draft.language || 'system'}
             onChange={(e) => setField('language', e.target.value)}
-            onFocus={() => onMouseFocus(5)}
+            onFocus={() => onControlFocus(5)}
             className={`w-full cursor-pointer border py-2 pl-3 pr-8 text-sm bg-theme-background text-theme-text transition-all focus:outline-none focus:border-theme-primary ${
               theme.effects.steppedBorders ? 'border-2' : 'rounded-theme-lg border-theme-outline-variant'
             }`}
@@ -114,7 +114,7 @@ export function AppearanceSettingsTab({
         <button
           type="button"
           onClick={() => setField('uiSoundSet', draft.uiSoundSet === 'synthesized' ? 'original' : 'synthesized')}
-          onFocus={() => onMouseFocus(6)}
+          onFocus={() => onControlFocus(6)}
           className={`focus-idx-6 mt-4 min-h-11 w-full cursor-pointer border px-4 py-3 text-left text-sm text-theme-text bg-theme-background focus-visible:outline-2 focus-visible:outline-theme-primary ${theme.effects.steppedBorders ? '' : 'rounded-theme-lg'} ${isFocused(6) ? 'border-theme-primary' : 'border-theme-outline-variant'}`}
         >
           Sound set: {draft.uiSoundSet === 'synthesized' ? 'Synthesized retro' : 'Original samples'}

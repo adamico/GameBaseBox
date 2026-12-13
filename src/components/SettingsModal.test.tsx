@@ -242,6 +242,20 @@ describe('SettingsView platform emulator settings', () => {
     expect(setTheme).toHaveBeenCalledWith('cyberpunk-crt');
   });
 
+  test('shows the focus ring after key input and keeps it when the pointer moves (ADR 0001)', () => {
+    renderSettings();
+    const firstCategory = screen.getByRole('button', { name: /Theme & UI/ });
+
+    fireEvent.keyDown(document.activeElement ?? window, { key: 'ArrowDown' });
+    fireEvent.keyDown(document.activeElement ?? window, { key: 'ArrowUp' });
+    expect(firstCategory.className).toContain('outline-theme-primary');
+
+    fireEvent.mouseMove(window, { clientX: 10, clientY: 10 });
+    fireEvent.mouseMove(window, { clientX: 200, clientY: 200 });
+    fireEvent.wheel(window);
+    expect(firstCategory.className).toContain('outline-theme-primary');
+  });
+
   test('has a single Platforms category however many Platforms are imported', () => {
     currentSettings = makeSettings('c64', ['c64', 'atari800', 'atari2600']);
 

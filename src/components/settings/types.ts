@@ -94,7 +94,7 @@ export function getEditableSettings(settings: Settings): EditableSettings {
 }
 
 export interface ContentNavProps {
-  isMouseMode: boolean;
-  onMouseFocus: (index: number) => void;
+  /** Makes the control at this index the Focus when it takes real focus. */
+  onControlFocus: (index: number) => void;
   isFocused: (index: number) => boolean;
 }
