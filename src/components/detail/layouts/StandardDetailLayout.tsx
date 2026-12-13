@@ -196,8 +196,7 @@ export function StandardDetailLayout({ vm }: { vm: DetailViewModel }) {
                   </DetailTitleBanner>
 
                   <div
-                    /* pb-16 keeps the panels clear of the fixed BigBoxFooter hint bar, as the C64 and Cyberpunk layouts do. */
-                    className="grid min-h-0 items-stretch pb-16"
+                    className="grid min-h-0 items-stretch"
                     style={{
                       gap: panelGap,
                       gridTemplateColumns: useStackedColumns ? '1fr' : `minmax(0,1fr) ${sidebarWidth}px`,

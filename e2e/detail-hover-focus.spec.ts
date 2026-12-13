@@ -57,9 +57,9 @@ for (const theme of themes) {
     });
   }
 
-  for (const panel of ['file list', 'Information'] as const) {
-    test(`${theme}: the wheel over the ${panel} scrolls it and leaves Focus alone`, async ({ page }) => {
-      await page.setViewportSize({ width: 1604, height: 828 });
+  for (const panel of ['file list', 'Information'] as const) for (const viewport of [{ width: 1604, height: 828 }, { width: 1280, height: 720 }]) {
+    test(`${theme} ${viewport.width}x${viewport.height}: the wheel over the ${panel} scrolls it and leaves Focus alone`, async ({ page }) => {
+      await page.setViewportSize(viewport);
       const detail = await openCommando(page, theme);
       if (panel === 'Information') {
         await page.getByRole('button', { name: /notes|\[F3\] information/i }).last().click();

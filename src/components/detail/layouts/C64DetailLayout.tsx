@@ -86,7 +86,7 @@ export function C64DetailLayout({ vm }: { vm: DetailViewModel }) {
         </DetailTitleBanner>
 
         {/* Two-Column Grid */}
-        <div className="grid min-h-0 items-stretch pb-16" style={{ gap: panelGap, gridTemplateColumns: `minmax(0, 1.4fr) 1fr` }}>
+        <div className="grid min-h-0 items-stretch" style={{ gap: panelGap, gridTemplateColumns: `minmax(0, 1.4fr) 1fr` }}>
           
           {/* Left Column (Play buttons + Hero/Extras Viewport) */}
           <div className="flex flex-col min-h-0" style={{ gap: panelGap }}>
@@ -196,7 +196,7 @@ export function C64DetailLayout({ vm }: { vm: DetailViewModel }) {
           <div className="flex flex-col min-h-0" style={{ gap: panelGap }}>
             
             {/* Gallery Row */}
-            <div className="h-[76px] grid grid-cols-4 gap-2 shrink-0 select-none">
+            <div className="h-16 grid grid-cols-4 gap-2 shrink-0 select-none">
               {availableMedia.map((mediaItem) => {
                 const zone = ('media-' + mediaItem.id) as DetailZone;
                 const isActive = activeMedia === mediaItem.id;
@@ -356,38 +356,28 @@ export function C64DetailLayout({ vm }: { vm: DetailViewModel }) {
 
                 {/* INFO TAB */}
                 {activeSidebarTab === 'notes' && (
-                  <div className="flex flex-col h-full min-h-0" style={{ gap: panelGap }}>
-                    {/* Technical stats grid */}
-                    <div className="grid grid-cols-2 gap-x-3 gap-y-1.5 border-4 border-theme-outline-variant bg-[#131313] p-2 text-[10px]">
-                      <div className="flex justify-between border-b border-theme-outline-variant pb-0.5">
-                        <span className="text-theme-text-muted">PAL/NTSC:</span>
-                        <span className="text-theme-primary font-bold">{(cleanMetadataValue(game.vPalNtsc) || formatVersionLabel(game)).toUpperCase()}</span>
-                      </div>
-                      <div className="flex justify-between border-b border-theme-outline-variant pb-0.5">
-                        <span className="text-theme-text-muted">SIZE:</span>
-                        <span className="text-theme-primary font-bold">{cleanMetadataValue(game.vLength) ? `${game.vLength} BLKS` : 'UNKNOWN'}</span>
-                      </div>
-                      <div className="flex justify-between border-b border-theme-outline-variant pb-0.5">
-                        <span className="text-theme-text-muted">TRAINERS:</span>
-                        <span className="text-theme-primary font-bold">{cleanMetadataValue(game.vTrainers) || '0'}</span>
-                      </div>
-                      <div className="flex justify-between border-b border-theme-outline-variant pb-0.5">
-                        <span className="text-theme-text-muted">LOAD SCR:</span>
-                        <span className="text-theme-primary font-bold">{game.vLoadingScreen ? 'YES' : 'NO'}</span>
-                      </div>
-                      <div className="flex justify-between pb-0.5">
-                        <span className="text-theme-text-muted">HI-SCORE:</span>
-                        <span className="text-theme-primary font-bold">{game.vHighScoreSaver ? 'YES' : 'NO'}</span>
-                      </div>
-                      <div className="flex justify-between pb-0.5">
-                        <span className="text-theme-text-muted">TRUE DRV:</span>
-                        <span className="text-theme-primary font-bold">{game.vTrueDriveEmu ? 'YES' : 'NO'}</span>
-                      </div>
-                    </div>
+                  <div className="flex flex-col h-full min-h-0 gap-2">
+                    {/* Technical stats: one compact line of tags (scrolls sideways if the panel is narrow) */}
+                    <ul data-testid="detail-info-stats" className="flex shrink-0 flex-nowrap gap-1.5 overflow-x-auto custom-scrollbar text-[10px] uppercase">
+                      {[
+                        ['PAL/NTSC', (cleanMetadataValue(game.vPalNtsc) || formatVersionLabel(game)).toUpperCase()],
+                        ['SIZE', cleanMetadataValue(game.vLength) ? `${game.vLength} BLKS` : 'UNKNOWN'],
+                        ['TRAINERS', cleanMetadataValue(game.vTrainers) || '0'],
+                        ['LOAD SCR', game.vLoadingScreen ? 'YES' : 'NO'],
+                        ['HI-SCORE', game.vHighScoreSaver ? 'YES' : 'NO'],
+                        ['TRUE DRV', game.vTrueDriveEmu ? 'YES' : 'NO'],
+                      ].map(([label, value]) => (
+                        <li key={label} className="whitespace-nowrap border-2 border-theme-outline-variant bg-[#131313] px-1.5 py-0.5">
+                          <span className="text-theme-text-muted">{label}: </span>
+                          <span className="font-bold text-theme-primary">{value}</span>
+                        </li>
+                      ))}
+                    </ul>
                     {/* Notes text */}
                     <div
                       ref={sidebarNotesScrollRef}
-                      className="text-theme-text/85 overflow-y-auto custom-scrollbar leading-relaxed text-[11px] select-text flex-1 font-mono uppercase"
+                      data-testid="detail-info-notes"
+                      className="text-theme-text/85 overflow-y-auto custom-scrollbar leading-relaxed text-[11px] select-text flex-1 min-h-12 font-mono uppercase"
                     >
                       <p className="text-theme-primary mb-2 font-bold">&gt;&gt; SYSTEM ARCHIVE MEMO:</p>
                       <p className="uppercase">{archiveNotes}</p>

@@ -5,6 +5,7 @@ import { WasmPlayer } from '../WasmPlayer';
 import type { DetailLayoutProps } from '../DetailView';
 import { C64ShaderBackground } from './C64ShaderBackground';
 import { BigBoxFooter } from '../bigbox/BigBoxFooter';
+import { DetailDebugLabel } from './DetailDebugLabel';
 import { useUnifiedDetailViewModel } from './useUnifiedDetailViewModel';
 import { CyberpunkDetailLayout } from './layouts/CyberpunkDetailLayout';
 import { C64DetailLayout } from './layouts/C64DetailLayout';
@@ -35,11 +36,6 @@ export function UnifiedDetailLayout(props: DetailLayoutProps) {
     topBarPaddingX,
     topBarPaddingY,
     topBarHeight,
-    designWidth,
-    designHeight,
-    renderScale,
-    surfaceWidth,
-    surfaceHeight,
     showWasm,
     setShowWasm,
     bgStyle,
@@ -69,125 +65,101 @@ export function UnifiedDetailLayout(props: DetailLayoutProps) {
 
       {isCyberpunk && <div className="scanlines-overlay opacity-60"></div>}
 
-      <div className="relative z-10 flex h-full w-full items-start justify-center overflow-hidden">
-        <div
-          className="relative"
-          style={{
-            height: renderScale === 1 ? '100%' : `${surfaceHeight}px`,
-            width: renderScale === 1 ? '100%' : `${surfaceWidth}px`,
-            maxHeight: '100%',
-            maxWidth: '100%',
-          }}
+      {/* Three rows: the top bar, the content (fills what is left, panels scroll inside
+          themselves) and the Hint bar, which therefore always stays fully visible. */}
+      <div className="relative z-10 grid h-full w-full grid-rows-[auto_minmax(0,1fr)_auto]">
+        <header
+          className={`relative z-10 border-b border-theme-outline/20 backdrop-blur-xl ${
+            isC64 ? 'bg-theme-secondary/20' : 'bg-theme-background/88'
+          }`}
+          style={{ minHeight: topBarHeight }}
         >
           <div
-            className={renderScale === 1 ? 'relative h-full w-full' : 'absolute left-0 top-0'}
-            style={
-              renderScale === 1
-                ? undefined
-                : {
-                    height: `${designHeight}px`,
-                    transform: `scale(${renderScale})`,
-                    transformOrigin: 'top left',
-                    width: `${designWidth}px`,
-                  }
-            }
+            className="mx-auto flex h-full items-center gap-4"
+            style={{ maxWidth: shellMaxWidth, paddingInline: topBarPaddingX, paddingBlock: topBarPaddingY }}
           >
-            <header
-              className={`relative z-10 border-b border-theme-outline/20 backdrop-blur-xl ${
-                isC64 ? 'bg-theme-secondary/20' : 'bg-theme-background/88'
-              }`}
-              style={{ minHeight: topBarHeight }}
-            >
-              <div
-                className="mx-auto flex h-full items-center gap-4"
-                style={{ maxWidth: shellMaxWidth, paddingInline: topBarPaddingX, paddingBlock: topBarPaddingY }}
+            <div className="flex min-w-0 items-center gap-4">
+              <button
+                onClick={onBack}
+                className={`rounded-theme-xl border border-theme-outline/30 bg-white/[0.04] px-4 py-2 text-[11px] font-black uppercase tracking-[0.22em] text-theme-text/70 transition-colors hover:border-theme-primary/60 hover:text-theme-text`}
               >
-                <div className="flex min-w-0 items-center gap-4">
-                  <button
-                    onClick={onBack}
-                    className={`rounded-theme-xl border border-theme-outline/30 bg-white/[0.04] px-4 py-2 text-[11px] font-black uppercase tracking-[0.22em] text-theme-text/70 transition-colors hover:border-theme-primary/60 hover:text-theme-text`}
-                  >
-                    {t('navigation.library')}
-                  </button>
-                  <div className="hidden h-8 w-px bg-theme-outline/20 md:block" />
-                  <div className="flex min-w-0 flex-col">
-                    <h1
-                      className="font-black italic tracking-tighter text-transparent bg-clip-text bg-gradient-to-r from-theme-primary to-theme-secondary leading-none"
-                      style={{ fontSize: 'clamp(1.9rem,2.35vw,2.9rem)' }}
-                    >
-                      GBBox
-                    </h1>
-                    <div
-                      className="ml-1 text-[10px] font-bold uppercase tracking-[0.3em] text-theme-text-muted"
-                    >
-                      GameBase Box
-                    </div>
-                  </div>
-                </div>
-
-                <nav className="ml-auto flex min-w-0 items-center justify-end gap-2 sm:gap-3">
-                  {availableTabs.map((tab) => {
-                    const active = visibleTab === tab;
-                    const label = tab === 'game' ? t('detail.info') : t('detail.extras');
-                    return (
-                      <button
-                        key={tab}
-                        onClick={() => selectTab(tab)}
-                        className={`rounded-theme-xl border px-4 py-2 text-[10px] font-black uppercase tracking-[0.22em] transition-all sm:text-[11px]`}
-                        style={{
-                          borderColor: active ? 'var(--theme-primary)' : 'var(--theme-outline)',
-                          background: active ? 'var(--theme-primary-container)' : 'rgba(255,255,255,0.03)',
-                          color: active ? 'var(--theme-primary)' : 'var(--theme-text-muted)',
-                        }}
-                      >
-                        {label}
-                      </button>
-                    );
-                  })}
-                </nav>
-
-                {settings.activePlatformId === 'c64' && <C64GameSettings key={String(game.id)} gameId={String(game.id)} className={nav.focusCls('emulation-settings')} />}
-                <button
-                  onClick={onToggleFavorite}
-                  className={`ml-2 flex h-11 w-11 shrink-0 items-center justify-center rounded-theme-xl border text-xl transition-all ${nav.focusCls('favorite')}`}
-                  style={{
-                    borderColor: isFavorite ? 'rgba(244, 114, 182, 0.54)' : 'var(--theme-outline)',
-                    background: isFavorite ? 'rgba(236, 72, 153, 0.18)' : 'rgba(255,255,255,0.04)',
-                    color: isFavorite ? '#f9a8d4' : 'var(--theme-primary)',
-                  }}
-                  title={isFavorite ? t('detail.unfavorite') : t('detail.favorite')}
+                {t('navigation.library')}
+              </button>
+              <div className="hidden h-8 w-px bg-theme-outline/20 md:block" />
+              <div className="flex min-w-0 flex-col">
+                <h1
+                  className="font-black italic tracking-tighter text-transparent bg-clip-text bg-gradient-to-r from-theme-primary to-theme-secondary leading-none"
+                  style={{ fontSize: 'clamp(1.9rem,2.35vw,2.9rem)' }}
                 >
-                  {isFavorite ? '♥' : '♡'}
-                </button>
+                  GBBox
+                </h1>
+                <div
+                  className="ml-1 text-[10px] font-bold uppercase tracking-[0.3em] text-theme-text-muted"
+                >
+                  GameBase Box
+                </div>
               </div>
-            </header>
-
-            <div
-              className="relative z-10 mx-auto overflow-hidden"
-              style={{
-                height: `calc(100% - ${topBarHeight}px)`,
-                maxWidth: shellMaxWidth,
-                paddingInline: detailLayout?.shellPaddingX ?? fullscreenLayout?.contentPaddingX ?? 18,
-                paddingBlock: detailLayout?.shellPaddingY ?? fullscreenLayout?.contentGap ?? 18,
-              }}
-            >
-              {isCyberpunk ? (
-                <CyberpunkDetailLayout vm={vm} />
-              ) : isC64 ? (
-                <C64DetailLayout vm={vm} />
-              ) : (
-                <StandardDetailLayout vm={vm} />
-              )}
             </div>
+
+            <nav className="ml-auto flex min-w-0 items-center justify-end gap-2 sm:gap-3">
+              {availableTabs.map((tab) => {
+                const active = visibleTab === tab;
+                const label = tab === 'game' ? t('detail.info') : t('detail.extras');
+                return (
+                  <button
+                    key={tab}
+                    onClick={() => selectTab(tab)}
+                    className={`rounded-theme-xl border px-4 py-2 text-[10px] font-black uppercase tracking-[0.22em] transition-all sm:text-[11px]`}
+                    style={{
+                      borderColor: active ? 'var(--theme-primary)' : 'var(--theme-outline)',
+                      background: active ? 'var(--theme-primary-container)' : 'rgba(255,255,255,0.03)',
+                      color: active ? 'var(--theme-primary)' : 'var(--theme-text-muted)',
+                    }}
+                  >
+                    {label}
+                  </button>
+                );
+              })}
+            </nav>
+
+            {settings.activePlatformId === 'c64' && <C64GameSettings key={String(game.id)} gameId={String(game.id)} className={nav.focusCls('emulation-settings')} />}
+            <button
+              onClick={onToggleFavorite}
+              className={`ml-2 flex h-11 w-11 shrink-0 items-center justify-center rounded-theme-xl border text-xl transition-all ${nav.focusCls('favorite')}`}
+              style={{
+                borderColor: isFavorite ? 'rgba(244, 114, 182, 0.54)' : 'var(--theme-outline)',
+                background: isFavorite ? 'rgba(236, 72, 153, 0.18)' : 'rgba(255,255,255,0.04)',
+                color: isFavorite ? '#f9a8d4' : 'var(--theme-primary)',
+              }}
+              title={isFavorite ? t('detail.unfavorite') : t('detail.favorite')}
+            >
+              {isFavorite ? '♥' : '♡'}
+            </button>
           </div>
+        </header>
+
+        <div
+          data-testid="detail-content"
+          className="relative z-10 mx-auto h-full min-h-0 w-full overflow-hidden"
+          style={{
+            maxWidth: shellMaxWidth,
+            paddingInline: detailLayout?.shellPaddingX ?? fullscreenLayout?.contentPaddingX ?? 18,
+            paddingBlock: detailLayout?.shellPaddingY ?? fullscreenLayout?.contentGap ?? 18,
+          }}
+        >
+          {isCyberpunk ? (
+            <CyberpunkDetailLayout vm={vm} />
+          ) : isC64 ? (
+            <C64DetailLayout vm={vm} />
+          ) : (
+            <StandardDetailLayout vm={vm} />
+          )}
         </div>
+
+        <BigBoxFooter context="detail" placement="inline" />
       </div>
 
-      {detailLayout ? (
-        <div className="pointer-events-none absolute bottom-3 right-4 z-20 rounded-full border border-theme-outline/20 bg-black/45 px-3 py-1 text-[10px] font-bold tracking-[0.18em] text-theme-text-muted backdrop-blur-md">
-          {detailLayout.debugLabel}
-        </div>
-      ) : null}
+      <DetailDebugLabel label={detailLayout?.debugLabel} />
 
       {launchWarning && (
         <div className="fixed bottom-12 right-6 z-[300] flex max-w-md items-center gap-3 rounded-theme-xl border border-amber-500/60 bg-black/95 px-5 py-3.5 text-xs text-amber-200 shadow-2xl backdrop-blur-md animate-in slide-in-from-bottom-4 duration-300">
@@ -214,9 +186,6 @@ export function UnifiedDetailLayout(props: DetailLayoutProps) {
           onClose={() => setShowWasm(false)}
         />
       )}
-
-      {/* Game Detail View Gamepad Footer */}
-      <BigBoxFooter context="detail" />
     </div>
   );
 }

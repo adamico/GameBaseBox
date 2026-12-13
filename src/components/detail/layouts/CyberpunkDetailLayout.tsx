@@ -12,9 +12,7 @@ import type { DetailViewModel } from '../useUnifiedDetailViewModel';
 export function CyberpunkDetailLayout({ vm }: { vm: DetailViewModel }) {
   const {
     game,
-    onBack,
     nav,
-    onToggleFavorite,
     fullscreenLayout,
     t,
     settings,
@@ -212,7 +210,7 @@ export function CyberpunkDetailLayout({ vm }: { vm: DetailViewModel }) {
                   </div>
 
                   {/* Bento Bottom Row (Media Gallery or Extras + Tabs & Music Player) */}
-                  <div className="flex min-h-0 w-full pb-16" style={{ gap: panelGap }}>
+                  <div className="flex min-h-0 w-full" style={{ gap: panelGap }}>
                     {/* Media Gallery / Extras Left Panel */}
                     {visibleTab === 'game' ? (
                       /* Media Gallery */
@@ -395,6 +393,7 @@ export function CyberpunkDetailLayout({ vm }: { vm: DetailViewModel }) {
                           {activeSidebarTab === 'notes' && (
                             <div
                               ref={sidebarNotesScrollRef}
+                              data-testid="detail-info-notes"
                               className={`text-theme-text/85 overflow-y-auto custom-scrollbar leading-relaxed h-full pr-1 p-2 rounded-none transition-all ${
                                 nav.isFocused('sidebar-content') ? 'ring-1 ring-[#00f0ff] bg-black/30' : ''
                               }`}
@@ -484,27 +483,6 @@ export function CyberpunkDetailLayout({ vm }: { vm: DetailViewModel }) {
                     />
                   </div>
 
-                  {/* Bottom Navigation Bar */}
-                  <footer className="fixed bottom-0 left-0 w-full z-50 flex justify-start items-center px-8 py-3 gap-6 bg-[#0a0a0c] border-t border-white/10 font-mono text-xs">
-                    <div className="flex items-center gap-2 text-[#ffb787]">
-                      <span className="border border-[#ffb787]/40 px-1.5 py-0.5 rounded bg-[#ffb787]/10 font-bold text-[9px]">A</span>
-                      <span>SELECT</span>
-                    </div>
-                    <div onClick={onBack} className="flex items-center gap-2 text-theme-text-muted hover:text-white transition-all cursor-pointer">
-                      <span className="border border-white/20 px-1.5 py-0.5 rounded bg-white/5 font-bold text-[9px]">B</span>
-                      <span>BACK</span>
-                    </div>
-                    <div onClick={onToggleFavorite} className="flex items-center gap-2 text-theme-text-muted hover:text-white transition-all cursor-pointer">
-                      <span className="border border-white/20 px-1.5 py-0.5 rounded bg-white/5 font-bold text-[9px]">Y</span>
-                      <span>FAVORITE</span>
-                    </div>
-                    <div className="flex items-center gap-1.5 text-theme-text-muted/75">
-                      <span className="border border-white/20 px-1.5 py-0.5 rounded bg-white/5 font-bold text-[9px]">LB</span>
-                      <span>/</span>
-                      <span className="border border-white/20 px-1.5 py-0.5 rounded bg-white/5 font-bold text-[9px]">RB</span>
-                      <span className="text-[10px]">SWITCH GAME/EXTRAS</span>
-                    </div>
-                  </footer>
                 </div>
   );
 }

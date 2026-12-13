@@ -6,9 +6,11 @@ import { useTranslation } from '../../i18n';
 interface BigBoxFooterProps {
   context?: GamepadViewContext;
   className?: string;
+  /** `fixed` pins the Hint bar over the page; `inline` lets a layout give it its own row. */
+  placement?: 'fixed' | 'inline';
 }
 
-export function BigBoxFooter({ context = 'grid', className = '' }: BigBoxFooterProps) {
+export function BigBoxFooter({ context = 'grid', className = '', placement = 'fixed' }: BigBoxFooterProps) {
   const controls = useGamepadControls(context);
   const { t } = useTranslation();
 
@@ -37,7 +39,7 @@ export function BigBoxFooter({ context = 'grid', className = '' }: BigBoxFooterP
 
   return (
     <footer
-      className={`fixed bottom-0 left-0 right-0 z-50 flex min-h-12 sm:min-h-14 h-auto py-2 sm:py-0 items-center justify-between border-t border-[var(--theme-outline-variant)]/30 bg-[var(--theme-background)]/90 px-4 sm:px-8 md:px-12 backdrop-blur-md pointer-events-none ${className}`}
+      className={`${placement === 'fixed' ? 'fixed bottom-0 left-0 right-0 z-50' : 'relative z-10'} flex min-h-12 sm:min-h-14 h-auto py-2 sm:py-0 items-center justify-between border-t border-[var(--theme-outline-variant)]/30 bg-[var(--theme-background)]/90 px-4 sm:px-8 md:px-12 backdrop-blur-md pointer-events-none ${className}`}
       data-testid="bigbox-footer"
       data-footer-context={context}
     >
