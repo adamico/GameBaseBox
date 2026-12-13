@@ -13,7 +13,6 @@ interface ListViewProps {
   sortBy?: GameFilters['sortBy'];
   sortDirection?: GameFilters['sortDirection'];
   focusedIndex?: number;
-  onFocusChange?: (index: number) => void;
   onGameFocus?: (index: number) => void;
   isFavorite?: (gameId: string) => boolean;
   onEndReached?: () => void | Promise<void>;
@@ -36,7 +35,6 @@ export function ListView({
   sortBy = 'name',
   sortDirection = 'asc',
   focusedIndex = -1,
-  onFocusChange,
   onGameFocus,
   isFavorite,
   onEndReached,
@@ -183,7 +181,6 @@ export function ListView({
                   key={`${game.id}-${index}`}
                   data-focused={isFocused}
                   onClick={() => onSelectGame(game)}
-                  onMouseEnter={() => onFocusChange?.(index)}
                   style={{ contentVisibility: 'auto', containIntrinsicSize: '0 46px' }}
                   className={`cursor-pointer border-b border-[var(--theme-outline-variant)] transition-colors ${rowClass}`}
                 >

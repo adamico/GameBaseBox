@@ -27,7 +27,7 @@ function createProps(overrides: Partial<UseUnifiedLibraryNavigationProps> = {}):
     setActiveHeaderRow: vi.fn(), activeRailIndex: 0, setActiveRailIndex: vi.fn(),
     railFocusIndices: {}, setRailFocusIndices: vi.fn(), rails: [], genres: [],
     visibleSubGenres: [], hasOverflowSubGenres: false, gridColumns: 6,
-    persistWindowSize: vi.fn(), scrollNavigation: true, recentlyPlayedIds: [], ...overrides,
+    persistWindowSize: vi.fn(), recentlyPlayedIds: [], ...overrides,
   };
 }
 
@@ -48,26 +48,9 @@ describe('active unified library input', () => {
   beforeEach(() => { vi.clearAllMocks(); gamepad.onButtonDown = undefined; });
   afterEach(() => { document.body.innerHTML = ''; vi.useRealTimers(); vi.restoreAllMocks(); });
 
-  it('keeps native nested scrolling separate from wheel focus navigation', () => {
-    const scrollContainer = document.createElement('div');
-    scrollContainer.dataset.libraryScrollContainer = 'true';
-    const child = document.createElement('span');
-    scrollContainer.append(child);
-    document.body.append(scrollContainer);
+  it('leaves Focus alone when the wheel turns (ADR 0001)', () => {
     const { result } = renderNavigation();
-    fireEvent.wheel(child, { deltaY: 120 });
-    expect(result.current.index).toBe(0);
     fireEvent.wheel(window, { deltaY: 120 });
-    expect(result.current.index).toBe(1);
-    fireEvent.wheel(window, { deltaY: -120 });
-    expect(result.current.index).toBe(0);
-  });
-
-  it.each([
-    { scrollNavigation: false }, { selectedGame: mockGames[0] },
-    { viewMode: 'settings' as const }, { isFullscreen: true },
-  ])('does not wheel-navigate when disabled or in another context: %o', (overrides) => {
-    const { result } = renderNavigation(overrides);
     fireEvent.wheel(window, { deltaY: 120 });
     expect(result.current.index).toBe(0);
   });
