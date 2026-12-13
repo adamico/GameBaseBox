@@ -22,7 +22,6 @@ import {
   getSettingsTabs,
   type EditableSettings,
   type SettingsTabId,
-  type SettingsTabOption,
 } from './settings/types';
 import { PLATFORM_PROFILES } from '../lib/platform-capabilities';
 import { useTranslation } from '../i18n';
@@ -367,27 +366,6 @@ export function SettingsView({ onBack, onOpenTigerHeli }: SettingsViewProps) {
   // F1/F3/F5/F7 jump to the first four categories, in C64 Edition only.
   const getC64KeyHint = (idx: number) => (isC64Theme ? C64_TAB_KEYS[idx] ?? null : null);
 
-  const getTabLabel = (tab: SettingsTabOption) => {
-    switch (tab.id) {
-      case 'appearance':
-        return t('settings.appearance');
-      case 'display':
-        return t('settings.display');
-      case 'media':
-        return t('settings.media');
-      case 'content':
-        return t('settings.content');
-      case 'about':
-        return t('settings.about');
-      case 'maintenance':
-        return t('settings.maintenance');
-      case 'platforms':
-        return t('settings.platforms');
-      default:
-        return tab.label;
-    }
-  };
-
   return (
     <Dialog
       title={(
@@ -465,7 +443,7 @@ export function SettingsView({ onBack, onOpenTigerHeli }: SettingsViewProps) {
                       } ${isFocused ? FOCUS_RING_SHOWN : ''}`}
                     >
                       <Icon icon={TAB_ICONS[tab.id] ?? FolderCog} />
-                      <span className="min-w-0 flex-1 truncate">{getTabLabel(tab)}</span>
+                      <span className="min-w-0 flex-1 truncate">{t(`settings.${tab.id}`)}</span>
                       {keyHint && (
                         <kbd className="font-mono text-xs">{keyHint}</kbd>
                       )}
