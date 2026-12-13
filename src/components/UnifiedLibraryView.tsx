@@ -29,7 +29,7 @@ import { getNextLetterJump, LETTER_JUMP_LETTERS } from '../lib/library-navigatio
 
 // Windowed Subcomponents
 import { LibraryHeader } from './library/LibraryHeader';
-import { AlphabetJumpBar } from './AlphabetJumpBar';
+import { LetterJumpBar } from './LetterJumpBar';
 import { WindowGameShelf } from './library/WindowGameShelf';
 import { GridView } from './GridView';
 import { WindowGameListSection } from './library/WindowGameListSection';
@@ -889,7 +889,7 @@ export function UnifiedLibraryView({
 
       <div data-library-scroll-container className="no-scrollbar relative z-10 flex-1 overflow-y-auto overflow-x-hidden pl-8 pr-4">
         {(theme.layout.alphabetNavType === 'jump-bar' || theme.id === 'c64-edition' || theme.id === 'cyberpunk-crt') && (
-          <AlphabetJumpBar activeLetter={jumpLetter} onLetterSelect={handleLetterJump} />
+          <LetterJumpBar activeLetter={jumpLetter} onLetterSelect={handleLetterJump} />
         )}
 
         {viewMode === 'grid' ? (

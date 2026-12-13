@@ -162,43 +162,43 @@ html:not([data-theme-glass]) .theme-panel {
   font-family: var(--theme-font-mono, monospace);
 }
 
-html[data-theme="cyberpunk-crt"] .alphabet-jump-bar {
+html[data-theme="cyberpunk-crt"] .letter-jump-bar {
   border-right: 2px solid var(--theme-primary);
   background: color-mix(in srgb, var(--theme-surface) 94%, black);
 }
 
-html[data-theme="cyberpunk-crt"] .alphabet-jump-bar button {
+html[data-theme="cyberpunk-crt"] .letter-jump-bar button {
   color: var(--theme-text-muted);
 }
 
-html[data-theme="cyberpunk-crt"] .alphabet-jump-bar button:hover,
-html[data-theme="cyberpunk-crt"] .alphabet-jump-bar button:focus-visible {
+html[data-theme="cyberpunk-crt"] .letter-jump-bar button:hover,
+html[data-theme="cyberpunk-crt"] .letter-jump-bar button:focus-visible {
   background: color-mix(in srgb, var(--theme-primary) 20%, transparent);
   color: var(--theme-primary);
   outline: 1px solid var(--theme-primary);
 }
 
-html[data-theme="cyberpunk-crt"] .alphabet-jump-bar button.text-blue-400 {
+html[data-theme="cyberpunk-crt"] .letter-jump-bar button.text-blue-400 {
   color: #0a0a0c;
   background: var(--theme-primary);
 }
 
-html[data-theme="c64-edition"] .alphabet-jump-bar {
+html[data-theme="c64-edition"] .letter-jump-bar {
   border-right: 4px solid var(--theme-outline-variant);
   background: var(--theme-surface);
 }
 
-html[data-theme="c64-edition"] .alphabet-jump-bar button {
+html[data-theme="c64-edition"] .letter-jump-bar button {
   color: var(--theme-text-muted);
 }
 
-html[data-theme="c64-edition"] .alphabet-jump-bar button:hover,
-html[data-theme="c64-edition"] .alphabet-jump-bar button:focus-visible {
+html[data-theme="c64-edition"] .letter-jump-bar button:hover,
+html[data-theme="c64-edition"] .letter-jump-bar button:focus-visible {
   background: var(--theme-primary);
   color: #131313;
 }
 
-html[data-theme="c64-edition"] .alphabet-jump-bar button.text-blue-400 {
+html[data-theme="c64-edition"] .letter-jump-bar button.text-blue-400 {
   color: #131313;
   background: var(--theme-primary);
 }
