@@ -1,0 +1,3 @@
+# Themes meet WCAG AA, even at the cost of palette authenticity
+
+**Themes** echo real hardware. C64 Edition uses the C64's own blues and lavenders, and some of those pairs fall below readable contrast: muted text `#7074c1` on `#131313` is about 4.4:1. We decided that every **Theme** must meet WCAG AA: 4.5:1 for normal text, and 3:1 for large text, icons and control borders. Theme colours may drift from the authentic hardware palette to get there. A unit test checks the theme colours, and a Playwright check measures what key screens actually draw, because platform-drawn controls (WebKitGTK's native dropdowns) can fail even when the colours pass.
