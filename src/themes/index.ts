@@ -36,6 +36,7 @@ export function applyTheme(theme: Theme) {
       --theme-outline-variant: ${theme.colors.outlineVariant};
       --theme-text: ${theme.colors.text};
       --theme-text-muted: ${theme.colors.textMuted};
+      --theme-focus: ${theme.colors.focus ?? theme.colors.primary};
 
       --theme-font-sans: ${theme.typography.sans};
       --theme-font-mono: ${theme.typography.mono};

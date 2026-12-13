@@ -45,6 +45,9 @@ async function openListView(page: Page) {
 
 const dialog = (page: Page) => page.getByRole('dialog', { name: 'C64 emulation settings' });
 const header = (page: Page) => page.getByTestId('library-header');
+const c64Cards = (page: Page) => page.getByTestId('c64-rom-card');
+const c64FocusedCard = (page: Page) => c64Cards(page).and(page.locator('[data-focused="true"]'));
+const c64IdleCard = (page: Page) => c64Cards(page).and(page.locator('[data-focused="false"]')).first();
 const listRows = (page: Page) => page.getByTestId('theme-list-view').locator('tbody tr:has([data-library-game-button])');
 
 function listRowTargets(rowName: string, row: (page: Page) => Locator): ContrastTarget[] {
@@ -112,6 +115,26 @@ export const CONTRAST_SCREENS: ContrastScreen[] = [
       { name: 'dialog title', locate: (page) => dialog(page).getByRole('heading') },
       { name: 'dialog close icon', locate: (page) => dialog(page).getByRole('button', { name: 'Close' }), kind: 'non-text' },
       { name: 'dialog note', locate: (page) => dialog(page).getByText(/^Saved automatically/) },
+    ],
+  },
+  {
+    name: 'C64 Edition library tiles',
+    open: async (page) => {
+      await openLibrary(page);
+      // Only C64 Edition draws these tiles; the targets are skipped in other Themes.
+      const themeId = await page.evaluate(() => JSON.parse(localStorage.getItem('gb64_settings') ?? '{}').themeId);
+      if (themeId !== 'c64-edition') return;
+      await expect(c64Cards(page).nth(1)).toBeVisible();
+      await page.keyboard.press('ArrowRight');
+      await expect(c64FocusedCard(page)).toHaveCount(1);
+    },
+    targets: [
+      { name: 'focused tile title', locate: (page) => c64FocusedCard(page).getByTestId('c64-focused-title'), themes: ['c64-edition'] },
+      { name: 'focused tile year', locate: (page) => c64FocusedCard(page).getByTestId('c64-tile-year'), themes: ['c64-edition'] },
+      { name: 'focused tile heart', locate: (page) => c64FocusedCard(page).getByTestId('c64-favorite-button'), kind: 'non-text', themes: ['c64-edition'] },
+      { name: 'idle tile title', locate: (page) => c64IdleCard(page).getByTestId('c64-tile-title'), themes: ['c64-edition'] },
+      { name: 'idle tile year', locate: (page) => c64IdleCard(page).getByTestId('c64-tile-year'), themes: ['c64-edition'] },
+      { name: 'idle tile heart', locate: (page) => c64IdleCard(page).getByTestId('c64-favorite-button'), kind: 'non-text', themes: ['c64-edition'] },
     ],
   },
   {

@@ -14,6 +14,7 @@ export const c64EditionTheme: Theme = {
     outlineVariant: '#5e55c0',
     text: '#c0c1ff',
     textMuted: '#7b7fd0',
+    focus: '#ffff66',
   },
   typography: {
     sans: '"Space Mono", monospace',

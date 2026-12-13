@@ -5,6 +5,8 @@ import { ImageSlider } from '../ImageSlider';
 import type { Game } from '../../types/game';
 import { useTranslation } from '../../i18n/I18nContext';
 import { followFocusedCard } from '../../lib/rail-scroll';
+import { Heart } from 'lucide-react';
+import { Icon } from '../ui/Icon';
 
 interface C64EditionGridProps {
   activeAlphabetRailId?: string | null;
@@ -32,11 +34,51 @@ function getStudio(game: Game) {
   return 'READY.';
 }
 
+const BLINKING_CURSOR = 'animate-[cursor-blink_1s_steps(1,end)_infinite]';
+
 function C64FocusTitle({ game }: { game: Game }) {
   return (
-    <div className="mt-1 flex min-h-16 w-full items-center gap-3 bg-[#ffff66] px-4 py-3 text-black" data-testid="c64-focused-title-strip">
+    <div className="mt-1 flex min-h-16 w-full items-center gap-3 bg-[var(--theme-focus)] px-4 py-3 text-[var(--theme-background)]" data-testid="c64-focused-title-strip">
       <div className="min-w-0 truncate font-mono text-base font-black uppercase tracking-wide sm:text-xl" data-testid="c64-focused-title">{game.name}</div>
-      <span aria-hidden="true" className="ml-auto min-h-8 w-4 shrink-0 self-stretch bg-black animate-[cursor-blink_1s_steps(1,end)_infinite]" data-testid="c64-blinking-cursor" />
+      <span aria-hidden="true" className={`ml-auto min-h-8 w-4 shrink-0 self-stretch bg-[var(--theme-background)] ${BLINKING_CURSOR}`} data-testid="c64-blinking-cursor" />
+    </div>
+  );
+}
+
+/**
+ * A Library tile's caption. Focused, it turns into the focus-coloured title
+ * strip with a blinking cursor; in both states it keeps the favourite heart so
+ * the mouse can reach it whether or not the tile has Focus (ADR 0001). The
+ * title wraps instead of growing, so a focused tile never truncates more than
+ * an idle one.
+ */
+function C64TileCaption({ favorite, focused, game, onToggleFavorite }: { favorite: boolean; focused: boolean; game: Game; onToggleFavorite: () => void }) {
+  return (
+    <div
+      className={`mt-1 flex items-start gap-1 px-1 py-1 ${focused ? 'bg-[var(--theme-focus)] text-[var(--theme-background)]' : ''}`}
+      data-testid={focused ? 'c64-focused-title-strip' : undefined}
+    >
+      <div className="min-w-0 flex-1">
+        <div
+          className={`font-mono text-[10px] font-black uppercase tracking-wider ${focused ? 'line-clamp-2 break-words' : 'truncate text-[var(--theme-primary)]'}`}
+          data-testid={focused ? 'c64-focused-title' : 'c64-tile-title'}
+        >
+          {game.name}
+        </div>
+        <div className={`flex items-center gap-1 font-mono text-[9px] uppercase ${focused ? '' : 'text-[var(--theme-text-muted)]'}`} data-testid="c64-tile-year">
+          {game.year || 'READY.'}
+          {focused ? <span aria-hidden="true" className={`inline-block h-2.5 w-1.5 bg-current ${BLINKING_CURSOR}`} data-testid="c64-blinking-cursor" /> : null}
+        </div>
+      </div>
+      <button
+        aria-label={`Toggle favorite for ${game.name}`}
+        aria-pressed={favorite}
+        className={`-mr-1 -mt-1 flex h-6 w-6 shrink-0 cursor-pointer items-center justify-center outline-offset-1 focus-visible:outline-solid focus-visible:outline-2 ${focused ? 'focus-visible:outline-[var(--theme-background)]' : 'text-[var(--theme-tertiary)] hover:text-[var(--theme-primary)] focus-visible:outline-[var(--theme-focus)]'}`}
+        data-testid="c64-favorite-button"
+        onClick={(event) => { event.stopPropagation(); onToggleFavorite(); }}
+      >
+        <Icon icon={Heart} size="sm" className={favorite ? 'fill-current' : undefined} />
+      </button>
     </div>
   );
 }
@@ -66,8 +108,8 @@ function C64Rail({ games, focusedGameId, onSelectGame, railId, title }: Pick<C64
         <h2 className="font-mono text-xl font-black tracking-tight text-[var(--theme-primary)] sm:text-2xl">{title}</h2>
         <div className="h-px flex-1 bg-[var(--theme-outline-variant)]" />
         <div className="flex shrink-0 gap-2">
-          <button aria-label={`Previous ${title} games`} className="flex h-9 w-9 items-center justify-center border-2 border-[var(--theme-primary)] bg-black font-mono text-xl font-black text-[var(--theme-primary)] transition-colors hover:bg-[#ffff66] hover:text-black" onClick={() => scrollRail('previous')}>‹</button>
-          <button aria-label={`Next ${title} games`} className="flex h-9 w-9 items-center justify-center border-2 border-[var(--theme-primary)] bg-black font-mono text-xl font-black text-[var(--theme-primary)] transition-colors hover:bg-[#ffff66] hover:text-black" onClick={() => scrollRail('next')}>›</button>
+          <button aria-label={`Previous ${title} games`} className="flex h-9 w-9 items-center justify-center border-2 border-[var(--theme-primary)] bg-black font-mono text-xl font-black text-[var(--theme-primary)] transition-colors hover:bg-[var(--theme-focus)] hover:text-[var(--theme-background)]" onClick={() => scrollRail('previous')}>‹</button>
+          <button aria-label={`Next ${title} games`} className="flex h-9 w-9 items-center justify-center border-2 border-[var(--theme-primary)] bg-black font-mono text-xl font-black text-[var(--theme-primary)] transition-colors hover:bg-[var(--theme-focus)] hover:text-[var(--theme-background)]" onClick={() => scrollRail('next')}>›</button>
         </div>
       </div>
       {games.length > 0 ? (
@@ -77,7 +119,7 @@ function C64Rail({ games, focusedGameId, onSelectGame, railId, title }: Pick<C64
             return (
                 <article
                   key={`${title}-${game.id}`}
-                  className={`group flex-none snap-start cursor-pointer border-[6px] bg-black p-1 transition-colors ${focused ? 'border-[#ffff66] shadow-[0_0_0_3px_#ffff66]' : 'border-[var(--theme-outline-variant)] hover:border-[#ffff66]'}`}
+                  className={`group flex-none snap-start cursor-pointer border-[6px] bg-black p-1 transition-colors ${focused ? 'border-[var(--theme-focus)] outline-solid outline-[3px] outline-offset-2 outline-[var(--theme-focus)]' : 'border-[var(--theme-outline-variant)] hover:border-[var(--theme-focus)]'}`}
                   data-game-id={game.id.toString()}
                   data-testid={focused ? 'c64-focused-rail-card' : 'c64-rail-card'}
                   onClick={() => onSelectGame(game)}
@@ -175,7 +217,7 @@ export function C64EditionGrid({
               return (
                 <article
                   key={`${section.id}-${game.id}-${index}`}
-                  className={`group relative cursor-pointer border-4 bg-black p-1 transition-colors ${focused ? 'border-[#ffff66] bg-[var(--theme-primary-container)] shadow-[0_0_0_2px_#ffff66]' : 'border-[var(--theme-outline-variant)] hover:border-[var(--theme-primary)]'}`}
+                  className={`group relative cursor-pointer border-4 bg-black p-1 transition-colors ${focused ? 'border-[var(--theme-focus)] outline-solid outline-[3px] outline-offset-2 outline-[var(--theme-focus)]' : 'border-[var(--theme-outline-variant)] hover:border-[var(--theme-primary)]'}`}
                   data-focused={focused ? 'true' : 'false'}
                   data-testid="c64-rom-card"
                   onClick={() => onSelectGame(game)}
@@ -184,19 +226,7 @@ export function C64EditionGrid({
                   <div className="aspect-[3/4] overflow-hidden bg-black" data-testid="c64-rom-media">
                     <ImageSlider defer type="screenshot" filename={game.screenshotFilename} alt={`${game.name} cover graphic`} className="h-full w-full object-contain opacity-85 transition-opacity group-hover:opacity-100" />
                   </div>
-                  {focused ? (
-                    <C64FocusTitle game={game} />
-                  ) : (
-                    <div className="mt-1 flex items-start justify-between gap-1 px-1">
-                      <div className="min-w-0">
-                        <div className="truncate font-mono text-[10px] font-black uppercase tracking-wider text-[var(--theme-primary)]">{game.name}</div>
-                        <div className="font-mono text-[9px] uppercase text-[var(--theme-text-muted)]">{game.year || 'READY.'}</div>
-                      </div>
-                      <button aria-label={`Toggle favorite for ${game.name}`} className="shrink-0 font-mono text-sm text-[var(--theme-tertiary)]" onClick={(event) => { event.stopPropagation(); toggleFavorite(game.id.toString()); }}>
-                        {favorite ? '★' : '☆'}
-                      </button>
-                    </div>
-                  )}
+                  <C64TileCaption favorite={favorite} focused={focused} game={game} onToggleFavorite={() => toggleFavorite(game.id.toString())} />
                 </article>
               );
             })}

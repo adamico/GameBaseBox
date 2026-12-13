@@ -6,6 +6,7 @@ import type { PlatformId } from '../types/platform';
 import type { Settings } from '../contexts/SettingsContext';
 import { useFavorites } from '../hooks/useFavorites';
 import { useInputMode } from '../hooks/useInputMode';
+import { useKeyFocusVisible } from '../lib/input-modality';
 import { type GameFilters, exitApp, getDbGameCount, getDbGames } from '../lib/tauri-bridge';
 import { getLibraryRefreshToken, type LibraryViewMode } from '../hooks/useLibraryBrowserState';
 import { useTheme } from '../contexts/ThemeContext';
@@ -153,6 +154,9 @@ export function UnifiedLibraryView({
   const usesBigBoxData = settings.isFullscreen && viewMode === 'grid';
   const isC64Edition = theme.id === 'c64-edition';
   const isArcadeVoid = theme.id === 'arcade-void';
+  // ADR 0001: the windowed rail grids draw Focus only after key or controller input.
+  const keyFocusVisible = useKeyFocusVisible();
+  const windowedGridFocusIndex = keyFocusVisible && focusedIndex >= 0 ? focusedIndex : -1;
 
   // Background Resolver
   const [libraryBackgroundSeed] = useState(() => Math.floor(Math.random() * 1000));
@@ -874,7 +878,7 @@ export function UnifiedLibraryView({
                 alphabetLabel={filters.letter}
                 classicGames={classicGames}
                 favoriteGames={favoriteGames}
-                focusedIndex={focusedIndex >= 0 ? focusedIndex : -1}
+                focusedIndex={windowedGridFocusIndex}
                 games={games}
                 isFavorite={isFavorite}
                 onEndReached={loadNextPage}
@@ -889,7 +893,7 @@ export function UnifiedLibraryView({
                 alphabetLabel={filters.letter}
                 classicGames={classicGames}
                 favoriteGames={favoriteGames}
-                focusedIndex={focusedIndex >= 0 ? focusedIndex : -1}
+                focusedIndex={windowedGridFocusIndex}
                 games={games}
                 gridColumns={undefined}
                 isFavorite={isFavorite}

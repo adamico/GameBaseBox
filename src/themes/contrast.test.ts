@@ -44,4 +44,15 @@ describe.each(BUILT_IN_THEMES.map((theme) => [theme.displayName, theme] as const
       expect(contrastRatio(colors[role], container)).toBeGreaterThanOrEqual(WCAG_AA_TEXT);
     },
   );
+
+  // A Theme's own focus colour draws a focus ring and the focused tile's title
+  // strip, whose text is drawn in the background colour.
+  it.runIf(colors.focus).each(['background', 'surface'] as const)('focus on %s reaches 3:1', (groundName) => {
+    const ground = groundName === 'background' ? background : surface;
+    expect(contrastRatio(colors.focus!, ground)).toBeGreaterThanOrEqual(WCAG_AA_NON_TEXT);
+  });
+
+  it.runIf(colors.focus)('background as text on focus reaches 4.5:1', () => {
+    expect(contrastRatio(background, composite(colors.focus!, background))).toBeGreaterThanOrEqual(WCAG_AA_TEXT);
+  });
 });
