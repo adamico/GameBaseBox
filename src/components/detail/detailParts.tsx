@@ -93,8 +93,6 @@ export function CyberpunkAmigaDownloadBadge({
   );
 }
 
-export type UnifiedDetailTab = 'game' | 'extras';
-
 export interface LaunchVersionOption {
   id: string;
   label: string;
@@ -177,6 +175,67 @@ export function formatVersionLabel(game: Game) {
   if (game.isPal) return 'PAL';
   if (game.isNtsc) return 'NTSC';
   return 'Primary';
+}
+
+export type GameFactKey =
+  | 'palNtsc'
+  | 'size'
+  | 'versionBy'
+  | 'trainers'
+  | 'loadingScreen'
+  | 'highScoreSaver'
+  | 'includedDocs'
+  | 'trueDriveEmulation';
+
+export interface GameFact {
+  key: GameFactKey;
+  label: string;
+  /** Display text; for yes/no facts it is the translated "Yes" or "No". */
+  value: string;
+  /** Set on yes/no facts, so a Theme can draw its own check or cross. */
+  flag?: boolean;
+}
+
+type Translate = (key: string, params?: Record<string, string | number>) => string;
+
+function palNtscValue(game: Game) {
+  const stored = cleanMetadataValue(game.vPalNtsc);
+  if (stored) return stored;
+  if (game.isPal && game.isNtsc) return 'PAL / NTSC';
+  if (game.isPal) return 'PAL';
+  if (game.isNtsc) return 'NTSC';
+  return null;
+}
+
+/**
+ * The game facts every Theme's Detail page shows, in one order, with values formatted and
+ * unknown ones dropped. Each Theme styles them its own way; none adds or drops a fact.
+ */
+export function getGameFacts(game: Game, t: Translate): GameFact[] {
+  const facts: GameFact[] = [];
+  const text = (key: GameFactKey, label: string, value: string | null | undefined) => {
+    if (value) facts.push({ key, label, value });
+  };
+  const flag = (key: GameFactKey, label: string, value: boolean | null | undefined) => {
+    if (typeof value === 'boolean') facts.push({ key, label, value: value ? t('common.yes') : t('common.no'), flag: value });
+  };
+  const blocks = cleanMetadataValue(game.vLength);
+
+  text('palNtsc', t('detail.palNtsc'), palNtscValue(game));
+  text('size', t('detail.size'), blocks ? `${blocks} ${t('detail.blocks')}` : null);
+  text('versionBy', t('detail.versionBy'), cleanMetadataValue(game.versionBy));
+  text('trainers', t('detail.trainers'), cleanMetadataValue(game.vTrainers));
+  flag('loadingScreen', t('detail.loadingScreen'), game.vLoadingScreen);
+  flag('highScoreSaver', t('detail.highScoreSaver'), game.vHighScoreSaver);
+  flag('includedDocs', t('detail.includedDocs'), game.vIncludedDocs);
+  flag('trueDriveEmulation', t('detail.trueDriveEmul'), game.vTrueDriveEmu);
+  return facts;
+}
+
+/** Genre as "Parent / Sub", or null when neither is known. */
+export function formatGameGenre(game: Game) {
+  const parts = [cleanMetadataValue(game.parentGenre), cleanMetadataValue(game.subGenre)].filter((part): part is string => Boolean(part));
+  return parts.length > 0 ? parts.join(' / ') : null;
 }
 
 export function readStoredVersionId(gameId: number) {

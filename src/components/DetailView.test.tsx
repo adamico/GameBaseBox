@@ -165,7 +165,8 @@ describe('DetailView platform capability gating', () => {
     };
     render(<DetailView game={gameWithStudios} onBack={vi.fn()} />);
     await waitFor(() => {
-      expect(screen.getByText('Origin Systems | MicroProse')).toBeTruthy();
+      // The studios lead the one-line subtitle, before the year and genre.
+      expect(screen.getByText(/^Origin Systems \| MicroProse( \/\/|$)/)).toBeTruthy();
     });
   });
 
@@ -173,7 +174,7 @@ describe('DetailView platform capability gating', () => {
     mockActivePlatformId = 'c64';
     render(<DetailView game={mockGame} onBack={vi.fn()} />);
     await waitFor(() => {
-      expect(screen.getAllByText('Unknown').length).toBeGreaterThan(0);
+      expect(screen.getAllByText(/^Unknown( \/\/|$)/).length).toBeGreaterThan(0);
     });
   });
 
@@ -184,7 +185,8 @@ describe('DetailView platform capability gating', () => {
     render(<DetailView game={mockGame} onBack={vi.fn()} />);
 
     const titlePanel = await screen.findByTestId('c64-detail-title-panel');
-    expect(titlePanel.querySelector('img')?.getAttribute('src')).toBe('D:/boxart/test_box.png');
+    // The box art shows once it has loaded.
+    await waitFor(() => expect(titlePanel.querySelector('img')?.getAttribute('src')).toBe('D:/boxart/test_box.png'));
   });
 
   test('uses a 25% larger title font in the C64 title panel', async () => {

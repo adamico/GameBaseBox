@@ -63,6 +63,26 @@ describe('C64EditionGrid', () => {
     expect(screen.getByRole('button', { name: 'Next CLASSICS games' })).toBeTruthy();
   });
 
+  it('hides the Recent and Favourites rails while they are empty', () => {
+    render(
+      <C64EditionGrid
+        games={[mockGames[0]]}
+        favoriteGames={[]}
+        isFavorite={() => false}
+        onSelectGame={vi.fn()}
+        recentGames={[]}
+        classicGames={[mockGames[0]]}
+        toggleFavorite={vi.fn()}
+      />,
+    );
+
+    const grid = screen.getByTestId('c64-edition-grid');
+    expect(grid.querySelector('[data-rail-id="recent"]')).toBeNull();
+    expect(grid.querySelector('[data-rail-id="favorites"]')).toBeNull();
+    expect(grid.querySelector('[data-rail-id="classics"]')).toBeTruthy();
+    expect(grid.textContent).not.toMatch(/LOADED/);
+  });
+
   it('shows the focus title strip and cursor on a focused rail card', () => {
     render(
       <C64EditionGrid

@@ -159,7 +159,10 @@ export function Dialog({ title, onClose, children, className = '', anchor = null
               <Icon icon={X} />
             </Button>
           </div>
-          <div ref={content} className="min-h-0 flex-1 overflow-y-auto">
+          {/* Room on the right for the scrollbar. WebKitGTK and macOS draw overlay
+              scrollbars on top of the content (scrollbar-gutter doesn't apply to
+              them), so the padding is what keeps the bar off the controls. */}
+          <div ref={content} className="-mr-3 min-h-0 flex-1 overflow-y-auto pr-4 [scrollbar-gutter:stable]">
             {children}
           </div>
         </div>

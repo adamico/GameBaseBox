@@ -91,7 +91,8 @@ export function DetailView({ game, onBack }: DetailViewProps) {
       'media-videosna':    { up: 'favorite', right: 'media-boxfront', down: 'media-extras' },
       'media-boxfront':    { up: 'favorite', left: 'media-gameplay', right: isArcade || isC64 ? (showSoundtrack ? 'sid' : 'sidebar-tabs') : 'versions', down: 'media-extras' },
       
-      'media-extras':      { up: 'media-gameplay', left: canPlayEmbedded ? 'play-web' : 'play', right: isArcade || isC64 ? (showSoundtrack ? 'sid' : 'sidebar-tabs') : 'versions', down: 'extras-docs' },
+      'extras-tile':       { up: 'favorite', left: 'media-boxfront', right: isArcade || isC64 ? (showSoundtrack ? 'sid' : 'sidebar-tabs') : 'versions', down: 'media-extras' },
+      'media-extras':      { up: 'extras-tile', left: canPlayEmbedded ? 'play-web' : 'play', right: isArcade || isC64 ? (showSoundtrack ? 'sid' : 'sidebar-tabs') : 'versions', down: 'extras-docs' },
       'extras-docs':       { up: 'media-extras', left: canPlayEmbedded ? 'play-web' : 'play', right: isArcade || isC64 ? (showSoundtrack ? 'sid' : 'sidebar-tabs') : 'versions', down: 'extras-media' },
       'extras-media':      { up: 'extras-docs', left: canPlayEmbedded ? 'play-web' : 'play', right: isArcade || isC64 ? (showSoundtrack ? 'sid' : 'sidebar-tabs') : 'versions' },
       
@@ -123,6 +124,8 @@ export function DetailView({ game, onBack }: DetailViewProps) {
       config['media-titlescreen'] = { up: 'play', right: 'media-boxfront' };
       config['media-videosna'] = { up: 'play', right: 'media-boxfront' };
       config['media-boxfront'] = { up: 'play', left: 'media-gameplay', right: 'sidebar-tabs' };
+      config['extras-tile'] = { up: 'play', left: 'media-gameplay', right: 'sidebar-tabs', down: 'media-extras' };
+      config['media-extras'] = { up: 'extras-tile', right: 'sidebar-tabs' };
 
       config['sidebar-tabs'] = { up: 'play', left: 'media-gameplay', down: 'sidebar-content' };
       config['sidebar-content'] = { up: 'sidebar-tabs', left: 'media-gameplay', down: showSoundtrack ? 'sid' : undefined };

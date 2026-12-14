@@ -30,9 +30,6 @@ export function UnifiedDetailLayout(props: DetailLayoutProps) {
     isC64,
     isCyberpunk,
     isArcade,
-    availableTabs,
-    visibleTab,
-    selectTab,
     selectedVersion,
     detailLayout,
     shellMaxWidth,
@@ -103,27 +100,8 @@ export function UnifiedDetailLayout(props: DetailLayoutProps) {
               </div>
             </div>
 
-            <nav role="tablist" className="ml-auto flex min-w-0 items-center justify-end gap-2 sm:gap-3">
-              {availableTabs.map((tab) => {
-                const active = visibleTab === tab;
-                const label = tab === 'game' ? t('detail.info') : t('detail.extras');
-                return (
-                  <Button
-                    key={tab}
-                    role="tab"
-                    aria-selected={active}
-                    size="sm"
-                    variant="secondary"
-                    onClick={() => selectTab(tab)}
-                    // Selected: full text colour with a primary border; the others recede to muted text.
-                    className={`uppercase tracking-[0.18em] ${active ? 'border-theme-primary' : 'border-transparent bg-transparent text-theme-text-muted hover:text-theme-text'}`}
-                  >
-                    <span data-tab-label>{label}</span>
-                  </Button>
-                );
-              })}
-            </nav>
 
+            <div className="ml-auto" />
             {settings.activePlatformId === 'c64' && <C64GameSettings key={String(game.id)} gameId={String(game.id)} className={nav.focusCls('emulation-settings')} />}
             <Button
               variant="icon"

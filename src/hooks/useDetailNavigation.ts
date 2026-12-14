@@ -19,6 +19,8 @@ export type DetailZone =
   | 'media-videosna'
   | 'media-boxfront'
   | 'media-extras'
+  /** The "Extras & documents" tile at the end of the media strip. */
+  | 'extras-tile'
   | 'extras-docs'
   | 'extras-media'
   | 'sidebar-tabs'

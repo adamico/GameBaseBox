@@ -99,9 +99,7 @@ function CyberpunkRail({ games, focusedGameId, onSelectGame, railId, title }: Pi
             );
           })}
         </div>
-      ) : (
-        <div className="border border-dashed border-[var(--theme-outline-variant)] p-4 font-mono text-xs text-[var(--theme-text-muted)]">NO {title.toUpperCase()} LOADED.</div>
-      )}
+      ) : null}
     </section>
   );
 }
@@ -149,9 +147,9 @@ export function CyberpunkCrtGrid({
     <div className="cyberpunk-crt-grid grid min-w-0 grid-cols-[minmax(0,1fr)] gap-8 px-4 pb-24 pt-5 sm:px-6 lg:px-8" data-cyberpunk-presentation="crt-terminal" data-testid="cyberpunk-crt-grid">
       {!isSearching && (
         <>
-          <CyberpunkRail {...railProps('recent')} games={recentGames} onSelectGame={onSelectGame} railId="recent" title={t('library.recentRail')} />
-          <CyberpunkRail {...railProps('favorites')} games={favoriteGames} onSelectGame={onSelectGame} railId="favorites" title={t('library.favoriteRail')} />
-          <CyberpunkRail {...railProps('classics')} games={classicGames} onSelectGame={onSelectGame} railId="classics" title={t('library.classicsRail')} />
+          {recentGames.length > 0 && <CyberpunkRail {...railProps('recent')} games={recentGames} onSelectGame={onSelectGame} railId="recent" title={t('library.recentRail')} />}
+          {favoriteGames.length > 0 && <CyberpunkRail {...railProps('favorites')} games={favoriteGames} onSelectGame={onSelectGame} railId="favorites" title={t('library.favoriteRail')} />}
+          {classicGames.length > 0 && <CyberpunkRail {...railProps('classics')} games={classicGames} onSelectGame={onSelectGame} railId="classics" title={t('library.classicsRail')} />}
         </>
       )}
 

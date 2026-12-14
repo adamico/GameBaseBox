@@ -39,7 +39,7 @@ export const mockGames: Game[] = [
     vHighScoreSaver: true,
     vIncludedDocs: false,
     vTrueDriveEmu: false,
-    vPalNtsc: '3',
+    vPalNtsc: 'PAL / NTSC',
     memo: null
   },
   {
@@ -80,7 +80,7 @@ export const mockGames: Game[] = [
     vHighScoreSaver: true,
     vIncludedDocs: false,
     vTrueDriveEmu: false,
-    vPalNtsc: '3',
+    vPalNtsc: 'PAL / NTSC',
     memo: null
   },
   {
@@ -121,7 +121,7 @@ export const mockGames: Game[] = [
     vHighScoreSaver: true,
     vIncludedDocs: false,
     vTrueDriveEmu: false,
-    vPalNtsc: '3',
+    vPalNtsc: 'PAL / NTSC',
     // Long notes and several alternate versions give the Detail page panels
     // enough content to scroll in end-to-end tests.
     memo: [
@@ -284,7 +284,7 @@ export const mockGames: Game[] = [
     vHighScoreSaver: false,
     vIncludedDocs: true,
     vTrueDriveEmu: false,
-    vPalNtsc: '3',
+    vPalNtsc: 'PAL / NTSC',
     memo: null
   },
   {
@@ -325,7 +325,7 @@ export const mockGames: Game[] = [
     vHighScoreSaver: true,
     vIncludedDocs: false,
     vTrueDriveEmu: false,
-    vPalNtsc: '3',
+    vPalNtsc: 'PAL / NTSC',
     memo: null,
     extras: [
       {

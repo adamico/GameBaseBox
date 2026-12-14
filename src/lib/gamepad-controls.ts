@@ -17,7 +17,7 @@ export function getGamepadControls(context: GamepadViewContext = 'grid'): Gamepa
       { id: 'select', button: 'A', label: 'SELECT / PLAY' },
       { id: 'back', button: 'B', label: 'BACK' },
       { id: 'favorite', button: 'Y', label: 'FAVORITE' },
-      { id: 'tabs', button: 'LB / RB', label: 'TABS' },
+      { id: 'extras', button: 'LB / RB', label: 'EXTRAS & DOCUMENTS' },
       { id: 'settings', button: 'START', label: 'SETTINGS' },
     ];
   }

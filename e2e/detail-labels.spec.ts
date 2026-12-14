@@ -27,18 +27,17 @@ async function textOf(locator: Locator) {
 
 for (const theme of THEME_IDS) {
   test.describe(theme, () => {
-    test('the play actions read Play in GBBox and External launch, with the emulator name', async ({ page }) => {
+    test('the play actions read Play in GBBox and Launch with the emulator', async ({ page }) => {
       const detail = await openCommando(page, theme);
-      const external = detail.getByRole('button', { name: /^External launch/i }).filter({ visible: true });
+      const external = detail.getByRole('button', { name: /^Launch with VICE$/i }).filter({ visible: true });
       const embedded = detail.getByRole('button', { name: /^Play in GBBox/i }).filter({ visible: true });
       await expect(external).toHaveCount(1);
       await expect(embedded).toHaveCount(1);
-      await expect(external).toContainText(/VICE/i);
     });
 
     test('no filler text or duplicated tags remain', async ({ page }) => {
       const detail = await openCommando(page, theme);
-      const playButtons = detail.getByRole('button', { name: /^(External launch|Play in GBBox)/i }).filter({ visible: true });
+      const playButtons = detail.getByRole('button', { name: /^(Launch with|External launch|Play in GBBox)/i }).filter({ visible: true });
       const playText = await textOf(playButtons);
       expect(playText).not.toMatch(/\bC64\b/i);
       expect(playText).not.toMatch(/embedded|instant/i);
@@ -53,13 +52,15 @@ for (const theme of THEME_IDS) {
     test('no emoji remain in the top bar or the play buttons', async ({ page }) => {
       const detail = await openCommando(page, theme);
       expect(await textOf(topBar(detail))).not.toMatch(EMOJI);
-      const playButtons = detail.getByRole('button', { name: /^(External launch|Play in GBBox)/i });
+      const playButtons = detail.getByRole('button', { name: /^(Launch with|External launch|Play in GBBox)/i });
       expect(await textOf(playButtons)).not.toMatch(EMOJI);
     });
 
     test('the selected tab has the highest contrast of its tabs', async ({ page }) => {
       const detail = await openCommando(page, theme);
-      for (const tabs of [topBar(detail).getByRole('tab'), detail.getByRole('tablist', { name: /details/i }).getByRole('tab')]) {
+      // The top bar has no tabs any more (Extras & documents is a tile in the media strip).
+      await expect(topBar(detail).getByRole('tab')).toHaveCount(0);
+      for (const tabs of [detail.getByRole('tablist', { name: /details/i }).getByRole('tab')]) {
         await expect(tabs.first()).toBeVisible();
         const count = await tabs.count();
         expect(count).toBeGreaterThan(1);
@@ -77,6 +78,34 @@ for (const theme of THEME_IDS) {
     });
   });
 }
+
+for (const theme of THEME_IDS) {
+  test(`${theme}: Emulation settings looks like the other top bar buttons`, async ({ page }) => {
+    const detail = await openCommando(page, theme);
+    const library = topBar(detail).getByRole('button', { name: /Library/i });
+    const emulation = topBar(detail).getByRole('button', { name: 'Emulation settings' });
+    const look = (button: Locator) =>
+      button.evaluate((element) => {
+        const style = getComputedStyle(element);
+        return { height: element.getBoundingClientRect().height, transform: style.textTransform, spacing: style.letterSpacing, border: style.borderTopWidth };
+      });
+    expect(await look(emulation)).toEqual(await look(library));
+    await expect(emulation.locator('svg')).toHaveCount(1);
+  });
+}
+
+test('C64 Edition: the columns keep their width whichever sidebar tab is open', async ({ page }) => {
+  await page.setViewportSize({ width: 1604, height: 828 });
+  const detail = await openCommando(page, 'c64-edition');
+  const tabs = detail.getByRole('tablist', { name: /details/i });
+  const widths: number[] = [];
+  for (const key of ['F1', 'F3', 'F5']) {
+    await tabs.getByRole('tab', { name: new RegExp(key) }).click();
+    await expect(tabs.getByRole('tab', { name: new RegExp(key) })).toHaveAttribute('aria-selected', 'true');
+    widths.push(Math.round((await tabs.boundingBox())!.width));
+  }
+  expect(new Set(widths).size, `tab bar widths: ${widths.join(', ')}`).toBe(1);
+});
 
 test('C64 Edition: the F-key labels on the sidebar tabs switch tabs', async ({ page }) => {
   const detail = await openCommando(page, 'c64-edition');

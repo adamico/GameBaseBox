@@ -50,28 +50,45 @@ export function ImageSlider({
     return () => observer.disconnect();
   }, [canObserveVisibility]);
 
+  // Images that failed to load for this filename. The lookup below re-runs
+  // whenever settings change; without this it retried a broken image each
+  // time, which flashed it in and back out to the fallback (a flicker).
+  const failedRef = useRef<{ key: string; urls: Set<string> }>({ key: '', urls: new Set() });
+  const markFailed = (src: string) => failedRef.current.urls.add(src);
+
   useEffect(() => {
+    let cancelled = false;
     async function loadVariants() {
       if (!shouldLoadVariants) return;
+      const key = `${type}::${filename ?? ''}`;
+      const isNewSource = failedRef.current.key !== key;
+      if (isNewSource) failedRef.current = { key, urls: new Set() };
       if (!filename) {
         setImages([]);
         return;
       }
-      const urls = await findAllVariants(type, filename);
-      if (urls.length > 0) {
-        setImages(urls);
-      } else {
-        setImages([]);
+      const found = await findAllVariants(type, filename);
+      if (cancelled) return;
+      const urls = found.filter((url) => !failedRef.current.urls.has(url));
+      if (found.length === 0) {
         isDebugMode().then(debug => {
           if (debug) {
             logDebugMessage(`[DEBUG WARNING] No images found for game: "${alt}", type: "${type}", filename: "${filename}"`);
           }
         });
       }
-      setCurrentIndex(0);
-      setHasError(false);
+      // A repeat lookup that finds the same images keeps the current one on
+      // screen instead of restarting from the first.
+      setImages((prev) => (!isNewSource && prev.join('\n') === urls.join('\n') ? prev : urls));
+      if (isNewSource) {
+        setCurrentIndex(0);
+        setHasError(false);
+      }
     }
     loadVariants();
+    return () => {
+      cancelled = true;
+    };
   }, [alt, filename, type, findAllVariants, shouldLoadVariants]);
   // Support cycling through images
   useEffect(() => {
@@ -118,6 +135,7 @@ export function ImageSlider({
                             isDebugMode().then(debug => {
                               if (debug) logDebugMessage(`[DEBUG WARNING] ImageSlider img onError (slide): src="${src}" alt="${alt}"`);
                             });
+                            markFailed(src);
                             if (images.length === 1) {
                                 setHasError(true);
                             } else {
@@ -140,6 +158,7 @@ export function ImageSlider({
                           isDebugMode().then(debug => {
                             if (debug) logDebugMessage(`[DEBUG WARNING] ImageSlider img onError (fade): src="${activeImage}" alt="${alt}"`);
                           });
+                          markFailed(activeImage);
                           if (images.length === 1) {
                               setHasError(true);
                           } else {

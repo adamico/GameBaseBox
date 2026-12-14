@@ -50,7 +50,11 @@ describe('C64 override controls', () => {
     const { rerender } = render(<C64OverridesEditor value={{ region: 'pal', trueDrive: true }} onChange={onChange} scope="game" />);
     fireEvent.click(screen.getByRole('button', { name: 'Reset overrides' }));
     expect(onChange).toHaveBeenCalledWith({});
+    onChange.mockClear();
     rerender(<C64OverridesEditor value={{}} onChange={onChange} scope="game" />);
-    expect((screen.getByRole('button', { name: 'Reset overrides' }) as HTMLButtonElement).disabled).toBe(true);
+    const reset = screen.getByRole('button', { name: 'Reset overrides' });
+    expect(reset.getAttribute('aria-disabled')).toBe('true');
+    fireEvent.click(reset);
+    expect(onChange).not.toHaveBeenCalled();
   });
 });

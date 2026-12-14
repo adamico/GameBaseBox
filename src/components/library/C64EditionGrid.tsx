@@ -141,9 +141,7 @@ function C64Rail({ games, focusedGameId, onSelectGame, railId, title }: Pick<C64
             );
           })}
         </div>
-      ) : (
-        <div className="border-4 border-dashed border-[var(--theme-outline-variant)] p-5 font-mono text-sm text-[var(--theme-text-muted)]">NO {title.toUpperCase()} LOADED.</div>
-      )}
+      ) : null}
     </section>
   );
 }
@@ -187,9 +185,9 @@ export function C64EditionGrid({
     <div className="c64-edition-grid grid gap-8 px-4 pb-24 pt-6 sm:px-6 lg:grid-cols-[minmax(0,1fr)] lg:px-8" data-c64-presentation="monitor" data-testid="c64-edition-grid">
       {!isSearching && (
         <>
-          <C64Rail games={recentGames} focusedGameId={focusedRailId === 'recent' ? focusedGameId : null} onSelectGame={onSelectGame} railId="recent" title={t('library.recentRail')} />
-          <C64Rail games={favoriteGames} focusedGameId={focusedRailId === 'favorites' ? focusedGameId : null} onSelectGame={onSelectGame} railId="favorites" title={t('library.c64FavoriteRail')} />
-          <C64Rail games={classicGames} focusedGameId={focusedRailId === 'classics' ? focusedGameId : null} onSelectGame={onSelectGame} railId="classics" title={t('library.classicsRail')} />
+          {recentGames.length > 0 && <C64Rail games={recentGames} focusedGameId={focusedRailId === 'recent' ? focusedGameId : null} onSelectGame={onSelectGame} railId="recent" title={t('library.recentRail')} />}
+          {favoriteGames.length > 0 && <C64Rail games={favoriteGames} focusedGameId={focusedRailId === 'favorites' ? focusedGameId : null} onSelectGame={onSelectGame} railId="favorites" title={t('library.c64FavoriteRail')} />}
+          {classicGames.length > 0 && <C64Rail games={classicGames} focusedGameId={focusedRailId === 'classics' ? focusedGameId : null} onSelectGame={onSelectGame} railId="classics" title={t('library.classicsRail')} />}
         </>
       )}
 

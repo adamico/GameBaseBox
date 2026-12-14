@@ -61,9 +61,9 @@ describe('PlayButton platform launch requests', () => {
     mockLaunchEmulator.mockResolvedValue({ success: true, message: 'launched' });
   });
 
-  it('names the configured emulator on the External launch button', () => {
+  it('reads "Launch with" the configured emulator', () => {
     render(<PlayButton game={mockGames[0]} />);
-    expect(screen.getByRole('button', { name: /^external launch/i }).textContent).toMatch(/VICE/);
+    expect(screen.getByRole('button', { name: /^launch with vice$/i })).toBeTruthy();
   });
 
   it('names no emulator on the External launch button when none is configured', () => {
@@ -71,7 +71,7 @@ describe('PlayButton platform launch requests', () => {
     currentSettings.platformSettings.c64.emulator.executablePaths['vice-c64'] = '';
     currentSettings.emulatorPath = '';
     render(<PlayButton game={mockGames[0]} />);
-    expect(screen.getByRole('button', { name: /^external launch/i }).textContent).not.toMatch(/VICE/);
+    expect(screen.getByRole('button', { name: /^external launch$/i })).toBeTruthy();
   });
 
   it('passes Atari 800 platform metadata and paths to the native launcher', async () => {
@@ -84,7 +84,7 @@ describe('PlayButton platform launch requests', () => {
 
     render(<PlayButton game={game} />);
 
-    fireEvent.click(screen.getByRole('button', { name: /external launch/i }));
+    fireEvent.click(screen.getByRole('button', { name: /^launch with retroarch atari800$/i }));
 
     await waitFor(() => {
       expect(mockLaunchEmulator).toHaveBeenCalledWith({

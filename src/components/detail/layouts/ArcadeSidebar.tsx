@@ -1,10 +1,9 @@
 "use client";
-import { cleanMetadataValue } from '../../../lib/game-display';
 import { PLATFORM_PROFILES } from '../../../lib/platform-capabilities';
 import { MusicianPhoto } from '../../MusicianPhoto';
 import { MusicPlayer } from '../../MusicPlayer';
 import { StatusRow } from '../../StatusRow';
-import { AmigaDownloadBadge, formatVersionLabel, InfoRow, SectionHeading, SelectedFileMark, SidebarTabs } from '../detailParts';
+import { AmigaDownloadBadge, InfoRow, SectionHeading, SelectedFileMark, SidebarTabs } from '../detailParts';
 import type { DetailViewModel } from '../useUnifiedDetailViewModel';
 
 /** Arcade Void right-hand sidebar: soundtrack, version details and the files/notes/credits tabs. */
@@ -36,6 +35,7 @@ export function ArcadeSidebar({ vm }: { vm: DetailViewModel }) {
     extraAvailability,
     handleDownloadExtra,
     selectVersion,
+    gameFacts,
   } = vm;
     return (
       <aside className="flex flex-col min-h-0 h-full shrink-0" style={{ gap: panelGap, width: `${sidebarWidth}px` }}>
@@ -72,10 +72,9 @@ export function ArcadeSidebar({ vm }: { vm: DetailViewModel }) {
           <div className="flex h-full min-h-0 flex-col" style={{ gap: Math.max(10, panelPadding - 2), padding: panelPadding }}>
             <SectionHeading title={t('detail.versionDetails')} />
             <div className="grid gap-1.5 mt-2">
-              <InfoRow label={t('detail.versionBy')} value={cleanMetadataValue(game.versionBy) ?? 'Unknown'} layout={infoDensity} />
-              <InfoRow label="PAL/NTSC" value={cleanMetadataValue(game.vPalNtsc) ?? formatVersionLabel(game)} layout={infoDensity} />
-              <InfoRow label={t('detail.size')} value={cleanMetadataValue(game.vLength) ? `${game.vLength} ${t('detail.blocks')}` : 'Unknown'} layout={infoDensity} />
-              <InfoRow label={t('detail.trainers')} value={cleanMetadataValue(game.vTrainers) ?? '0'} layout={infoDensity} />
+              {gameFacts.filter((fact) => fact.flag === undefined).map((fact) => (
+                <InfoRow key={fact.key} label={fact.label} value={fact.value} layout={infoDensity} />
+              ))}
             </div>
             <div
               className="grid rounded-theme-md border border-theme-primary/20 bg-black/20 mt-3"
@@ -86,10 +85,9 @@ export function ArcadeSidebar({ vm }: { vm: DetailViewModel }) {
                 rowGap: 6,
               }}
             >
-              <StatusRow label={t('detail.loadingScreen')} value={game.vLoadingScreen} />
-              <StatusRow label={t('detail.highScoreSaver')} value={game.vHighScoreSaver} />
-              <StatusRow label={t('detail.includedDocs')} value={game.vIncludedDocs} />
-              <StatusRow label={t('detail.trueDriveEmul')} value={game.vTrueDriveEmu} />
+              {gameFacts.filter((fact) => fact.flag !== undefined).map((fact) => (
+                <StatusRow key={fact.key} label={fact.label} value={fact.flag} />
+              ))}
             </div>
           </div>
         </section>

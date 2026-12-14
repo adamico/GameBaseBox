@@ -233,16 +233,16 @@ export const CONTRAST_SCREENS: ContrastScreen[] = [
     name: 'Detail page top bar and tabs',
     open: async (page) => {
       await openLibrary(page);
-      // Commando has extras, so the top bar shows both of its tabs.
+      // Commando has extras, so the media strip shows the Extras & documents tile.
       await page.getByText('Commando').first().click();
       await expect(detailTopBar(page)).toBeVisible();
+      await expect(page.getByTestId('extras-tile')).toBeVisible();
     },
     targets: [
       { name: 'Library button', locate: (page) => detailTopBar(page).getByRole('button', { name: /library/i }).locator('span') },
       { name: 'Library button icon', locate: (page) => detailTopBar(page).getByRole('button', { name: /library/i }), kind: 'non-text' },
       { name: 'logo subtitle', locate: (page) => detailTopBar(page).getByText('GameBase Box', { exact: true }) },
-      { name: 'selected top tab', locate: (page) => detailTopBar(page).getByRole('tab', { selected: true }).locator('[data-tab-label]') },
-      { name: 'top tab', locate: (page) => detailTopBar(page).getByRole('tab', { selected: false }).first().locator('[data-tab-label]') },
+      { name: 'extras tile', locate: (page) => page.getByTestId('extras-tile').getByText(/extras/i) },
       { name: 'favourite icon', locate: (page) => detailTopBar(page).getByRole('button', { name: /favorites/i }), kind: 'non-text' },
       { name: 'selected sidebar tab', locate: (page) => detailTabs(page).getByRole('tab', { selected: true }).locator('[data-tab-label]') },
       { name: 'sidebar tab', locate: (page) => detailTabs(page).getByRole('tab', { selected: false }).first().locator('[data-tab-label]') },

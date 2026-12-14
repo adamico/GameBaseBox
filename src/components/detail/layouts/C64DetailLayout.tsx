@@ -2,14 +2,27 @@
 import { cleanMetadataValue } from '../../../lib/game-display';
 import { ImageSlider } from '../../ImageSlider';
 import { ExtrasDetail } from '../../ExtrasDetail';
+import { EXTRAS_SCROLL_AREA_CLASS } from '../../extras/extrasLayout';
 import { MusicPlayer } from '../../MusicPlayer';
 import { DetailTitleBanner } from '../DetailTitleBanner';
 import type { DetailZone } from '../../../hooks/useDetailNavigation';
-import { AmigaDownloadBadge, formatVersionLabel, SelectedFileMark, SidebarTabs } from '../detailParts';
-import { ExternalLink, Play, Trophy } from 'lucide-react';
+import { AmigaDownloadBadge, formatGameGenre, SelectedFileMark, SidebarTabs } from '../detailParts';
+import { ExternalLink, FolderOpen, Play, Trophy } from 'lucide-react';
 import { Icon } from '../../ui/Icon';
 import { getPlatformLaunchSettings } from '../../../lib/platform-launch';
 import type { DetailViewModel } from '../useUnifiedDetailViewModel';
+
+/**
+ * The C64 launch buttons are bevelled keys. Hover lifts and brightens the bevel (CSS only,
+ * ADR 0001); pressing sinks the key and the caller inverts the bevel colours; disabled or
+ * launching dims it. Focus uses the shared ring from `nav.focusCls`, shown after key input.
+ */
+const C64_KEY_BUTTON_CLS =
+  'flex-1 py-3 px-4 flex items-center justify-between border-6 text-xs font-bold uppercase transition-[transform,filter,opacity] duration-100 ' +
+  // Hover only brightens: moving the button on hover slid it out from under the
+  // pointer at its edge, which toggled hover on and off (a flicker).
+  'enabled:cursor-pointer enabled:hover:brightness-125 enabled:active:translate-y-0.5 enabled:active:brightness-95 ' +
+  'disabled:cursor-not-allowed disabled:opacity-50 disabled:saturate-50';
 
 /** Commodore 64 Edition theme layout (bevelled monitor panels, F-key tabs). */
 export function C64DetailLayout({ vm }: { vm: DetailViewModel }) {
@@ -30,10 +43,12 @@ export function C64DetailLayout({ vm }: { vm: DetailViewModel }) {
     sidebarCreditsScrollRef,
     boxArtUrl,
     availableMedia,
-    setSelectedMedia,
     activeMedia,
     archiveExtras,
-    visibleTab,
+    hasExtras,
+    extrasCount,
+    showExtras,
+    selectStripItem,
     archiveNotes,
     versions,
     selectedVersion,
@@ -47,13 +62,15 @@ export function C64DetailLayout({ vm }: { vm: DetailViewModel }) {
     selectVersion,
     handlePlayWeb,
     handleLaunchVersion,
+    isLaunching,
+    gameFacts,
   } = vm;
   const { configuredEmulatorName } = getPlatformLaunchSettings(settings);
     const loadCommand = `LOAD "${game.name.substring(0, 16).replace(/[^a-zA-Z0-9]/g, '_').toUpperCase()}",8,1`;
     const publisher = cleanMetadataValue(game.publisher?.name) || 'UNKNOWN';
     const developer = cleanMetadataValue(game.developer?.name) || 'UNKNOWN';
     const year = game.year || '----';
-    const genre = [game.parentGenre, game.subGenre].filter(Boolean).join(' / ') || 'GENRE';
+    const genre = formatGameGenre(game) || 'GENRE';
     const metadataStr = `PUBLISHER: ${publisher} _ DEVELOPER: ${developer} // ${year} // ${genre}`;
     
     return (
@@ -90,7 +107,7 @@ export function C64DetailLayout({ vm }: { vm: DetailViewModel }) {
         </DetailTitleBanner>
 
         {/* Two-Column Grid */}
-        <div className="grid min-h-0 items-stretch" style={{ gap: panelGap, gridTemplateColumns: `minmax(0, 1.4fr) 1fr` }}>
+        <div className="grid min-h-0 items-stretch" style={{ gap: panelGap, gridTemplateColumns: `minmax(0, 1.4fr) minmax(0, 1fr)` }}>
           
           {/* Left Column (Play buttons + Hero/Extras Viewport) */}
           <div className="flex flex-col min-h-0" style={{ gap: panelGap }}>
@@ -99,15 +116,12 @@ export function C64DetailLayout({ vm }: { vm: DetailViewModel }) {
               <button
                 type="button"
                 id="play-game-btn"
-                onClick={() => handleLaunchVersion(selectedVersion)}
-                className={`flex-1 py-3 px-4 flex items-center justify-between transition-all cursor-pointer border-6 text-xs font-bold uppercase ${
-                  nav.isFocused('play')
-                    ? 'bg-theme-tertiary border-t-white border-l-white border-b-black border-r-black text-black font-black'
-                    : 'bg-theme-primary border-t-white border-l-white border-b-[#07006c] border-r-[#07006c] text-[#1100a9]'
-                }`}
+                onClick={() => { if (selectedVersion) void handleLaunchVersion(selectedVersion); }}
+                disabled={!selectedVersion?.relativePath || isLaunching}
+                aria-busy={isLaunching}
+                className={`${C64_KEY_BUTTON_CLS} bg-theme-primary border-t-white border-l-white border-b-[#07006c] border-r-[#07006c] text-[#1100a9] enabled:active:border-t-[#07006c] enabled:active:border-l-[#07006c] enabled:active:border-b-white enabled:active:border-r-white ${nav.focusCls('play')}`}
               >
-                <span className="flex items-center gap-1.5"><Icon icon={ExternalLink} size="sm" />{t('detail.externalLaunch').toUpperCase()}</span>
-                {configuredEmulatorName ? <span className="text-[9px]">{configuredEmulatorName}</span> : null}
+                <span className="flex items-center gap-1.5"><Icon icon={ExternalLink} size="sm" />{(configuredEmulatorName ? t('detail.launchWith', { emulator: configuredEmulatorName }) : t('detail.externalLaunch')).toUpperCase()}</span>
               </button>
 
               {canPlayEmbedded && (
@@ -115,11 +129,8 @@ export function C64DetailLayout({ vm }: { vm: DetailViewModel }) {
                   type="button"
                   id="play-browser-btn"
                   onClick={() => document.getElementById('play-browser-btn-hidden')?.click()}
-                  className={`flex-1 py-3 px-4 flex items-center justify-between transition-all cursor-pointer border-6 text-xs font-bold uppercase ${
-                    nav.isFocused('play-web')
-                      ? 'bg-theme-tertiary border-t-white border-l-white border-b-black border-r-black text-black font-black'
-                      : 'bg-[#1f1f1f] border-t-theme-primary border-l-theme-primary border-b-black border-r-black text-theme-primary'
-                  }`}
+                  disabled={!(selectedVersion?.relativePath || game.filename || game.gameFilename)}
+                  className={`${C64_KEY_BUTTON_CLS} bg-[#1f1f1f] border-t-theme-primary border-l-theme-primary border-b-black border-r-black text-theme-primary enabled:active:border-t-black enabled:active:border-l-black enabled:active:border-b-theme-primary enabled:active:border-r-theme-primary ${nav.focusCls('play-web')}`}
                 >
                   <span className="flex items-center gap-1.5"><Icon icon={Play} size="sm" />{t('detail.playInGbbox').toUpperCase()}</span>
                 </button>
@@ -130,7 +141,7 @@ export function C64DetailLayout({ vm }: { vm: DetailViewModel }) {
               </div>
             </div>
 
-            {visibleTab === 'game' ? (
+            {!showExtras ? (
               /* Hero container */
               <div className="flex-1 min-h-0 overflow-hidden bg-black relative border-8 border-t-theme-secondary border-l-theme-secondary border-b-theme-outline-variant border-r-theme-outline-variant">
                 {activeMedia === 'videosna' && game.videoSnapFilename ? (
@@ -178,7 +189,8 @@ export function C64DetailLayout({ vm }: { vm: DetailViewModel }) {
                 <div className="flex items-center justify-between border-b-4 border-theme-outline-variant pb-1.5 mb-2 select-none font-mono">
                   <span className="text-[10px] font-bold text-theme-primary">SYSTEM {'//'} {t('extras.title').toUpperCase()}</span>
                 </div>
-                <div className="flex-1 min-h-0 overflow-y-auto custom-scrollbar font-mono">
+                {/* The panel's one scroll area: viewer, thumbnails and documents at natural height. */}
+                <div data-testid="extras-scroll-area" className={`${EXTRAS_SCROLL_AREA_CLASS} font-mono`}>
                   <ExtrasDetail
                     game={game}
                     extras={archiveExtras}
@@ -199,16 +211,20 @@ export function C64DetailLayout({ vm }: { vm: DetailViewModel }) {
           <div className="flex flex-col min-h-0" style={{ gap: panelGap }}>
             
             {/* Gallery Row */}
-            <div className="h-16 grid grid-cols-4 gap-2 shrink-0 select-none">
+            <div
+              className="h-16 grid gap-2 shrink-0 select-none"
+              style={{ gridTemplateColumns: `repeat(${Math.max(4, availableMedia.length + (hasExtras ? 1 : 0))}, minmax(0, 1fr))` }}
+            >
               {availableMedia.map((mediaItem) => {
                 const zone = ('media-' + mediaItem.id) as DetailZone;
-                const isActive = activeMedia === mediaItem.id;
+                const isActive = !showExtras && activeMedia === mediaItem.id;
                 
                 return (
                   <button
                     key={mediaItem.id}
                     type="button"
-                    onClick={() => { setSelectedMedia(mediaItem.id); nav.setFocusedZone(zone); }}
+                    aria-pressed={isActive}
+                    onClick={() => selectStripItem(mediaItem.id)}
                     className={`h-full overflow-hidden bg-black flex items-center justify-center transition-all cursor-pointer ${
                       isActive
                         ? 'border-4 border-theme-tertiary scale-102 ring-2 ring-theme-primary'
@@ -235,6 +251,27 @@ export function C64DetailLayout({ vm }: { vm: DetailViewModel }) {
                   </button>
                 );
               })}
+              {hasExtras && (
+                <button
+                  type="button"
+                  data-testid="extras-tile"
+                  aria-pressed={showExtras}
+                  aria-label={`${t('detail.extras')} (${extrasCount})`}
+                  title={t('detail.extras')}
+                  onClick={() => selectStripItem('extras')}
+                  className={`h-full min-w-0 overflow-hidden bg-black flex flex-col items-center justify-center gap-0.5 px-1 font-mono transition-all cursor-pointer ${
+                    showExtras
+                      ? 'border-4 border-theme-tertiary scale-102 ring-2 ring-theme-primary text-theme-tertiary'
+                      : 'border-4 border-theme-outline-variant text-theme-primary hover:border-theme-primary/60'
+                  } ${nav.isFocused('extras-tile') ? 'border-4 border-theme-tertiary brightness-110' : ''}`}
+                >
+                  <span className="flex items-center gap-1 text-[10px] font-bold leading-none">
+                    <Icon icon={FolderOpen} size="sm" />
+                    {extrasCount}
+                  </span>
+                  <span className="w-full truncate text-center text-[8px] font-bold uppercase leading-tight">{t('detail.extras')}</span>
+                </button>
+              )}
             </div>
 
             {/* Soundtrack Module */}
@@ -334,17 +371,10 @@ export function C64DetailLayout({ vm }: { vm: DetailViewModel }) {
                   <div className="flex flex-col h-full min-h-0 gap-2">
                     {/* Technical stats: one compact line of tags (scrolls sideways if the panel is narrow) */}
                     <ul data-testid="detail-info-stats" className="flex shrink-0 flex-nowrap gap-1.5 overflow-x-auto custom-scrollbar text-[10px] uppercase">
-                      {[
-                        ['PAL/NTSC', (cleanMetadataValue(game.vPalNtsc) || formatVersionLabel(game)).toUpperCase()],
-                        ['SIZE', cleanMetadataValue(game.vLength) ? `${game.vLength} BLKS` : 'UNKNOWN'],
-                        ['TRAINERS', cleanMetadataValue(game.vTrainers) || '0'],
-                        ['LOAD SCR', game.vLoadingScreen ? 'YES' : 'NO'],
-                        ['HI-SCORE', game.vHighScoreSaver ? 'YES' : 'NO'],
-                        ['TRUE DRV', game.vTrueDriveEmu ? 'YES' : 'NO'],
-                      ].map(([label, value]) => (
-                        <li key={label} className="whitespace-nowrap border-2 border-theme-outline-variant bg-[#131313] px-1.5 py-0.5">
-                          <span className="text-theme-text-muted">{label}: </span>
-                          <span className="font-bold text-theme-primary">{value}</span>
+                      {gameFacts.map((fact) => (
+                        <li key={fact.key} data-fact={fact.key} className="whitespace-nowrap border-2 border-theme-outline-variant bg-[#131313] px-1.5 py-0.5">
+                          <span className="text-theme-text-muted">{fact.label}: </span>
+                          <span className="font-bold text-theme-primary">{fact.value}</span>
                         </li>
                       ))}
                     </ul>

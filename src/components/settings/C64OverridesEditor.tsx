@@ -2,6 +2,7 @@ import { useId } from 'react';
 import type { C64Overrides, C64Resolved, C64ResolvedValue } from '../../types/c64';
 import { useTranslation } from '../../i18n';
 import { Button } from '../ui/Button';
+import { Tooltip } from '../ui/Tooltip';
 
 interface Props {
   value: C64Overrides;
@@ -62,6 +63,7 @@ function defaultOptionLabel(t: Translate, scope: Props['scope'], inherited?: C64
 export function C64OverridesEditor({ value, onChange, scope, resolved, inherited, focusStart = 40, onControlFocus }: Props) {
   const { t } = useTranslation();
   const id = useId();
+  const hasOverrides = Object.keys(value).length > 0;
   return (
     <fieldset className="space-y-3">
       <legend className="mb-2 text-sm font-bold text-theme-text">{t(scope === 'global' ? 'emulation.globalLegend' : 'emulation.gameLegend')}</legend>
@@ -96,7 +98,18 @@ export function C64OverridesEditor({ value, onChange, scope, resolved, inherited
           </div>
         );
       })}
-      <Button variant="destructive" className={`focus-idx-${focusStart + 5}`} disabled={Object.keys(value).length === 0} onClick={() => onChange({})}>{t('emulation.reset')}</Button>
+      {/* aria-disabled, not disabled: the button still answers hover and focus
+          with a tooltip saying why there is nothing to reset. */}
+      <Tooltip content={hasOverrides ? '' : t('emulation.nothingToReset')}>
+        <Button
+          variant="destructive"
+          aria-disabled={hasOverrides ? undefined : true}
+          className={`focus-idx-${focusStart + 5}`}
+          onClick={() => { if (hasOverrides) onChange({}); }}
+        >
+          {t('emulation.reset')}
+        </Button>
+      </Tooltip>
       {resolved && resolved.warnings.length > 0 && <div role="status" className="space-y-1 text-xs text-theme-text-muted">{resolved.warnings.map((warning, index) => <p key={index}>{warning}</p>)}</div>}
     </fieldset>
   );

@@ -9,7 +9,7 @@ test.describe('Extras Functionality', () => {
     await page.getByPlaceholder('QUICK SEARCH').fill('Commando');
     await page.getByTitle('Commando').click();
 
-    await page.getByRole('tab', { name: 'Extras' }).click();
+    await page.getByTestId('extras-tile').click();
     const archivePosterButton = page.getByRole('button', { name: /archive poster/i }).first();
     await expect(archivePosterButton).toBeVisible();
 

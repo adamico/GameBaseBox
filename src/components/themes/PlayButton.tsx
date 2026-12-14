@@ -26,6 +26,10 @@ interface PlayButtonProps {
   compact?: boolean;
 }
 
+/** Pointer on hover, a key-press sink while held, dimmed and not-allowed when disabled. */
+const PRESS_STATES_CLS =
+  'enabled:cursor-pointer enabled:active:translate-y-0.5 enabled:active:scale-[0.99] enabled:active:brightness-95 disabled:cursor-not-allowed disabled:opacity-60';
+
 export function PlayButton({ game, launchTarget, nav, compact = false }: PlayButtonProps) {
   const { markAsPlayed, settings } = useSettings();
   const { theme } = useTheme();
@@ -102,7 +106,7 @@ export function PlayButton({ game, launchTarget, nav, compact = false }: PlayBut
     idle:      isArcade
       ? 'border-theme-primary bg-theme-primary text-[#00363e] shadow-[0_0_15px_var(--theme-primary-muted)] hover:shadow-[0_0_25px_var(--theme-primary)] hover:scale-[1.02]'
       : 'border-theme-primary bg-theme-primary text-theme-surface shadow-[0_0_0_1px_var(--theme-primary-container)_inset] hover:brightness-110',
-    launching: 'border-theme-outline-variant bg-theme-surface text-theme-text-muted cursor-not-allowed',
+    launching: 'border-theme-outline-variant bg-theme-surface text-theme-text-muted cursor-not-allowed opacity-60',
     success:   'border-emerald-300/60 bg-emerald-950/45 text-emerald-100',
     error:     'border-rose-400/55 bg-rose-950/45 text-rose-100',
   };
@@ -114,8 +118,10 @@ export function PlayButton({ game, launchTarget, nav, compact = false }: PlayBut
     error: 'text-rose-100',
   };
 
+  const nativeProviderLabel = platformLaunchSettings.configuredEmulatorName;
+
   const buttonLabel: Record<typeof status, string> = {
-    idle:      t('detail.externalLaunch'),
+    idle:      nativeProviderLabel ? t('detail.launchWith', { emulator: nativeProviderLabel }) : t('detail.externalLaunch'),
     launching: t('common.loading'),
     success:   t('common.success'),
     error:     t('common.error'),
@@ -148,14 +154,10 @@ export function PlayButton({ game, launchTarget, nav, compact = false }: PlayBut
   const labelClass = compact
     ? 'text-[12px] uppercase tracking-[0.16em] leading-none'
     : 'text-[14px] uppercase tracking-[0.16em] leading-none';
-  const sideLabelClass = compact
-    ? 'shrink-0 text-right text-[9px] uppercase tracking-[0.18em]'
-    : 'shrink-0 text-right text-[10px] uppercase tracking-[0.18em]';
   const webButtonClass = isArcade
     ? 'border-theme-primary bg-transparent text-theme-primary shadow-none hover:bg-theme-primary/10 hover:scale-[1.02]'
     : 'border-theme-primary/70 bg-theme-primary-container text-theme-primary shadow-[0_0_0_1px_var(--theme-primary-container)_inset] hover:border-theme-primary hover:brightness-110';
   const webIconClass = 'text-theme-primary';
-  const nativeProviderLabel = platformLaunchSettings.configuredEmulatorName;
 
   return (
     <>
@@ -168,14 +170,14 @@ export function PlayButton({ game, launchTarget, nav, compact = false }: PlayBut
               id="play-game-btn"
               onClick={handlePlayNative}
               disabled={status === 'launching'}
-              className={`grid w-full ${buttonGridClass} items-center gap-3 rounded-[14px] border text-left font-black transition-all ${buttonPaddingClass} ${nativeButtonStyles[status]}`}
+              aria-busy={status === 'launching'}
+              className={`grid w-full ${buttonGridClass} items-center gap-3 rounded-[14px] border text-left font-black transition-all ${PRESS_STATES_CLS} ${buttonPaddingClass} ${nativeButtonStyles[status]}`}
               style={{ minHeight: buttonMinHeight }}
             >
               <span className={`flex shrink-0 items-center justify-center rounded-[10px] bg-black/18 ${iconWrapClass} ${nativeIconStyles[status]}`}>
                 <Icon icon={ExternalLink} size={compact ? 'md' : 'lg'} />
               </span>
               <span className={`min-w-0 truncate ${labelClass}`}>{buttonLabel[status]}</span>
-              {nativeProviderLabel ? <span className={sideLabelClass}>{nativeProviderLabel}</span> : null}
             </button>
           </div>
           {canPlayEmbedded && (
@@ -185,7 +187,7 @@ export function PlayButton({ game, launchTarget, nav, compact = false }: PlayBut
               <button
                 id="play-browser-btn"
                 onClick={handlePlayWeb}
-                className={`grid w-full ${buttonGridClass} items-center gap-3 rounded-[14px] border text-left font-black transition-all ${buttonPaddingClass} ${webButtonClass}`}
+                className={`grid w-full ${buttonGridClass} items-center gap-3 rounded-[14px] border text-left font-black transition-all ${PRESS_STATES_CLS} ${buttonPaddingClass} ${webButtonClass}`}
                 style={{ minHeight: buttonMinHeight }}
               >
                 <span className={`flex shrink-0 items-center justify-center rounded-[10px] bg-black/18 ${iconWrapClass} ${webIconClass}`}>

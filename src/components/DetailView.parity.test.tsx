@@ -1,4 +1,4 @@
-import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { clearDetailCache, DetailView } from './DetailView';
 import { defaultSettings } from '../contexts/SettingsContext';
@@ -111,7 +111,7 @@ describe('active unified detail preservation', () => {
     expect(document.querySelector('[data-detail-modal="open"]')).toBeNull();
     expect(onBack).not.toHaveBeenCalled();
 
-    fireEvent.click(screen.getByRole('tab', { name: /^Extras/ }));
+    fireEvent.click(screen.getByTestId('extras-tile'));
     expect(screen.getByTestId('fixture-extras').textContent).toBe('Docs/manual.pdf');
     fireEvent.click(screen.getByRole('tab', { name: /Credits/i }));
     expect(screen.getAllByText('Fixture Musician').length).toBeGreaterThan(0);
@@ -119,5 +119,67 @@ describe('active unified detail preservation', () => {
     expect(screen.getAllByText('Fixture Artist').length).toBeGreaterThan(0);
     fireEvent.click(screen.getByRole('button', { name: 'Library' }));
     expect(onBack).toHaveBeenCalledOnce();
+  });
+});
+
+describe('Extras & documents tile in the media strip', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    clearDetailCache();
+    localStorage.clear();
+    currentSettings = { ...defaultSettings, platformSettings: createDefaultPlatformSettingsMap() };
+    boundary.extras.mockResolvedValue(extras);
+  });
+  afterEach(cleanup);
+
+  // The thumbnail, not the main stage, which shows the same image once it is selected.
+  const titleScreenThumb = () => (screen.queryByRole('button', { name: /^Title Screen/ }) ??
+    screen.getAllByTestId('fixture-image')
+      .filter((node) => node.getAttribute('data-filename') === 'title.png')
+      .map((node) => node.closest('button'))
+      .find(Boolean)) as HTMLElement;
+
+  it.each(cases)('replaces the top bar tabs and toggles with the media in $themeId fullscreen=$isFullscreen', async ({ themeId, isFullscreen }) => {
+    currentSettings = { ...currentSettings, themeId, isFullscreen };
+    render(<DetailView game={game} onBack={vi.fn()} />);
+
+    // The top bar no longer has an Information / Extras tablist.
+    expect(within(screen.getByTestId('detail-top-bar')).queryAllByRole('tab')).toHaveLength(0);
+
+    // The tile sits in the strip once the extras load, names the extras and their count.
+    const tile = await screen.findByTestId('extras-tile');
+    expect(tile.textContent).toMatch(/Extras & Documents/i);
+    expect(tile.textContent).toContain('1');
+    expect(tile.getAttribute('aria-pressed')).toBe('false');
+    expect(screen.queryByTestId('fixture-extras')).toBeNull();
+
+    // Selecting the tile shows the extras view and marks the tile selected.
+    fireEvent.click(tile);
+    expect(screen.getByTestId('fixture-extras')).toBeTruthy();
+    expect(screen.getByTestId('extras-tile').getAttribute('aria-pressed')).toBe('true');
+
+    // Selecting a thumbnail returns to that media.
+    fireEvent.click(titleScreenThumb());
+    expect(screen.queryByTestId('fixture-extras')).toBeNull();
+    expect(screen.getByTestId('extras-tile').getAttribute('aria-pressed')).toBe('false');
+    expect(titleScreenThumb().getAttribute('aria-pressed')).toBe('true');
+
+    // The tab keys (LB / RB on a controller) toggle between the extras and the last media.
+    fireEvent.keyDown(window, { key: ']' });
+    expect(screen.getByTestId('fixture-extras')).toBeTruthy();
+    fireEvent.keyDown(window, { key: '[' });
+    expect(screen.queryByTestId('fixture-extras')).toBeNull();
+    expect(titleScreenThumb().getAttribute('aria-pressed')).toBe('true');
+  });
+
+  it('shows no tile when the game has no extras besides launchable files', async () => {
+    currentSettings = { ...currentSettings, themeId: 'c64-edition', isFullscreen: true };
+    boundary.extras.mockResolvedValue(extras.filter((extra) => extra.type === 'game'));
+    render(<DetailView game={game} onBack={vi.fn()} />);
+    await waitFor(() => expect(boundary.extras).toHaveBeenCalled());
+    await act(async () => {});
+    expect(screen.queryByTestId('extras-tile')).toBeNull();
+    fireEvent.keyDown(window, { key: ']' });
+    expect(screen.queryByTestId('fixture-extras')).toBeNull();
   });
 });

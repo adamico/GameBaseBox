@@ -38,3 +38,21 @@ if (!globalThis.localStorage) {
     value: typeof window !== 'undefined' ? window.localStorage : storage,
   });
 }
+
+// jsdom never loads images, so `new Image()` would wait forever for onload.
+// Behave like a browser given a valid picture: report a load on the next tick.
+// (`<img>` elements are unaffected; tests fire their load/error events.)
+if (typeof window !== 'undefined') {
+  class LoadingImage extends window.Image {
+    set src(value: string) {
+      this.setAttribute('src', value);
+      Object.defineProperty(this, 'naturalWidth', { configurable: true, value: 1 });
+      setTimeout(() => this.onload?.(new Event('load')), 0);
+    }
+    get src() {
+      return this.getAttribute('src') ?? '';
+    }
+  }
+  Object.defineProperty(window, 'Image', { configurable: true, writable: true, value: LoadingImage });
+  Object.defineProperty(globalThis, 'Image', { configurable: true, writable: true, value: LoadingImage });
+}

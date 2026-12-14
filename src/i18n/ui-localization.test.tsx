@@ -278,9 +278,9 @@ describe('Comprehensive UI Localization Tests', () => {
     expect(screen.getByText('Programcı')).toBeDefined();
     expect(screen.getByText('Sanatçı')).toBeDefined();
     expect(screen.getByText('Sürüm Detayları')).toBeDefined();
-    expect(screen.getByText('SÜRÜMÜ HAZIRLAYAN')).toBeDefined();
-    expect(screen.getByText('Yükleme Ekranı')).toBeDefined();
-    expect(screen.getByText('Skor Kaydedici')).toBeDefined();
+    expect(screen.getByText('Sürümü hazırlayan')).toBeDefined();
+    expect(screen.getByText('Yükleme ekranı')).toBeDefined();
+    expect(screen.getByText('Skor kaydedici')).toBeDefined();
     expect(screen.getByText('Dökümanlar ve Kılavuzlar')).toBeDefined();
     expect(screen.getByText('Medya Dosyaları')).toBeDefined();
     expect(screen.getByText('Bu oyun için ek belge bulunamadı.')).toBeDefined();

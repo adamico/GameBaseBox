@@ -26,8 +26,9 @@ export function BigBoxFooter({ context = 'grid', className = '', placement = 'fi
         return t('shortcuts.favorite');
       case 'sections':
         return t('shortcuts.sections');
-      case 'tabs':
-        return t('shortcuts.tabs');
+      case 'extras':
+        // LB / RB toggle the Detail page between its media and the extras tile.
+        return t('detail.extras').toUpperCase();
       case 'top_menu':
         return t('shortcuts.topMenu');
       case 'settings':

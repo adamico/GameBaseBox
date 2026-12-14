@@ -2,11 +2,12 @@
 import { cleanMetadataValue } from '../../../lib/game-display';
 import { ImageSlider } from '../../ImageSlider';
 import { ExtrasDetail } from '../../ExtrasDetail';
+import { EXTRAS_SCROLL_AREA_CLASS } from '../../extras/extrasLayout';
 import { MusicPlayer } from '../../MusicPlayer';
 import { PlayButton } from '../../themes/PlayButton';
 import type { DetailZone } from '../../../hooks/useDetailNavigation';
-import { CyberpunkAmigaDownloadBadge, SectionHeading, SelectedFileMark, SidebarTabs } from '../detailParts';
-import { ExternalLink, Play, Trophy } from 'lucide-react';
+import { CyberpunkAmigaDownloadBadge, formatGameGenre, SectionHeading, SelectedFileMark, SidebarTabs } from '../detailParts';
+import { ExternalLink, FolderOpen, Play, Trophy } from 'lucide-react';
 import { Icon } from '../../ui/Icon';
 import { getPlatformLaunchSettings } from '../../../lib/platform-launch';
 import type { DetailViewModel } from '../useUnifiedDetailViewModel';
@@ -31,10 +32,12 @@ export function CyberpunkDetailLayout({ vm }: { vm: DetailViewModel }) {
     sidebarCreditsScrollRef,
     boxArtUrl,
     availableMedia,
-    setSelectedMedia,
     activeMedia,
     archiveExtras,
-    visibleTab,
+    hasExtras,
+    extrasCount,
+    showExtras,
+    selectStripItem,
     archiveNotes,
     versions,
     selectedVersion,
@@ -49,8 +52,52 @@ export function CyberpunkDetailLayout({ vm }: { vm: DetailViewModel }) {
     selectVersion,
     handleLaunchVersion,
     handleFullscreenMedia,
+    gameFacts,
   } = vm;
   const { configuredEmulatorName } = getPlatformLaunchSettings(settings);
+
+  // The media strip: one button per media, then the "Extras & documents" tile. It heads
+  // both the gallery and the extras panel, so it stays put when the view swaps.
+  const stripButtonCls = (active: boolean) =>
+    `rounded-none border px-2 py-0.5 text-[9px] font-mono font-black uppercase tracking-wider transition-all ${
+      active ? 'bg-[#ff003c] text-black border-[#ff003c]' : 'border-white/10 bg-black/30 text-theme-text-muted hover:border-[#ff003c] hover:text-white'
+    }`;
+  const mediaStrip = (
+    <div className="border-b border-white/10 pb-2 flex items-center justify-between gap-2 shrink-0">
+      <SectionHeading title={t('detail.media')} />
+      <div className="flex gap-1.5 flex-wrap justify-end">
+        {availableMedia.map((mediaItem) => {
+          const zone = ('media-' + mediaItem.id) as DetailZone;
+          const isActive = !showExtras && activeMedia === mediaItem.id;
+          return (
+            <button
+              key={mediaItem.id}
+              type="button"
+              aria-pressed={isActive}
+              onClick={() => selectStripItem(mediaItem.id)}
+              className={`${stripButtonCls(isActive)} ${nav.focusCls(zone)}`}
+            >
+              {mediaItem.label}
+            </button>
+          );
+        })}
+        {hasExtras && (
+          <button
+            type="button"
+            data-testid="extras-tile"
+            aria-pressed={showExtras}
+            onClick={() => selectStripItem('extras')}
+            className={`flex items-center gap-1 ${stripButtonCls(showExtras)} ${nav.focusCls('extras-tile')}`}
+          >
+            <Icon icon={FolderOpen} size="sm" />
+            <span>{t('detail.extras')}</span>
+            <span className="opacity-75">{extrasCount}</span>
+          </button>
+        )}
+      </div>
+    </div>
+  );
+
   return (
                 <div
                   className="grid h-full min-h-0"
@@ -62,14 +109,14 @@ export function CyberpunkDetailLayout({ vm }: { vm: DetailViewModel }) {
                   {/* Bento Top Row (Game Splash + Technical Sidebar) */}
                   <div className="flex min-h-0 w-full" style={{ gap: panelGap }}>
                     {/* Game Splash */}
-                    <div className="relative w-2/3 border border-[#353437] shadow-[2px_2px_0_0_#ff003c] bg-[#141417] overflow-hidden flex flex-col justify-end p-6">
+                    <div className="relative w-2/3 border border-[#353437] border-t-2 border-t-[#ff003c] bg-[#141417] overflow-hidden flex flex-col justify-end p-6">
                       <div className="absolute inset-0 bg-gradient-to-r from-[#0a0a0c] via-transparent to-transparent z-10"></div>
                       <div className="absolute top-4 left-6 z-20 flex flex-col items-start">
                         <h1 className="font-mono text-3xl md:text-4xl uppercase italic text-white font-black tracking-tighter flex items-center gap-2">
                           {game.name} {game.isClassic && <span title="Classic Title" className="text-[#ffb787]"><Icon icon={Trophy} size="lg" label="Classic Title" /></span>}
                         </h1>
                         <p className="font-mono text-[10px] uppercase text-[#ffb3b2] tracking-[0.2em] mt-1">
-                          {game.parentGenre}{' // '}{game.subGenre || 'ACTION'}
+                          {formatGameGenre(game)?.replace(' / ', ' // ') ?? 'ACTION'}
                         </p>
                         <p className="font-mono text-[10px] uppercase text-white/60 tracking-wider mt-1">
                           {cleanMetadataValue(game.publisher?.name) || 'Unknown'}{' _ '}{cleanMetadataValue(game.developer?.name) || 'Unknown'}{' // '}{game.year || '----'}
@@ -81,13 +128,12 @@ export function CyberpunkDetailLayout({ vm }: { vm: DetailViewModel }) {
                           onClick={() => {
                             document.getElementById('play-game-btn')?.click();
                           }}
-                          className={`bg-[#ff003c] hover:bg-white text-black px-6 py-2.5 font-mono font-black text-xs transition-all flex items-center gap-2 border-0 uppercase rounded-none cursor-pointer ${
+                          className={`bg-[#ff003c] hover:bg-white text-black px-6 py-2.5 font-mono font-black text-xs transition-all flex items-center gap-2 border-0 uppercase rounded-none cursor-pointer active:translate-y-0.5 active:brightness-90 disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:bg-[#ff003c] ${
                             nav.isFocused('play') ? 'ring-2 ring-[#00f0ff] shadow-[0_0_12px_#00f0ff]' : ''
                           }`}
                         >
                           <Icon icon={ExternalLink} size="sm" />
-                          {t('detail.externalLaunch')}
-                          {configuredEmulatorName ? <span className="font-bold">· {configuredEmulatorName}</span> : null}
+                          {configuredEmulatorName ? t('detail.launchWith', { emulator: configuredEmulatorName }) : t('detail.externalLaunch')}
                         </button>
                         {canPlayEmbedded && (
                           <button
@@ -95,7 +141,7 @@ export function CyberpunkDetailLayout({ vm }: { vm: DetailViewModel }) {
                             onClick={() => {
                               document.getElementById('play-browser-btn')?.click();
                             }}
-                            className={`flex items-center gap-2 border border-[#00f0ff]/40 hover:border-[#00f0ff] text-[#00f0ff] bg-black/80 px-6 py-2.5 font-mono font-black text-xs uppercase transition-all rounded-none cursor-pointer ${
+                            className={`flex items-center gap-2 border border-[#00f0ff]/40 hover:border-[#00f0ff] hover:bg-[#00f0ff]/10 text-[#00f0ff] bg-black/80 px-6 py-2.5 font-mono font-black text-xs uppercase transition-all rounded-none cursor-pointer active:translate-y-0.5 active:bg-[#00f0ff]/20 disabled:cursor-not-allowed disabled:opacity-50 ${
                               nav.isFocused('play-web') ? 'ring-2 ring-[#00f0ff] shadow-[0_0_12px_#00f0ff]' : ''
                             }`}
                           >
@@ -124,44 +170,17 @@ export function CyberpunkDetailLayout({ vm }: { vm: DetailViewModel }) {
                     </div>
 
                     {/* Technical Sidebar */}
-                    <div className="w-1/3 border border-[#353437] shadow-[2px_2px_0_0_#ff003c] bg-[#141417] p-4 flex flex-col justify-between relative rounded-none overflow-hidden">
-                      <div className="flex justify-between items-start font-mono shrink-0">
-                        <div className="text-right">
-                          <div className="text-[10px] text-theme-text-muted/60">{t('detail.region')}</div>
-                          <div className="font-bold text-[#ffb787]">{(cleanMetadataValue(game.vPalNtsc) || (game.isPal ? 'PAL' : 'NTSC')).toUpperCase()}</div>
-                        </div>
-                      </div>
-
+                    <div className="w-1/3 border border-[#353437] border-t-2 border-t-[#ff003c] bg-[#141417] p-4 flex flex-col justify-between relative rounded-none overflow-hidden">
                       {/* Main Scrollable details info */}
                       <div className="flex-1 min-h-0 overflow-y-auto custom-scrollbar my-2 font-mono text-xs space-y-1.5 pr-1">
+                        {gameFacts.filter((fact) => fact.flag === undefined).map((fact) => (
+                          <div key={fact.key} data-fact={fact.key} className="flex justify-between border-b border-white/5 pb-1">
+                            <span className="uppercase tracking-wider text-theme-text-muted">{fact.label}</span>
+                            <span className="font-bold text-right truncate max-w-[130px]" title={fact.value}>{fact.value}</span>
+                          </div>
+                        ))}
                         <div className="flex justify-between border-b border-white/5 pb-1">
-                          <span className="text-theme-text-muted/60">{t('detail.versionBy')}</span>
-                          <span className="font-bold text-right truncate max-w-[130px]">{cleanMetadataValue(game.versionBy) || 'Unknown'}</span>
-                        </div>
-                        <div className="flex justify-between border-b border-white/5 pb-1">
-                          <span className="text-theme-text-muted/60">PAL/NTSC</span>
-                          <span className="font-bold">{cleanMetadataValue(game.vPalNtsc) || (game.isPal ? 'PAL' : 'NTSC')}</span>
-                        </div>
-                        <div className="flex justify-between border-b border-white/5 pb-1">
-                          <span className="text-theme-text-muted/60">{t('detail.size')}</span>
-                          <span className="font-bold">{cleanMetadataValue(game.vLength) ? `${game.vLength} ${t('detail.blocks')}` : '---'}</span>
-                        </div>
-                        <div className="flex justify-between border-b border-white/5 pb-1">
-                          <span className="text-theme-text-muted/60">{t('detail.trainers')}</span>
-                          <span className="font-bold">{cleanMetadataValue(game.vTrainers) || '0'}</span>
-                        </div>
-                        <div className="flex justify-between border-b border-white/5 pb-1">
-                          <span className="text-theme-text-muted/60">{t('detail.releaseYear')}</span>
-                          <span className="font-bold">{game.year || '---'}</span>
-                        </div>
-                        <div className="flex justify-between border-b border-white/5 pb-1">
-                          <span className="text-theme-text-muted/60">{t('detail.developer')}</span>
-                          <span className="font-bold text-[#ffb3b2] truncate max-w-[130px]" title={cleanMetadataValue(game.developer?.name) || '---'}>
-                            {cleanMetadataValue(game.developer?.name) || '---'}
-                          </span>
-                        </div>
-                        <div className="flex justify-between border-b border-white/5 pb-1">
-                          <span className="text-theme-text-muted/60">{t('detail.soundtrack')}</span>
+                          <span className="uppercase tracking-wider text-theme-text-muted">{t('detail.soundtrack')}</span>
                           <span className="font-bold truncate max-w-[130px]" title={cleanMetadataValue(game.musician?.name) || '---'}>
                             {cleanMetadataValue(game.musician?.name) || '---'}
                           </span>
@@ -170,30 +189,14 @@ export function CyberpunkDetailLayout({ vm }: { vm: DetailViewModel }) {
 
                       {/* Status indicators from screenshot */}
                       <div className="border border-white/10 bg-black/30 p-2 text-[9px] font-mono grid grid-cols-2 gap-x-2 gap-y-1 shrink-0 mb-2">
-                        <div className="flex justify-between items-center">
-                          <span className="text-theme-text-muted/60">{t('detail.loadingScreen')}</span>
-                          <span className={game.vLoadingScreen === true ? 'text-emerald-400 font-bold' : 'text-rose-400 font-bold'}>
-                            {game.vLoadingScreen === true ? `✓ ${t('common.yes').toUpperCase()}` : `✗ ${t('common.no').toUpperCase()}`}
-                          </span>
-                        </div>
-                        <div className="flex justify-between items-center">
-                          <span className="text-theme-text-muted/60">{t('detail.highScoreSaver')}</span>
-                          <span className={game.vHighScoreSaver === true ? 'text-emerald-400 font-bold' : 'text-rose-400 font-bold'}>
-                            {game.vHighScoreSaver === true ? `✓ ${t('common.yes').toUpperCase()}` : `✗ ${t('common.no').toUpperCase()}`}
-                          </span>
-                        </div>
-                        <div className="flex justify-between items-center">
-                          <span className="text-theme-text-muted/60">{t('detail.includedDocs')}</span>
-                          <span className={game.vIncludedDocs === true ? 'text-emerald-400 font-bold' : 'text-rose-400 font-bold'}>
-                            {game.vIncludedDocs === true ? `✓ ${t('common.yes').toUpperCase()}` : `✗ ${t('common.no').toUpperCase()}`}
-                          </span>
-                        </div>
-                        <div className="flex justify-between items-center">
-                          <span className="text-theme-text-muted/60">{t('detail.trueDriveEmul')}</span>
-                          <span className={game.vTrueDriveEmu === true ? 'text-emerald-400 font-bold' : 'text-rose-400 font-bold'}>
-                            {game.vTrueDriveEmu === true ? `✓ ${t('common.yes').toUpperCase()}` : `✗ ${t('common.no').toUpperCase()}`}
-                          </span>
-                        </div>
+                        {gameFacts.filter((fact) => fact.flag !== undefined).map((fact) => (
+                          <div key={fact.key} data-fact={fact.key} className="flex justify-between items-center">
+                            <span className="uppercase tracking-wider text-theme-text-muted">{fact.label}</span>
+                            <span className={fact.flag ? 'text-emerald-400 font-bold' : 'text-rose-400 font-bold'}>
+                              {fact.flag ? '✓' : '✗'} {fact.value.toUpperCase()}
+                            </span>
+                          </div>
+                        ))}
                       </div>
 
                     </div>
@@ -202,32 +205,10 @@ export function CyberpunkDetailLayout({ vm }: { vm: DetailViewModel }) {
                   {/* Bento Bottom Row (Media Gallery or Extras + Tabs & Music Player) */}
                   <div className="flex min-h-0 w-full" style={{ gap: panelGap }}>
                     {/* Media Gallery / Extras Left Panel */}
-                    {visibleTab === 'game' ? (
+                    {!showExtras ? (
                       /* Media Gallery */
-                      <div className="w-1/2 border border-[#353437] shadow-[2px_2px_0_0_#ff003c] bg-[#141417] p-4 flex flex-col gap-2 rounded-none">
-                        <div className="border-b border-white/10 pb-2 flex items-center justify-between">
-                          <SectionHeading title={t('detail.media')} />
-                          <div className="flex gap-1.5 flex-wrap">
-                            {availableMedia.map((mediaItem) => {
-                              const zone = ('media-' + mediaItem.id) as DetailZone;
-                              const isActive = activeMedia === mediaItem.id;
-                              return (
-                                <button
-                                  key={mediaItem.id}
-                                  type="button"
-                                  onClick={() => { setSelectedMedia(mediaItem.id); nav.setFocusedZone(zone); }}
-                                  className={`rounded-none border px-2 py-0.5 text-[9px] font-mono font-black uppercase tracking-wider transition-all ${
-                                    isActive
-                                      ? 'bg-[#ff003c] text-black border-[#ff003c]'
-                                      : 'border-white/10 bg-black/30 text-theme-text-muted hover:border-[#ff003c] hover:text-white'
-                                  } ${nav.focusCls(zone)}`}
-                                >
-                                  {mediaItem.label}
-                                </button>
-                              );
-                            })}
-                          </div>
-                        </div>
+                      <div className="w-1/2 border border-[#353437] border-t-2 border-t-[#ff003c] bg-[#141417] p-4 flex flex-col gap-2 rounded-none">
+                        {mediaStrip}
 
                         {/* Main Preview */}
                         <div className="min-h-0 flex-1 relative">
@@ -277,12 +258,13 @@ export function CyberpunkDetailLayout({ vm }: { vm: DetailViewModel }) {
                     ) : (
                       /* Extras Detail */
                       <div
-                        className={`w-1/2 border border-[#353437] shadow-[2px_2px_0_0_#ff003c] bg-[#141417] p-4 flex flex-col min-h-0 rounded-none overflow-hidden transition-all ${
+                        className={`w-1/2 border border-[#353437] border-t-2 border-t-[#ff003c] bg-[#141417] p-4 flex flex-col min-h-0 rounded-none overflow-hidden transition-all ${
                           nav.isFocused('media-extras') ? 'ring-2 ring-[#00f0ff] shadow-[0_0_12px_#00f0ff]' : ''
                         }`}
                       >
-                        <SectionHeading title={t('detail.extras')} />
-                        <div className="flex-1 min-h-0 overflow-y-auto custom-scrollbar mt-2 pr-1">
+                        {mediaStrip}
+                        {/* The panel's one scroll area: viewer, thumbnails and documents at natural height. */}
+                        <div data-testid="extras-scroll-area" className={`${EXTRAS_SCROLL_AREA_CLASS} mt-2 pr-1`}>
                           <ExtrasDetail
                             game={game}
                             extras={archiveExtras}
@@ -301,7 +283,7 @@ export function CyberpunkDetailLayout({ vm }: { vm: DetailViewModel }) {
                     {/* Tabs & Music Player */}
                     <div className="w-1/2 flex flex-col" style={{ gap: panelGap }}>
                       {/* Tabbed Utility */}
-                      <div className="flex-1 border border-[#353437] shadow-[2px_2px_0_0_#ff003c] bg-[#141417] flex flex-col rounded-none overflow-hidden">
+                      <div className="flex-1 border border-[#353437] border-t-2 border-t-[#ff003c] bg-[#141417] flex flex-col rounded-none overflow-hidden">
                         <SidebarTabs
                           label={t('detail.tabsLabel')}
                           tabs={[
@@ -413,7 +395,7 @@ export function CyberpunkDetailLayout({ vm }: { vm: DetailViewModel }) {
 
                       {/* Soundtrack Module */}
                       {showSoundtrack && (
-                        <div className="h-40 shrink-0 border border-[#353437] shadow-[2px_2px_0_0_#ff003c] bg-[#141417] p-4 flex items-center gap-6 overflow-hidden rounded-none relative">
+                        <div className="h-40 shrink-0 border border-[#353437] border-t-2 border-t-[#ff003c] bg-[#141417] p-4 flex items-center gap-6 overflow-hidden rounded-none relative">
                           <div className="w-24 h-24 bg-black/30 flex items-center justify-center relative border border-white/5 shrink-0">
                             {/* CD Disc Pulsing SVG Icon */}
                             <svg className="w-14 h-14 text-[#ff003c] animate-pulse" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5">

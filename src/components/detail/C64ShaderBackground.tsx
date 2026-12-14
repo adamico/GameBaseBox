@@ -36,18 +36,26 @@ float random(vec2 st) {
     return fract(sin(dot(st.xy, vec2(12.9898,78.233))) * 43758.5453123);
 }
 
+// Tones the stripes down so they stay a backdrop: partly desaturated, then
+// blended most of the way towards a near-black base.
+vec3 tone(vec3 color) {
+    float gray = dot(color, vec3(0.299, 0.587, 0.114));
+    vec3 muted = mix(vec3(gray), color, 0.6);
+    return mix(vec3(0.06, 0.06, 0.08), muted, 0.32);
+}
+
 void main() {
     vec2 uv = v_texCoord;
     vec3 c64_blue = vec3(0.259, 0.251, 0.655);
     vec3 c64_ltblue = vec3(0.439, 0.431, 0.855);
     float num_stripes = 40.0;
     float stripe_id = floor(uv.y * num_stripes);
-    float speed = random(vec2(stripe_id, 1.0)) * 2.0 + 1.0;
+    float speed = random(vec2(stripe_id, 1.0)) * 0.3 + 0.15;
     float offset = u_time * speed;
     float pattern = sin(stripe_id * 0.5 + offset);
-    float noise = random(vec2(uv.y, u_time)) * 0.1;
-    vec3 final_color = mix(c64_blue, c64_ltblue, step(0.2, pattern + noise));
-    float scanline = sin(uv.y * u_resolution.y * 1.5) * 0.05;
+    float noise = random(vec2(stripe_id, 3.0)) * 0.1;
+    vec3 final_color = tone(mix(c64_blue, c64_ltblue, step(0.2, pattern + noise)));
+    float scanline = sin(uv.y * u_resolution.y * 1.5) * 0.02;
     final_color -= scanline;
     gl_FragColor = vec4(final_color, 1.0);
 }`;
@@ -59,6 +67,14 @@ uniform vec2 u_resolution;
 
 float random(vec2 st) {
     return fract(sin(dot(st.xy, vec2(12.9898, 78.233))) * 43758.5453123);
+}
+
+// Tones the stripes down so they stay a backdrop: partly desaturated, then
+// blended most of the way towards a near-black base.
+vec3 tone(vec3 color) {
+    float gray = dot(color, vec3(0.299, 0.587, 0.114));
+    vec3 muted = mix(vec3(gray), color, 0.6);
+    return mix(vec3(0.06, 0.06, 0.08), muted, 0.32);
 }
 
 vec3 getC64Color(float val) {
@@ -84,15 +100,13 @@ vec3 getC64Color(float val) {
 void main() {
     vec2 uv = v_texCoord;
     float num_stripes = 48.0;
-    float time_scale = u_time * 12.0;
+    float time_scale = u_time * 1.2;
     float stripe_y = uv.y * num_stripes;
     float scroll = time_scale;
     float noise_val = sin(floor(stripe_y) * 0.35 + time_scale * 0.5);
     float color_index = floor(stripe_y + scroll + noise_val * 4.0);
-    vec3 final_color = getC64Color(color_index);
-    float noise = random(vec2(uv.y, u_time)) * 0.04;
-    final_color += vec3(noise);
-    float scanline = sin(uv.y * u_resolution.y * 1.5) * 0.05;
+    vec3 final_color = tone(getC64Color(color_index));
+    float scanline = sin(uv.y * u_resolution.y * 1.5) * 0.02;
     final_color -= scanline;
     gl_FragColor = vec4(final_color, 1.0);
 }`;
@@ -147,6 +161,8 @@ void main() {
     const uResolutionLoc = gl.getUniformLocation(program, 'u_resolution');
 
     let animationFrameId: number;
+    // With reduced motion, draw one frame and keep it still.
+    const stillFrame = typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
     const syncSize = () => {
       if (!canvas) return;
@@ -182,7 +198,7 @@ void main() {
         gl.uniform2f(uResolutionLoc, canvas.width, canvas.height);
       }
       gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
-      animationFrameId = requestAnimationFrame(render);
+      if (!stillFrame) animationFrameId = requestAnimationFrame(render);
     };
 
     animationFrameId = requestAnimationFrame(render);

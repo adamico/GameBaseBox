@@ -210,6 +210,45 @@ html[data-theme="c64-edition"] .letter-jump-bar button.text-blue-400 {
   padding-bottom: 0.35rem;
 }
 
+/*
+ * Scrolling panels. Without a styled scrollbar, WebKitGTK (the Linux Tauri
+ * window) draws an overlay bar on top of the panel's content. A styled
+ * ::-webkit-scrollbar takes its own space instead, and the padding keeps a gap
+ * between the bar and the content. Unlayered, so it wins over utilities.
+ */
+/*
+ * Scrolling panels. Without a styled scrollbar, WebKitGTK (the Linux Tauri
+ * window) draws an overlay bar on top of the panel's content. A styled
+ * ::-webkit-scrollbar takes its own space instead, and the padding keeps a gap
+ * between the bar and the content. Unlayered, so it wins over utilities.
+ */
+.custom-scrollbar {
+  scrollbar-gutter: stable;
+  padding-inline-end: 0.5rem;
+}
+/* The standard properties switch off the ::-webkit-scrollbar styles in Chrome
+   and WebKit, so only use them where those don't exist (Firefox). */
+@supports not selector(::-webkit-scrollbar) {
+  .custom-scrollbar {
+    scrollbar-width: thin;
+    scrollbar-color: var(--theme-outline) transparent;
+  }
+}
+.custom-scrollbar::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+.custom-scrollbar::-webkit-scrollbar-track {
+  background: transparent;
+}
+.custom-scrollbar::-webkit-scrollbar-thumb {
+  background: var(--theme-outline);
+  border-radius: 9999px;
+}
+.custom-scrollbar::-webkit-scrollbar-thumb:hover {
+  background: var(--theme-primary);
+}
+
 .custom-scrollbar-hidden, .no-scrollbar {
   -ms-overflow-style: none !important;
   scrollbar-width: none !important;

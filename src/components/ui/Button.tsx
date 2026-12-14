@@ -46,8 +46,17 @@ export const FOCUS_RING_INSET =
  */
 export const FOCUS_RING_SHOWN = 'outline-solid outline-2 outline-offset-2 outline-[var(--theme-primary)]';
 
+/**
+ * Disabled looks inactive whatever the variant: no fill, a dashed outline and
+ * muted text. `aria-disabled` gets the same look for buttons that stay
+ * focusable so a Tooltip can explain why (they keep hover but do nothing).
+ */
+const DISABLED =
+  'disabled:pointer-events-none disabled:cursor-not-allowed disabled:border-dashed disabled:border-[var(--theme-outline)] disabled:bg-transparent disabled:text-[var(--theme-text-muted)] ' +
+  'aria-disabled:cursor-not-allowed aria-disabled:border-dashed aria-disabled:border-[var(--theme-outline)] aria-disabled:bg-transparent aria-disabled:text-[var(--theme-text-muted)] aria-disabled:filter-none';
+
 const BASE =
-  `inline-flex shrink-0 cursor-pointer select-none items-center justify-center gap-2 whitespace-nowrap rounded-[var(--theme-radius-lg)] border font-bold transition-colors ${FOCUS_RING} active:brightness-90 disabled:pointer-events-none disabled:cursor-not-allowed disabled:opacity-50`;
+  `inline-flex shrink-0 cursor-pointer select-none items-center justify-center gap-2 whitespace-nowrap rounded-[var(--theme-radius-lg)] border font-bold transition-colors ${FOCUS_RING} active:brightness-90 ${DISABLED}`;
 
 const VARIANT: Record<ButtonVariant, string> = {
   primary:
@@ -60,8 +69,10 @@ const VARIANT: Record<ButtonVariant, string> = {
   // so the selected one always stands out.
   toggle:
     'border-transparent bg-transparent text-[var(--theme-text-muted)] aria-[pressed=false]:hover:border-[var(--theme-outline)] aria-[pressed=false]:hover:text-[var(--theme-text)] aria-pressed:border-[var(--theme-primary)] aria-pressed:bg-[var(--theme-primary)] aria-pressed:text-[var(--theme-background)]',
+  // A solid fill, so it still reads as a button when disabled (an outline at
+  // half opacity looked like a label).
   destructive:
-    'border-[var(--theme-tertiary)] bg-transparent text-[var(--theme-tertiary)] hover:bg-[var(--theme-tertiary)] hover:text-[var(--theme-background)]',
+    'border-[var(--theme-tertiary)] bg-[var(--theme-tertiary)] text-[var(--theme-background)] hover:brightness-110',
 };
 
 export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {

@@ -81,6 +81,9 @@ test('Reset overrides is disabled until the game has an Emulation override', asy
   const dialog = await openEmulationSettings(page);
   const reset = dialog.getByRole('button', { name: 'Reset overrides' });
   await expect(reset).toBeDisabled();
+  // Disabled but still explained: hovering says why there is nothing to reset.
+  await reset.hover();
+  await expect(page.getByRole('tooltip')).toHaveText(/Nothing to reset/);
   await dialog.getByLabel('Region', { exact: true }).selectOption('ntsc');
   await expect(reset).toBeEnabled();
   await reset.click();

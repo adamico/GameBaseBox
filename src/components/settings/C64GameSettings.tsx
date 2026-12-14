@@ -8,6 +8,9 @@ import type { C64Layers, C64Overrides, C64Resolved } from '../../types/c64';
 import { C64OverridesEditor } from './C64OverridesEditor';
 import { useGamepad } from '../../hooks/useGamepad';
 import { Dialog } from '../ui/Dialog';
+import { Button } from '../ui/Button';
+import { Icon } from '../ui/Icon';
+import { SlidersHorizontal } from 'lucide-react';
 import { useTranslation } from '../../i18n';
 
 function GameEditor({ gameId, layers, onChange }: { gameId: string; layers: C64Layers; onChange: (value: C64Overrides) => void }) {
@@ -61,8 +64,12 @@ export function C64GameSettings({ gameId, className }: { gameId: string; classNa
     updateSettings({ c64Emulation: { ...preferences, global: preferences?.global ?? {}, games } });
   };
   return <>
-    <button id="c64-emulation-settings" type="button" aria-haspopup="dialog" aria-expanded={open} onClick={() => setOpen(true)}
-      className={`min-h-11 rounded-theme border border-theme-outline-variant bg-theme-surface/60 px-3 text-xs font-semibold text-theme-text focus-visible:outline-2 focus-visible:outline-theme-primary ${className ?? ''}`}>{t('emulation.button')}</button>
+    {/* Matches the Detail top bar's other buttons (Library, tabs). */}
+    <Button id="c64-emulation-settings" variant="secondary" size="sm" aria-haspopup="dialog" aria-expanded={open} onClick={() => setOpen(true)}
+      className={`uppercase tracking-[0.18em] ${className ?? ''}`}>
+      <Icon icon={SlidersHorizontal} size="sm" />
+      <span>{t('emulation.button')}</span>
+    </Button>
     {open && <Dialog title={t('emulation.dialogTitle')} onClose={() => setOpen(false)}><div id={id} className="space-y-3">
       <ControllerNavigation />
       <GameEditor gameId={gameId} layers={layers} onChange={save} />
