@@ -463,6 +463,25 @@
     "romHelp": "Valitse ruotsi tai tanska vain niille näppäimistöille tehdyille peleille.",
     "romStandard": "Vakio",
     "romSwedish": "Ruotsi",
-    "romDanish": "Tanska"
+    "romDanish": "Tanska",
+    "viceCheck": "Tarkista VICE-yhteensopivuus",
+    "viceChecking": "Tarkistetaan VICEä…",
+    "viceInfo": "{version} · Levyaseman valitsimet: {drive} · Virtuaalilaitteet: {virtual}",
+    "retroarchConfig": "RetroArchin asetustiedosto (valinnainen)",
+    "retroarchConfigPlaceholder": "Tunnista retroarch.cfg automaattisesti",
+    "vic20": {
+      "dialogTitle": "VIC-20-emulointiasetukset",
+      "advanced": "VIC-20:n RetroArch-lisäasetukset",
+      "memoryLabel": "Muistilaajennus",
+      "memoryHelp": "VIC-20:een liitettävää lisämuistia. Useimmat pelit eivät tarvitse sitä; jotkin vaativat tietyn koon.",
+      "memoryNone": "Laajentamaton",
+      "memory3k": "3 KB (lohko 0)",
+      "memory8k": "8 KB (lohko 1)",
+      "memory16k": "16 KB (lohkot 1–2)",
+      "memory24k": "24 KB (lohkot 1–3)",
+      "memoryAll": "32 KB (kaikki lohkot)",
+      "memoryBlocks": "Lohkot {blocks}",
+      "cartridge": "Kasetti: {slots}, pelin GameBase-käynnistysohjeista"
+    }
   }
 }

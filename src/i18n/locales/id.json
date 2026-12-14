@@ -463,6 +463,25 @@
     "romHelp": "Pilih Swedia atau Denmark hanya untuk game yang dibuat untuk keyboard tersebut.",
     "romStandard": "Standar",
     "romSwedish": "Swedia",
-    "romDanish": "Denmark"
+    "romDanish": "Denmark",
+    "viceCheck": "Periksa kompatibilitas VICE",
+    "viceChecking": "Memeriksa VICE…",
+    "viceInfo": "{version} · Sakelar drive: {drive} · Perangkat virtual: {virtual}",
+    "retroarchConfig": "File konfigurasi RetroArch (opsional)",
+    "retroarchConfigPlaceholder": "Deteksi retroarch.cfg otomatis",
+    "vic20": {
+      "dialogTitle": "Pengaturan emulasi VIC-20",
+      "advanced": "Pengaturan RetroArch lanjutan VIC-20",
+      "memoryLabel": "Ekspansi memori",
+      "memoryHelp": "RAM tambahan yang dipasang di VIC-20. Sebagian besar game tidak memerlukannya; beberapa butuh ukuran tertentu.",
+      "memoryNone": "Tanpa ekspansi",
+      "memory3k": "3 KB (blok 0)",
+      "memory8k": "8 KB (blok 1)",
+      "memory16k": "16 KB (blok 1–2)",
+      "memory24k": "24 KB (blok 1–3)",
+      "memoryAll": "32 KB (semua blok)",
+      "memoryBlocks": "Blok {blocks}",
+      "cartridge": "Kartrid: {slots}, dari instruksi peluncuran GameBase game ini"
+    }
   }
 }

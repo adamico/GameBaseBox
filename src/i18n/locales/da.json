@@ -463,6 +463,25 @@
     "romHelp": "Vælg svensk eller dansk kun til spil lavet til de tastaturer.",
     "romStandard": "Standard",
     "romSwedish": "Svensk",
-    "romDanish": "Dansk"
+    "romDanish": "Dansk",
+    "viceCheck": "Tjek VICE-kompatibilitet",
+    "viceChecking": "Tjekker VICE…",
+    "viceInfo": "{version} · Drevkontakter: {drive} · Virtuelle enheder: {virtual}",
+    "retroarchConfig": "RetroArch-konfigurationsfil (valgfri)",
+    "retroarchConfigPlaceholder": "Find retroarch.cfg automatisk",
+    "vic20": {
+      "dialogTitle": "VIC-20-emuleringsindstillinger",
+      "advanced": "Avancerede RetroArch-indstillinger for VIC-20",
+      "memoryLabel": "Hukommelsesudvidelse",
+      "memoryHelp": "Ekstra RAM sat i VIC-20. De fleste spil behøver ingen; nogle kræver en bestemt størrelse.",
+      "memoryNone": "Uudvidet",
+      "memory3k": "3 KB (blok 0)",
+      "memory8k": "8 KB (blok 1)",
+      "memory16k": "16 KB (blokke 1–2)",
+      "memory24k": "24 KB (blokke 1–3)",
+      "memoryAll": "32 KB (alle blokke)",
+      "memoryBlocks": "Blokke {blocks}",
+      "cartridge": "Cartridge: {slots}, fra spillets GameBase-startinstruktioner"
+    }
   }
 }

@@ -463,6 +463,25 @@
     "romHelp": "Επιλέξτε σουηδικό ή δανικό μόνο για παιχνίδια φτιαγμένα για αυτά τα πληκτρολόγια.",
     "romStandard": "Τυπικό",
     "romSwedish": "Σουηδικό",
-    "romDanish": "Δανικό"
+    "romDanish": "Δανικό",
+    "viceCheck": "Έλεγχος συμβατότητας VICE",
+    "viceChecking": "Έλεγχος VICE…",
+    "viceInfo": "{version} · Διακόπτες μονάδας δίσκου: {drive} · Εικονικές συσκευές: {virtual}",
+    "retroarchConfig": "Αρχείο ρυθμίσεων RetroArch (προαιρετικό)",
+    "retroarchConfigPlaceholder": "Αυτόματος εντοπισμός retroarch.cfg",
+    "vic20": {
+      "dialogTitle": "Ρυθμίσεις εξομοίωσης VIC-20",
+      "advanced": "Προηγμένες ρυθμίσεις RetroArch για VIC-20",
+      "memoryLabel": "Επέκταση μνήμης",
+      "memoryHelp": "Επιπλέον RAM συνδεδεμένη στο VIC-20. Τα περισσότερα παιχνίδια δεν τη χρειάζονται· κάποια θέλουν συγκεκριμένο μέγεθος.",
+      "memoryNone": "Χωρίς επέκταση",
+      "memory3k": "3 KB (μπλοκ 0)",
+      "memory8k": "8 KB (μπλοκ 1)",
+      "memory16k": "16 KB (μπλοκ 1–2)",
+      "memory24k": "24 KB (μπλοκ 1–3)",
+      "memoryAll": "32 KB (όλα τα μπλοκ)",
+      "memoryBlocks": "Μπλοκ {blocks}",
+      "cartridge": "Κασέτα: {slots}, από τις οδηγίες εκκίνησης GameBase του παιχνιδιού"
+    }
   }
 }

@@ -1,7 +1,9 @@
 import { useState } from 'react';
 import { checkVic20Vice } from '../../lib/tauri-bridge';
+import { useTranslation } from '../../i18n';
 
 export function Vic20ViceCheck({ executablePath }: { executablePath: string }) {
+  const { t } = useTranslation();
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState('');
   return <div className="space-y-2">
@@ -10,10 +12,10 @@ export function Vic20ViceCheck({ executablePath }: { executablePath: string }) {
         setBusy(true);
         try {
           const info = await checkVic20Vice(executablePath);
-          setMessage(`${info.version} · Drive switches: ${info.driveSwitches} · Virtual devices: ${info.virtualDeviceSwitches}`);
+          setMessage(t('emulation.viceInfo', { version: info.version, drive: info.driveSwitches, virtual: info.virtualDeviceSwitches }));
         } catch (error) { setMessage(String(error)); }
         finally { setBusy(false); }
-      }}>{busy ? 'Checking VICE…' : 'Check VICE compatibility'}</button>
+      }}>{busy ? t('emulation.viceChecking') : t('emulation.viceCheck')}</button>
     {message && <p role="status" className="text-xs leading-relaxed text-theme-text-muted">{message}</p>}
   </div>;
 }

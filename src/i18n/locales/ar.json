@@ -463,6 +463,25 @@
     "romHelp": "اختر السويدية أو الدنماركية فقط للألعاب المصممة لتلك اللوحات.",
     "romStandard": "قياسي",
     "romSwedish": "سويدي",
-    "romDanish": "دنماركي"
+    "romDanish": "دنماركي",
+    "viceCheck": "التحقق من توافق VICE",
+    "viceChecking": "جارٍ التحقق من VICE…",
+    "viceInfo": "{version} · مفاتيح محرك الأقراص: {drive} · الأجهزة الافتراضية: {virtual}",
+    "retroarchConfig": "ملف إعدادات RetroArch (اختياري)",
+    "retroarchConfigPlaceholder": "اكتشاف retroarch.cfg تلقائيًا",
+    "vic20": {
+      "dialogTitle": "إعدادات محاكاة VIC-20",
+      "advanced": "إعدادات RetroArch المتقدمة لـ VIC-20",
+      "memoryLabel": "توسعة الذاكرة",
+      "memoryHelp": "ذاكرة RAM إضافية تُركَّب في VIC-20. معظم الألعاب لا تحتاجها؛ وبعضها يحتاج حجمًا محددًا.",
+      "memoryNone": "بدون توسعة",
+      "memory3k": "3 KB (الكتلة 0)",
+      "memory8k": "8 KB (الكتلة 1)",
+      "memory16k": "16 KB (الكتل 1–2)",
+      "memory24k": "24 KB (الكتل 1–3)",
+      "memoryAll": "32 KB (كل الكتل)",
+      "memoryBlocks": "الكتل {blocks}",
+      "cartridge": "الخرطوشة: {slots}, من تعليمات تشغيل GameBase للعبة"
+    }
   }
 }

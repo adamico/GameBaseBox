@@ -463,6 +463,25 @@
     "romHelp": "Alege suedeză sau daneză doar pentru jocuri făcute pentru acele tastaturi.",
     "romStandard": "Standard",
     "romSwedish": "Suedeză",
-    "romDanish": "Daneză"
+    "romDanish": "Daneză",
+    "viceCheck": "Verifică compatibilitatea VICE",
+    "viceChecking": "Se verifică VICE…",
+    "viceInfo": "{version} · Comutatoare unitate: {drive} · Dispozitive virtuale: {virtual}",
+    "retroarchConfig": "Fișier de configurare RetroArch (opțional)",
+    "retroarchConfigPlaceholder": "Detectează automat retroarch.cfg",
+    "vic20": {
+      "dialogTitle": "Setări de emulare VIC-20",
+      "advanced": "Setări RetroArch avansate pentru VIC-20",
+      "memoryLabel": "Extensie de memorie",
+      "memoryHelp": "RAM suplimentar conectat la VIC-20. Majoritatea jocurilor nu au nevoie; unele cer o anumită dimensiune.",
+      "memoryNone": "Fără extensie",
+      "memory3k": "3 KB (blocul 0)",
+      "memory8k": "8 KB (blocul 1)",
+      "memory16k": "16 KB (blocurile 1–2)",
+      "memory24k": "24 KB (blocurile 1–3)",
+      "memoryAll": "32 KB (toate blocurile)",
+      "memoryBlocks": "Blocurile {blocks}",
+      "cartridge": "Cartuș: {slots}, din instrucțiunile de pornire GameBase ale jocului"
+    }
   }
 }

@@ -463,6 +463,25 @@
     "romHelp": "Švédsku alebo dánsku zvoľte len pre hry určené pre tieto klávesnice.",
     "romStandard": "Štandardná",
     "romSwedish": "Švédska",
-    "romDanish": "Dánska"
+    "romDanish": "Dánska",
+    "viceCheck": "Skontrolovať kompatibilitu VICE",
+    "viceChecking": "Kontroluje sa VICE…",
+    "viceInfo": "{version} · Prepínače mechaniky: {drive} · Virtuálne zariadenia: {virtual}",
+    "retroarchConfig": "Konfiguračný súbor RetroArch (voliteľné)",
+    "retroarchConfigPlaceholder": "Automaticky nájsť retroarch.cfg",
+    "vic20": {
+      "dialogTitle": "Nastavenia emulácie VIC-20",
+      "advanced": "Pokročilé nastavenia RetroArch pre VIC-20",
+      "memoryLabel": "Rozšírenie pamäte",
+      "memoryHelp": "Prídavná RAM pripojená k VIC-20. Väčšina hier ju nepotrebuje, niektoré vyžadujú konkrétnu veľkosť.",
+      "memoryNone": "Bez rozšírenia",
+      "memory3k": "3 KB (blok 0)",
+      "memory8k": "8 KB (blok 1)",
+      "memory16k": "16 KB (bloky 1–2)",
+      "memory24k": "24 KB (bloky 1–3)",
+      "memoryAll": "32 KB (všetky bloky)",
+      "memoryBlocks": "Bloky {blocks}",
+      "cartridge": "Cartridge: {slots}, z pokynov na spustenie GameBase pre hru"
+    }
   }
 }

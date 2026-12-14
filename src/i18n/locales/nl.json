@@ -463,6 +463,25 @@
     "romHelp": "Kies Zweeds of Deens alleen voor spellen gemaakt voor die toetsenborden.",
     "romStandard": "Standaard",
     "romSwedish": "Zweeds",
-    "romDanish": "Deens"
+    "romDanish": "Deens",
+    "viceCheck": "VICE-compatibiliteit controleren",
+    "viceChecking": "VICE controleren…",
+    "viceInfo": "{version} · Stationsopties: {drive} · Virtuele apparaten: {virtual}",
+    "retroarchConfig": "RetroArch-configuratiebestand (optioneel)",
+    "retroarchConfigPlaceholder": "retroarch.cfg automatisch vinden",
+    "vic20": {
+      "dialogTitle": "VIC-20-emulatie-instellingen",
+      "advanced": "Geavanceerde RetroArch-instellingen voor VIC-20",
+      "memoryLabel": "Geheugenuitbreiding",
+      "memoryHelp": "Extra RAM in de VIC-20. De meeste spellen hebben het niet nodig; sommige vragen een bepaalde grootte.",
+      "memoryNone": "Niet uitgebreid",
+      "memory3k": "3 KB (blok 0)",
+      "memory8k": "8 KB (blok 1)",
+      "memory16k": "16 KB (blokken 1–2)",
+      "memory24k": "24 KB (blokken 1–3)",
+      "memoryAll": "32 KB (alle blokken)",
+      "memoryBlocks": "Blokken {blocks}",
+      "cartridge": "Cartridge: {slots}, uit de GameBase-startinstructies van het spel"
+    }
   }
 }
