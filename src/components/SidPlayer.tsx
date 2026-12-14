@@ -1,6 +1,8 @@
 "use client";
 
 import { useState, useEffect } from 'react';
+import { Download } from 'lucide-react';
+import { Icon } from './ui/Icon';
 import { useSettings } from '../contexts/SettingsContext';
 import { useTheme } from '../contexts/ThemeContext';
 import { downloadMediaAsset, resolveMediaPath, getMediaUrl } from '../lib/tauri-bridge';
@@ -227,11 +229,11 @@ export function SidPlayer({ filename, audioUrl, compact = false }: SidPlayerProp
           ) : (
             <button
               id="sid-play-btn"
-              className="px-2.5 py-1 text-[10px] rounded border border-theme-primary bg-theme-primary-container text-theme-primary font-bold uppercase hover:brightness-110 disabled:opacity-50"
+              className="inline-flex items-center gap-1 px-2.5 py-1 text-[10px] rounded border border-theme-primary bg-theme-primary-container text-theme-primary font-bold uppercase hover:brightness-110 disabled:opacity-50"
               onClick={handleScrape}
               disabled={isDownloading}
             >
-              {isDownloading ? 'Scraping...' : '⬇ Scrape'}
+              {isDownloading ? 'Scraping...' : <><Icon icon={Download} size="sm" /> Scrape</>}
             </button>
           )}
           
@@ -419,12 +421,12 @@ export function SidPlayer({ filename, audioUrl, compact = false }: SidPlayerProp
         ) : (
           <button
             id="sid-play-btn"
-            className={`flex shrink-0 items-center justify-center rounded-theme transition-colors border border-theme-primary bg-theme-primary-container text-theme-primary font-bold uppercase tracking-wider hover:brightness-110 disabled:bg-theme-surface disabled:text-theme-text-muted disabled:cursor-not-allowed ${compact ? 'h-8 px-2.5 py-1 text-[10px]' : 'h-10 px-3 py-1 text-xs'}`}
+            className={`flex shrink-0 items-center justify-center gap-1 rounded-theme transition-colors border border-theme-primary bg-theme-primary-container text-theme-primary font-bold uppercase tracking-wider hover:brightness-110 disabled:bg-theme-surface disabled:text-theme-text-muted disabled:cursor-not-allowed ${compact ? 'h-8 px-2.5 py-1 text-[10px]' : 'h-10 px-3 py-1 text-xs'}`}
             onClick={handleScrape}
             disabled={isDownloading}
             title="Download from the High Voltage SID Collection"
           >
-            {isDownloading ? 'Scraping...' : '⬇ Scrape HVSC'}
+            {isDownloading ? 'Scraping...' : <><Icon icon={Download} size="sm" /> Scrape HVSC</>}
           </button>
         )}
 

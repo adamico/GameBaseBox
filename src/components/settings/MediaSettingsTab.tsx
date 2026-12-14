@@ -11,8 +11,6 @@ interface MediaSettingsTabProps extends ContentNavProps {
 export function MediaSettingsTab({
   draft,
   setField,
-  isMouseMode,
-  onMouseFocus,
   isFocused,
 }: MediaSettingsTabProps) {
   const { theme } = useTheme();
@@ -29,7 +27,7 @@ export function MediaSettingsTab({
       <div className={`settings-card p-5 ${theme.effects.steppedBorders ? 'border-2' : 'rounded-theme-xl border'} border-theme-outline-variant bg-theme-surface/30 ${isFocused(0) ? 'settings-card-focused' : ''}`}>
         <label className="group flex cursor-pointer items-center justify-between">
           <div>
-            <div className="flex items-center gap-2 text-sm font-semibold text-theme-text">🔄 {t('settings.imageCycling')}</div>
+            <div className="flex items-center gap-2 text-sm font-semibold text-theme-text">{t('settings.imageCycling')}</div>
             <div className="mt-1 max-w-xl text-[10px] text-theme-text-muted leading-relaxed">
               {t('settings.imageCyclingDescription')}
             </div>
@@ -38,7 +36,6 @@ export function MediaSettingsTab({
             label={t('settings.imageCycling')}
             checked={draft.imageCycling}
             onChange={() => setField('imageCycling', !draft.imageCycling)}
-            onMouseEnter={() => isMouseMode && onMouseFocus(0)}
             focusClassName="focus-idx-0"
             focused={isFocused(0)}
           />
@@ -58,7 +55,6 @@ export function MediaSettingsTab({
             <button
               key={anim.value}
               onClick={() => setField('imageAnimation', anim.value)}
-              onMouseEnter={() => isMouseMode && onMouseFocus(anim.idx)}
               className={`focus-idx-${anim.idx} rounded-theme px-6 py-1.5 text-[10px] font-black uppercase tracking-widest transition-all ${
                 (draft.imageAnimation === anim.value && ![1, 2].some(isFocused)) || isFocused(anim.idx)
                   ? 'bg-theme-primary text-theme-surface shadow-lg'

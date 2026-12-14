@@ -214,9 +214,8 @@ export function DatabaseSetupView({
                   value={selectedPlatformId}
                   onChange={(event) => onPlatformSelect(event.target.value)}
                   disabled={isImporting}
-                  className="mt-2 w-full bg-theme-surface/50 border border-theme-outline/30 px-4 py-3 text-sm font-bold text-theme-text outline-none transition-all focus:border-theme-primary rounded-theme-md disabled:cursor-not-allowed disabled:opacity-45"
+                  className="mt-2 w-full bg-theme-background border border-theme-outline/30 py-3 pl-4 pr-10 text-sm font-bold text-theme-text outline-none transition-all focus:border-theme-primary rounded-theme-md disabled:cursor-not-allowed disabled:opacity-45"
                   style={{
-                    backgroundColor: theme.id === 'c64-edition' ? theme.colors.primaryContainer : undefined,
                     borderWidth: theme.effects.steppedBorders ? '2px' : '1px'
                   }}
                 >
@@ -351,7 +350,7 @@ export function DatabaseSetupView({
                           value={folderSettings[folderKey] || ''}
                           onChange={(event) => onFolderChange?.(folderKey, event.target.value)}
                           disabled={isImporting}
-                          className="min-w-0 flex-1 rounded-theme-md border border-theme-outline/20 bg-theme-surface/30 px-4 py-3 text-sm text-theme-text outline-none transition-all placeholder:text-theme-text-muted/40 focus:border-theme-primary disabled:cursor-not-allowed disabled:opacity-45"
+                          className="min-w-0 flex-1 rounded-theme-md border border-theme-outline/20 bg-theme-surface/30 px-4 py-3 text-sm text-theme-text outline-none transition-all placeholder:text-theme-text-muted focus:border-theme-primary disabled:cursor-not-allowed disabled:opacity-45"
                           placeholder={t('setup.selectFolder', { folder: getFolderLabel(folderKey) })}
                           style={{
                             borderWidth: theme.effects.steppedBorders ? '2px' : '1px'

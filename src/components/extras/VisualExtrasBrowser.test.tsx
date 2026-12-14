@@ -109,4 +109,19 @@ describe('VisualExtrasBrowser', () => {
     fireEvent.click(fullscreenVideo);
     expect(document.querySelector('[data-detail-modal="open"]')).not.toBeNull();
   });
+
+  test('keeps the thumbnails at natural height', () => {
+    render(
+      <VisualExtrasBrowser
+        extras={[...mockExtras, { id: '2', name: 'Extra Image 2', path: 'extras/pic2.jpg', type: 'visual' }]}
+        extrasPath="D:/custom-platform-extras"
+        previewHeight="max(160px, 65cqh)"
+      />
+    );
+
+    // The Detail page's extras panel is the one scroll area: the strip neither caps nor scrolls.
+    const thumbnails = screen.getByTestId('extras-thumbnails');
+    expect(thumbnails.className).not.toMatch(/max-h-|overflow-y-auto/);
+  });
 });
+

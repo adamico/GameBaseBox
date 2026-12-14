@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useRef } from 'react';
+import { createContext, useContext, useEffect, useRef } from 'react';
+import { noteInputModality } from '../lib/input-modality';
 
 type GamepadButtonMap = {
   [key: number]: string;
@@ -28,8 +29,40 @@ interface GamepadHandlers {
   onButtonDown?: (button: string) => void;
 }
 
+/**
+ * Controller input layers. The page is the base layer (`null`); each open
+ * Dialog pushes its own layer, and only listeners in the top layer receive
+ * buttons, so nothing underneath an open Dialog reacts to the controller.
+ */
+export type GamepadLayer = symbol | null;
+export const GamepadLayerContext = createContext<GamepadLayer>(null);
+const layerStack: symbol[] = [];
+
+/** Makes `layer` the top controller layer until the returned function is called. */
+export function pushGamepadLayer(layer: symbol) {
+  layerStack.push(layer);
+  return () => {
+    const index = layerStack.lastIndexOf(layer);
+    if (index >= 0) layerStack.splice(index, 1);
+  };
+}
+
+interface Subscriber {
+  layer: GamepadLayer;
+  onButtonDown: (button: string) => void;
+}
+
 // Global state for singleton polling
-const subscribers = new Set<GamepadHandlers>();
+const subscribers = new Set<Subscriber>();
+
+function dispatch(button: string) {
+  noteInputModality('keys');
+  const top = layerStack.at(-1) ?? null;
+  // Snapshot first: a handler may open or close a Dialog and change the stack.
+  Array.from(subscribers)
+    .filter((sub) => sub.layer === top)
+    .forEach((sub) => sub.onButtonDown(button));
+}
 const lastStates: Record<number, Record<number, boolean>> = {};
 const lastAxes: Record<number, Record<number, number>> = {}; // PadIdx -> AxisIdx -> Value
 let pollingActive = false;
@@ -60,7 +93,7 @@ function pollGamepads() {
       if (isPressed && !wasPressed) {
         const mappedName = STANDARD_MAP[btnIdx];
         if (mappedName) {
-          subscribers.forEach(sub => sub.onButtonDown?.(mappedName));
+          dispatch(mappedName);
         } else {
           console.log(`[Gamepad] Pad ${i} button ${btnIdx} pressed`);
         }
@@ -73,18 +106,15 @@ function pollGamepads() {
     [0, 1].forEach(axisIdx => {
       const val = pad.axes[axisIdx];
       const prevVal = lastAxes[i][axisIdx] || 0;
-      
-      const fire = (btn: string) => {
-        subscribers.forEach(sub => sub.onButtonDown?.(btn));
-      };
+
 
       // Check for "leading edge" movement into threshold zones
       if (axisIdx === 0) { // Horizontal
-        if (val < -AXIS_THRESHOLD && prevVal >= -AXIS_THRESHOLD) fire('LEFT');
-        if (val > AXIS_THRESHOLD && prevVal <= AXIS_THRESHOLD) fire('RIGHT');
+        if (val < -AXIS_THRESHOLD && prevVal >= -AXIS_THRESHOLD) dispatch('LEFT');
+        if (val > AXIS_THRESHOLD && prevVal <= AXIS_THRESHOLD) dispatch('RIGHT');
       } else if (axisIdx === 1) { // Vertical
-        if (val < -AXIS_THRESHOLD && prevVal >= -AXIS_THRESHOLD) fire('UP');
-        if (val > AXIS_THRESHOLD && prevVal <= AXIS_THRESHOLD) fire('DOWN');
+        if (val < -AXIS_THRESHOLD && prevVal >= -AXIS_THRESHOLD) dispatch('UP');
+        if (val > AXIS_THRESHOLD && prevVal <= AXIS_THRESHOLD) dispatch('DOWN');
       }
       
       lastAxes[i][axisIdx] = val;
@@ -96,22 +126,18 @@ function pollGamepads() {
 
 export function useGamepad(handlers: GamepadHandlers) {
   const handlersRef = useRef(handlers);
+  const layer = useContext(GamepadLayerContext);
 
   useEffect(() => {
     handlersRef.current = handlers;
   }, [handlers]);
 
   // Stable listener proxy that always calls the latest registered callback
-  const listener = useRef<GamepadHandlers>({
-    onButtonDown: (btn) => {
-      if (handlersRef.current.onButtonDown) {
-        handlersRef.current.onButtonDown(btn);
-      }
-    }
-  });
-
   useEffect(() => {
-    const currentListener = listener.current;
+    const currentListener: Subscriber = {
+      layer,
+      onButtonDown: (btn) => handlersRef.current.onButtonDown?.(btn),
+    };
     subscribers.add(currentListener);
     
     if (!pollingActive) {
@@ -122,5 +148,5 @@ export function useGamepad(handlers: GamepadHandlers) {
     return () => {
       subscribers.delete(currentListener);
     };
-  }, []);
+  }, [layer]);
 }

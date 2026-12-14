@@ -1,4 +1,4 @@
-import { render, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { ImageSlider } from './ImageSlider';
 
@@ -24,6 +24,21 @@ vi.mock('../lib/tauri-bridge', () => ({
 }));
 
 describe('ImageSlider', () => {
+  it('does not retry an image that failed when the lookup runs again, so the fallback never flickers', async () => {
+    findAllVariants.mockResolvedValue(['broken.png']);
+    const { rerender } = render(<ImageSlider filename="game.png" type="screenshot" alt="Game" />);
+
+    fireEvent.error(await screen.findByRole('img'));
+    await screen.findByTestId('image-fallback');
+
+    // Anything that re-runs the lookup (here a new alt) must keep the fallback.
+    rerender(<ImageSlider filename="game.png" type="screenshot" alt="Game, renamed" />);
+    await waitFor(() => expect(findAllVariants).toHaveBeenCalledTimes(2));
+    expect(screen.queryByRole('img')).toBeNull();
+    expect(screen.getByTestId('image-fallback')).toBeTruthy();
+    findAllVariants.mockResolvedValue([]);
+  });
+
   beforeEach(() => {
     findAllVariants.mockClear();
     logDebugMessage.mockClear();

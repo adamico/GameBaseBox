@@ -527,7 +527,7 @@ describe('BigBox complete-result continuation', () => {
       });
       useUnifiedLibraryNavigation({
         isFullscreen: true, viewMode: 'grid', setViewMode: noop, games: [], selectedGame: selected,
-        handleGameSelect: setSelected, filters: EMPTY_FILTERS, setFilters: noop, setSearchInput: noop,
+        handleGameSelect: setSelected, filters: EMPTY_FILTERS, setFilters: noop,
         focusedIndex: -1, setFocusedIndex: noop, toggleFocusedFavorite: () => false, updateSettings: noop,
         onGamepadInput: noop, activeHeaderItemIndex: 0, setActiveHeaderItemIndex: noop,
         activeHeaderRow: 0, setActiveHeaderRow: noop, activeRailIndex: 0, setActiveRailIndex: noop,

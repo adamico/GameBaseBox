@@ -18,8 +18,9 @@ import { useInputMode } from '@/hooks/useInputMode';
 import { UnifiedLibraryView } from '@/components/UnifiedLibraryView';
 import type { BigBoxSessionState } from '@/components/UnifiedLibraryView';
 import { useFavorites } from '@/hooks/useFavorites';
-import { useLibraryBrowserState } from '@/hooks/useLibraryBrowserState';
+import { getLibraryRefreshToken, useLibraryBrowserState } from '@/hooks/useLibraryBrowserState';
 import { AppLaunchSplash } from '@/components/AppLaunchSplash';
+import { isLaunchSplashEnabled, useLaunchSplash } from '@/hooks/useLaunchSplash';
 import { DatabaseSetupView } from '@/components/setup/DatabaseSetupView';
 import { useWindowLibraryShelves } from '@/hooks/useWindowLibraryShelves';
 import { usePlatformImport } from '@/hooks/usePlatformImport';
@@ -46,12 +47,8 @@ function getRequiredPlatformFolderKeys(platformId: keyof typeof PLATFORM_PROFILE
   return getManifestRequiredPlatformFolderKeys(platformId) as SetupFolderKey[];
 }
 
-// The launch splash plays once per app session, not each time the library remounts
-// (for example after reimporting a platform).
-let launchSplashShown = false;
-
 function ImportedLibraryContent() {
-  const { settings, updateSettings, setActivePlatform } = useSettings();
+  const { settings, isLoaded: settingsLoaded, updateSettings, setActivePlatform } = useSettings();
   const { favorites } = useFavorites();
   const { onGamepadInput } = useInputMode();
   const {
@@ -62,6 +59,9 @@ function ImportedLibraryContent() {
     setGames,
     handleGameSelect,
     handleSort,
+    isLibraryReady,
+    jumpLetter,
+    jumpToLetter,
     loadNextPage,
     openTigerHeliFromSettings,
     persistWindowSize,
@@ -77,8 +77,18 @@ function ImportedLibraryContent() {
   } = useLibraryBrowserState();
   const [genres, setGenres] = useState<string[]>([]);
   const [subGenres, setSubGenres] = useState<string[]>([]);
-  const [showLaunchSplash, setShowLaunchSplash] = useState(() => !launchSplashShown);
+  // BigBox mode's grid loads its own rails; the Library is ready once they land.
+  const [bigBoxReady, setBigBoxReady] = useState(false);
+  const markBigBoxReady = useCallback(() => setBigBoxReady(true), []);
+  const waitsForBigBox = settings.isFullscreen && !selectedGame
+    && (viewMode === 'settings' ? settings.lastViewMode || 'grid' : viewMode) === 'grid';
+  const launchSplash = useLaunchSplash({
+    enabled: isLaunchSplashEnabled(settings),
+    settingsLoaded,
+    libraryReady: isLibraryReady && (!waitsForBigBox || bigBoxReady),
+  });
   const [listGameCount, setListGameCount] = useState<number | undefined>(undefined);
+  const [librarySize, setLibrarySize] = useState<number | undefined>(undefined);
   const [bigBoxSession, setBigBoxSession] = useState<BigBoxSessionState | null>(null);
   const previousFullscreenRef = useRef(settings.isFullscreen);
   const windowDataEnabled = !settings.isFullscreen || viewMode === 'list';
@@ -111,6 +121,17 @@ function ImportedLibraryContent() {
     return () => { cancelled = true; };
   }, [filters, settings.activePlatformId, windowDataEnabled]);
 
+  // The Library size counts what the content filter lets the user see, and nothing else.
+  const libraryRefreshToken = getLibraryRefreshToken(settings);
+  useEffect(() => {
+    if (!windowDataEnabled) return;
+    let cancelled = false;
+    void getDbGameCount({ hideAdult: settings.hideAdultContent }, settings.activePlatformId).then((count) => {
+      if (!cancelled) setLibrarySize(count);
+    });
+    return () => { cancelled = true; };
+  }, [libraryRefreshToken, settings.activePlatformId, settings.hideAdultContent, windowDataEnabled]);
+
   useEffect(() => {
     if (!windowDataEnabled) return;
     let cancelled = false;
@@ -129,14 +150,10 @@ function ImportedLibraryContent() {
     };
   }, [filters.genre, settings.activePlatformId, windowDataEnabled]);
 
+  // Lets end-to-end tests wait for the app rather than for a splash that may never show.
   useEffect(() => {
-    launchSplashShown = true;
-    const timeoutId = window.setTimeout(() => {
-      setShowLaunchSplash(false);
-    }, 5000);
-
-    return () => window.clearTimeout(timeoutId);
-  }, []);
+    if (launchSplash.appReady) document.documentElement.dataset.appReady = 'true';
+  }, [launchSplash.appReady]);
 
   useEffect(() => {
     if (previousFullscreenRef.current && !settings.isFullscreen) {
@@ -146,9 +163,12 @@ function ImportedLibraryContent() {
     previousFullscreenRef.current = settings.isFullscreen;
   }, [settings.isFullscreen]);
 
+  // Settings opens as a Dialog over the Library, which keeps its last view underneath.
+  const isSettingsOpen = viewMode === 'settings';
+  const libraryViewMode = isSettingsOpen ? settings.lastViewMode || 'grid' : viewMode;
   const handleBackFromSettings = async () => {
     await playUiSoundEffectAndWait('close-detail-1', 0.52);
-    setViewMode('grid');
+    setViewMode(settings.lastViewMode || 'grid');
   };
 
   const handleBackFromDetail = async () => {
@@ -156,21 +176,10 @@ function ImportedLibraryContent() {
     closeDetail();
   };
 
-  if (viewMode === 'settings') {
-    return (
-      <>
-        {showLaunchSplash ? <AppLaunchSplash /> : null}
-        <main className="flex-1 min-h-0 bg-theme-background text-theme-text font-sans selection:bg-theme-primary/30 flex flex-col">
-          <SettingsView onBack={handleBackFromSettings} onOpenTigerHeli={openTigerHeliFromSettings} />
-        </main>
-      </>
-    );
-  }
-
   if (selectedGame) {
     return (
       <>
-        {showLaunchSplash ? <AppLaunchSplash /> : null}
+        {launchSplash.visible ? <AppLaunchSplash onDismiss={launchSplash.dismiss} /> : null}
         <main className="flex-1 min-h-0 overflow-hidden bg-[var(--theme-background)] text-[var(--theme-text)] font-sans selection:bg-[var(--theme-primary-container)]">
           <DetailView game={selectedGame} onBack={handleBackFromDetail} />
         </main>
@@ -180,7 +189,7 @@ function ImportedLibraryContent() {
 
   return (
     <>
-      {showLaunchSplash ? <AppLaunchSplash /> : null}
+      {launchSplash.visible ? <AppLaunchSplash onDismiss={launchSplash.dismiss} /> : null}
       <UnifiedLibraryView
         settings={settings}
         updateSettings={updateSettings}
@@ -188,7 +197,7 @@ function ImportedLibraryContent() {
         onPlatformSelect={setActivePlatform}
         filters={filters}
         onFiltersChange={setFilters}
-        viewMode={viewMode}
+        viewMode={libraryViewMode}
         setViewMode={setViewMode}
         searchInput={searchInput}
         onSearchChange={setSearchInput}
@@ -197,6 +206,8 @@ function ImportedLibraryContent() {
         focusedIndex={focusedIndex}
         setFocusedIndex={setFocusedIndex}
         loadNextPage={loadNextPage}
+        jumpLetter={jumpLetter}
+        onLetterJump={jumpToLetter}
         handleSort={handleSort}
         shelfRef={shelfRef}
         toggleFocusedFavorite={toggleFocusedFavorite}
@@ -207,8 +218,10 @@ function ImportedLibraryContent() {
         genres={genres}
         subGenres={subGenres}
         listGameCount={listGameCount}
+        librarySize={librarySize}
         persistWindowSize={persistWindowSize}
         sessionState={bigBoxSession}
+        onBigBoxReady={markBigBoxReady}
         onSessionChange={setBigBoxSession}
         onRequestExit={({ dontAskAgain, focusedGameId, railId }) => {
           flushSync(() => {
@@ -229,6 +242,9 @@ function ImportedLibraryContent() {
           })();
         }}
       />
+      {isSettingsOpen ? (
+        <SettingsView onBack={handleBackFromSettings} onOpenTigerHeli={openTigerHeliFromSettings} />
+      ) : null}
     </>
   );
 }

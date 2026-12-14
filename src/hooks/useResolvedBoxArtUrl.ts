@@ -11,6 +11,17 @@ function normalizePath(path: string) {
   return path.replace(/\\/g, '/').replace(/\/+/g, '/').replace(/^\/+/, '');
 }
 
+/** Whether the browser can actually display the image at `url`. */
+function loadsAsImage(url: string): Promise<boolean> {
+  if (typeof Image === 'undefined') return Promise.resolve(true);
+  return new Promise((resolve) => {
+    const image = new Image();
+    image.onload = () => resolve(image.naturalWidth > 0);
+    image.onerror = () => resolve(false);
+    image.src = url;
+  });
+}
+
 function getResolvedCoverArtUrl(basePath: string, relativePath: string) {
   const cacheKey = `${basePath}|${relativePath}`;
   const cached = COVER_ART_URL_CACHE.get(cacheKey);
@@ -19,17 +30,20 @@ function getResolvedCoverArtUrl(basePath: string, relativePath: string) {
   }
 
   const promise = (async () => {
+    let url: string;
     if (!isTauri()) {
-      // In browser dev mode, return the path directly without checking disk existence
-      return `${basePath}/${normalizePath(relativePath)}`;
+      // In browser dev mode there's no disk check; the load check below decides.
+      url = `${basePath}/${normalizePath(relativePath)}`;
+    } else {
+      const resolved = await resolveNativeMediaPath(basePath, normalizePath(relativePath));
+      if (!resolved.exists) {
+        return null;
+      }
+      url = await getAssetUrl(resolved.absolute_path);
     }
-
-    const resolved = await resolveNativeMediaPath(basePath, normalizePath(relativePath));
-    if (!resolved.exists) {
-      return null;
-    }
-
-    return getAssetUrl(resolved.absolute_path);
+    // A file that exists can still fail to display (unreadable, not an image,
+    // blocked asset URL). Without this check the cover showed its alt text.
+    return (await loadsAsImage(url)) ? url : null;
   })().catch(() => null);
 
   COVER_ART_URL_CACHE.set(cacheKey, promise);

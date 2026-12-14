@@ -39,6 +39,38 @@
   }
 }
 
+/* Every Theme is dark: ask the platform (WebKitGTK, Chromium) to draw native
+   pieces it still owns, like the open dropdown list and scrollbars, dark too. */
+:root {
+  color-scheme: dark;
+}
+
+/* Native dropdowns are themed on every platform. Without appearance: none,
+   WebKitGTK draws a light box under the Theme's text. The chevron is two
+   gradients in the dropdown's own text colour, so it follows the Theme. */
+@layer base {
+  select {
+    appearance: none;
+    background-color: var(--theme-background);
+    color: var(--theme-text);
+    background-image:
+      linear-gradient(45deg, transparent 50%, currentColor 50%),
+      linear-gradient(135deg, currentColor 50%, transparent 50%);
+    background-position:
+      calc(100% - 1.1em) 50%,
+      calc(100% - 0.75em) 50%;
+    background-size: 0.35em 0.35em;
+    background-repeat: no-repeat;
+    padding-inline-end: 2em;
+  }
+
+  select option,
+  select optgroup {
+    background-color: var(--theme-background);
+    color: var(--theme-text);
+  }
+}
+
 body {
   background: var(--theme-background, var(--background));
   color: var(--theme-text, var(--foreground));
@@ -130,43 +162,43 @@ html:not([data-theme-glass]) .theme-panel {
   font-family: var(--theme-font-mono, monospace);
 }
 
-html[data-theme="cyberpunk-crt"] .alphabet-jump-bar {
+html[data-theme="cyberpunk-crt"] .letter-jump-bar {
   border-right: 2px solid var(--theme-primary);
   background: color-mix(in srgb, var(--theme-surface) 94%, black);
 }
 
-html[data-theme="cyberpunk-crt"] .alphabet-jump-bar button {
+html[data-theme="cyberpunk-crt"] .letter-jump-bar button {
   color: var(--theme-text-muted);
 }
 
-html[data-theme="cyberpunk-crt"] .alphabet-jump-bar button:hover,
-html[data-theme="cyberpunk-crt"] .alphabet-jump-bar button:focus-visible {
+html[data-theme="cyberpunk-crt"] .letter-jump-bar button:hover,
+html[data-theme="cyberpunk-crt"] .letter-jump-bar button:focus-visible {
   background: color-mix(in srgb, var(--theme-primary) 20%, transparent);
   color: var(--theme-primary);
   outline: 1px solid var(--theme-primary);
 }
 
-html[data-theme="cyberpunk-crt"] .alphabet-jump-bar button.text-blue-400 {
+html[data-theme="cyberpunk-crt"] .letter-jump-bar button.text-blue-400 {
   color: #0a0a0c;
   background: var(--theme-primary);
 }
 
-html[data-theme="c64-edition"] .alphabet-jump-bar {
+html[data-theme="c64-edition"] .letter-jump-bar {
   border-right: 4px solid var(--theme-outline-variant);
   background: var(--theme-surface);
 }
 
-html[data-theme="c64-edition"] .alphabet-jump-bar button {
+html[data-theme="c64-edition"] .letter-jump-bar button {
   color: var(--theme-text-muted);
 }
 
-html[data-theme="c64-edition"] .alphabet-jump-bar button:hover,
-html[data-theme="c64-edition"] .alphabet-jump-bar button:focus-visible {
+html[data-theme="c64-edition"] .letter-jump-bar button:hover,
+html[data-theme="c64-edition"] .letter-jump-bar button:focus-visible {
   background: var(--theme-primary);
   color: #131313;
 }
 
-html[data-theme="c64-edition"] .alphabet-jump-bar button.text-blue-400 {
+html[data-theme="c64-edition"] .letter-jump-bar button.text-blue-400 {
   color: #131313;
   background: var(--theme-primary);
 }
@@ -176,6 +208,45 @@ html[data-theme="c64-edition"] .alphabet-jump-bar button.text-blue-400 {
   background: var(--theme-surface);
   padding-top: 0.35rem;
   padding-bottom: 0.35rem;
+}
+
+/*
+ * Scrolling panels. Without a styled scrollbar, WebKitGTK (the Linux Tauri
+ * window) draws an overlay bar on top of the panel's content. A styled
+ * ::-webkit-scrollbar takes its own space instead, and the padding keeps a gap
+ * between the bar and the content. Unlayered, so it wins over utilities.
+ */
+/*
+ * Scrolling panels. Without a styled scrollbar, WebKitGTK (the Linux Tauri
+ * window) draws an overlay bar on top of the panel's content. A styled
+ * ::-webkit-scrollbar takes its own space instead, and the padding keeps a gap
+ * between the bar and the content. Unlayered, so it wins over utilities.
+ */
+.custom-scrollbar {
+  scrollbar-gutter: stable;
+  padding-inline-end: 0.5rem;
+}
+/* The standard properties switch off the ::-webkit-scrollbar styles in Chrome
+   and WebKit, so only use them where those don't exist (Firefox). */
+@supports not selector(::-webkit-scrollbar) {
+  .custom-scrollbar {
+    scrollbar-width: thin;
+    scrollbar-color: var(--theme-outline) transparent;
+  }
+}
+.custom-scrollbar::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+.custom-scrollbar::-webkit-scrollbar-track {
+  background: transparent;
+}
+.custom-scrollbar::-webkit-scrollbar-thumb {
+  background: var(--theme-outline);
+  border-radius: 9999px;
+}
+.custom-scrollbar::-webkit-scrollbar-thumb:hover {
+  background: var(--theme-primary);
 }
 
 .custom-scrollbar-hidden, .no-scrollbar {
@@ -189,46 +260,38 @@ html[data-theme="c64-edition"] .alphabet-jump-bar button.text-blue-400 {
   background: transparent !important;
 }
 
+/* The Launch splash fades in quickly and leaves as soon as the app is ready. */
 @keyframes app-launch-splash-fade {
-  0% {
+  from {
     opacity: 0;
   }
-  18% {
+  to {
     opacity: 1;
-  }
-  72% {
-    opacity: 1;
-  }
-  100% {
-    opacity: 0;
   }
 }
 
 @keyframes app-launch-splash-image {
-  0% {
-    opacity: 0.35;
+  from {
     transform: scale(1.06);
   }
-  22% {
-    opacity: 1;
+  to {
     transform: scale(1);
-  }
-  78% {
-    opacity: 1;
-    transform: scale(1);
-  }
-  100% {
-    opacity: 0.25;
-    transform: scale(0.98);
   }
 }
 
 .app-launch-splash {
-  animation: app-launch-splash-fade 5s ease-in-out forwards;
+  animation: app-launch-splash-fade 0.25s ease-out both;
 }
 
 .app-launch-splash-image {
-  animation: app-launch-splash-image 5s ease-in-out forwards;
+  animation: app-launch-splash-image 1.2s ease-out both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .app-launch-splash,
+  .app-launch-splash-image {
+    animation: none;
+  }
 }
 
 .noise-bg {
@@ -241,24 +304,8 @@ html[data-theme="c64-edition"] .alphabet-jump-bar button.text-blue-400 {
   transition: border-color 0.15s ease, box-shadow 0.15s ease, background-color 0.15s ease, color 0.15s ease;
 }
 
-/* Arcade Void: Yellow glow and yellow border */
-html[data-theme="arcade-void"] .settings-card-focused {
-  box-shadow: 0 0 22px color-mix(in srgb, var(--theme-secondary) 50%, transparent);
-  border-color: var(--theme-secondary) !important;
-}
-
-/* Cyberpunk CRT: Hazard Orange / Warning Red flat offset shadow and border */
-html[data-theme="cyberpunk-crt"] .settings-card-focused {
-  box-shadow: 3px 3px 0 var(--theme-primary);
-  border-color: var(--theme-primary) !important;
-}
-
-/* C64 Edition (Breadbox 64): Inverse color block */
-html[data-theme="c64-edition"] .settings-card-focused {
-  border-color: var(--theme-outline) !important;
-  background-color: var(--theme-primary) !important;
-  color: var(--theme-background) !important;
-}
-html[data-theme="c64-edition"] .settings-card-focused * {
-  color: var(--theme-background) !important;
+/* Focus is a ring around the card; its contents keep their own colours (#20). */
+.settings-card-focused {
+  outline: 2px solid var(--theme-primary);
+  outline-offset: 2px;
 }

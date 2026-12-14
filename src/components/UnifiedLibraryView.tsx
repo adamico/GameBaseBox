@@ -6,6 +6,7 @@ import type { PlatformId } from '../types/platform';
 import type { Settings } from '../contexts/SettingsContext';
 import { useFavorites } from '../hooks/useFavorites';
 import { useInputMode } from '../hooks/useInputMode';
+import { useKeyFocusVisible } from '../lib/input-modality';
 import { type GameFilters, exitApp, getDbGameCount, getDbGames } from '../lib/tauri-bridge';
 import { getLibraryRefreshToken, type LibraryViewMode } from '../hooks/useLibraryBrowserState';
 import { useTheme } from '../contexts/ThemeContext';
@@ -24,10 +25,11 @@ import { useBigBoxScrollSync } from '../hooks/useBigBoxScrollSync';
 import { useFullscreenLayoutMetrics } from '../hooks/useFullscreenLayoutMetrics';
 import { SUPPORTED_PLATFORMS } from '../lib/platform-capabilities';
 import { getC64NavigationRails } from '../lib/c64-navigation-rails';
+import { getNextLetterJump, LETTER_JUMP_LETTERS } from '../lib/library-navigation';
 
 // Windowed Subcomponents
 import { LibraryHeader } from './library/LibraryHeader';
-import { AlphabetJumpBar } from './AlphabetJumpBar';
+import { LetterJumpBar } from './LetterJumpBar';
 import { WindowGameShelf } from './library/WindowGameShelf';
 import { GridView } from './GridView';
 import { WindowGameListSection } from './library/WindowGameListSection';
@@ -74,6 +76,10 @@ interface UnifiedLibraryViewProps {
   focusedIndex: number;
   setFocusedIndex: React.Dispatch<React.SetStateAction<number>>;
   loadNextPage: () => void;
+  /** The letter of the last Letter jump, if any. */
+  jumpLetter?: string;
+  /** Letter jump: scrolls to the first game with `letter`; resolves to its index or -1. */
+  onLetterJump?: (letter: string) => Promise<number>;
   handleSort: (column: keyof Game) => void;
   shelfRef?: React.RefObject<HTMLDivElement | null>;
   toggleFocusedFavorite: () => boolean;
@@ -84,10 +90,14 @@ interface UnifiedLibraryViewProps {
   genres: string[];
   subGenres: string[];
   listGameCount?: number;
+  /** Games in the Library after the content filter. */
+  librarySize?: number;
   persistWindowSize?: (size: { width: number; height: number }) => void;
 
   // Fullscreen state persistence
   sessionState?: BigBoxSessionState | null;
+  /** Called once BigBox mode's rails have loaded, so the Launch splash can end. */
+  onBigBoxReady?: () => void;
   onSessionChange?: (session: BigBoxSessionState) => void;
   onRequestExit?: (snapshot: { dontAskAgain: boolean; focusedGameId: string | null; railId: string | null }) => void;
 }
@@ -117,6 +127,8 @@ export function UnifiedLibraryView({
   focusedIndex,
   setFocusedIndex,
   loadNextPage,
+  jumpLetter,
+  onLetterJump,
   handleSort,
   shelfRef,
   toggleFocusedFavorite,
@@ -127,15 +139,17 @@ export function UnifiedLibraryView({
   genres: windowGenres,
   subGenres: windowSubGenres,
   listGameCount,
+  librarySize,
   persistWindowSize,
   sessionState,
+  onBigBoxReady,
   onSessionChange,
   onRequestExit,
 }: UnifiedLibraryViewProps) {
   const { theme } = useTheme();
   const { t } = useTranslation();
   const { favorites, toggleFavorite, isFavorite } = useFavorites();
-  const { showMouse, isMouseMode } = useInputMode();
+  const { showMouse } = useInputMode();
 
   // Fullscreen positioning states
   const [activeRailIndex, setActiveRailIndex] = useState(sessionState?.activeRailIndex ?? 0);
@@ -153,6 +167,9 @@ export function UnifiedLibraryView({
   const usesBigBoxData = settings.isFullscreen && viewMode === 'grid';
   const isC64Edition = theme.id === 'c64-edition';
   const isArcadeVoid = theme.id === 'arcade-void';
+  // ADR 0001: the windowed rail grids draw Focus only after key or controller input.
+  const keyFocusVisible = useKeyFocusVisible();
+  const windowedGridFocusIndex = keyFocusVisible && focusedIndex >= 0 ? focusedIndex : -1;
 
   // Background Resolver
   const [libraryBackgroundSeed] = useState(() => Math.floor(Math.random() * 1000));
@@ -184,6 +201,10 @@ export function UnifiedLibraryView({
     searchInput: filters.searchQuery ?? '',
     loadFlatLibrary: usesRailGridNavigation,
   });
+
+  useEffect(() => {
+    if (usesBigBoxData && !bigboxLoading) onBigBoxReady?.();
+  }, [bigboxLoading, onBigBoxReady, usesBigBoxData]);
 
   const finalGenres = usesBigBoxData ? bigboxGenres : windowGenres;
   const finalSubGenres = usesBigBoxData ? bigboxSubGenres : windowSubGenres;
@@ -385,11 +406,7 @@ export function UnifiedLibraryView({
 
   const handleFiltersChange = useCallback((nextFilters: React.SetStateAction<GameFilters>) => {
     const resolvedFilters = typeof nextFilters === 'function' ? (nextFilters as (prev: GameFilters) => GameFilters)(filters) : nextFilters;
-    if (
-      filters.genre !== resolvedFilters.genre ||
-      filters.subGenre !== resolvedFilters.subGenre ||
-      filters.letter !== resolvedFilters.letter
-    ) {
+    if (filters.genre !== resolvedFilters.genre || filters.subGenre !== resolvedFilters.subGenre) {
       void playUiSoundEffect('search-filter', 0.42);
     }
     if (isSubGenrePickerOpen) {
@@ -397,6 +414,32 @@ export function UnifiedLibraryView({
     }
     onFiltersChange(nextFilters);
   }, [filters, isSubGenrePickerOpen, onFiltersChange]);
+
+  // The jumped-to game may sit on a page the jump has just loaded, so the
+  // scroll waits until that game is drawn.
+  const letterJumpScrollIndexRef = useRef<number | null>(null);
+  const scrollToLetterJump = useCallback(() => {
+    const index = letterJumpScrollIndexRef.current;
+    if (index === null) return;
+    const card = document.querySelector<HTMLElement>(
+      `[data-library-scroll-container] [data-library-index="${index}"]`,
+    );
+    if (!card) return;
+    letterJumpScrollIndexRef.current = null;
+    card.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  }, []);
+  useEffect(scrollToLetterJump, [games, scrollToLetterJump]);
+  const handleLetterJump = useCallback((letter: string) => {
+    void playUiSoundEffect('search-filter', 0.42);
+    void onLetterJump?.(letter).then((index) => {
+      if (index < 0) return;
+      letterJumpScrollIndexRef.current = index;
+      requestAnimationFrame(scrollToLetterJump);
+    });
+  }, [onLetterJump, scrollToLetterJump]);
+  const stepLetterJump = useCallback((direction: 'forward' | 'backward') => {
+    handleLetterJump(getNextLetterJump(jumpLetter, direction, LETTER_JUMP_LETTERS));
+  }, [handleLetterJump, jumpLetter]);
 
   const handleSelectRandomGame = useCallback(() => {
     void (async () => {
@@ -526,7 +569,6 @@ export function UnifiedLibraryView({
     handleGameSelect: handleSelectGame,
     filters,
     setFilters: handleFiltersChange,
-    setSearchInput: onSearchChange,
     focusedIndex,
     setFocusedIndex,
     toggleFocusedFavorite,
@@ -562,11 +604,11 @@ export function UnifiedLibraryView({
     onLetterJump: () => {
       void playUiSoundEffect('search-filter', 0.42);
     },
+    onLetterJumpStep: stepLetterJump,
     onNavigationMove: () => {
       void playUiSoundEffect('menu-move-1', 0.3);
     },
     persistWindowSize,
-    scrollNavigation: settings.scrollNavigation,
     recentlyPlayedIds: settings.recentlyPlayedIds,
     onFocusSearchInput: () => {
       const input = headerRef.current?.querySelector('input');
@@ -591,13 +633,6 @@ export function UnifiedLibraryView({
   const c64FavoriteGames = bigboxRails.find((r) => r.id === 'favorites')?.games ?? [];
   const c64ClassicGames = bigboxRails.find((r) => r.id === 'classics')?.games ?? [];
 
-  // BigBox sound for list navigation
-  const triggerListFocusChange = (idx: number) => {
-    setFocusedIndex(idx);
-    if (settings.isFullscreen) {
-      void playUiSoundEffect('menu-move-1', 0.3);
-    }
-  };
 
   // RENDER FULLSCREEN BIGBOX LAYOUT
   if (settings.isFullscreen) {
@@ -679,7 +714,6 @@ export function UnifiedLibraryView({
           key={`${filters.genre ?? 'none'}:${filters.subGenre ?? 'none'}:${isSubGenrePickerOpen ? 'open' : 'closed'}`}
           isOpen={isSubGenrePickerOpen}
           onClose={() => setIsSubGenrePickerOpen(false)}
-          onGamepadInput={onGamepadInput}
           onSelect={(subGenre) => {
             handleFiltersChange({ ...filters, subGenre });
             setIsSubGenrePickerOpen(false);
@@ -700,7 +734,6 @@ export function UnifiedLibraryView({
                 sortBy={filters.sortBy}
                 sortDirection={filters.sortDirection}
                 focusedIndex={focusedIndex >= 0 ? focusedIndex : -1}
-                onFocusChange={triggerListFocusChange}
                 onGameFocus={setFocusedIndex}
                 isFavorite={isFavorite}
                 onEndReached={loadNextPage}
@@ -708,8 +741,7 @@ export function UnifiedLibraryView({
                 totalGameCount={listGameCount}
                 favoriteCount={favorites.length}
                 themeId={theme.id}
-                alphabetLabel={filters.letter}
-                searchInput={searchInput}
+                                searchInput={searchInput}
               />
             </div>
           ) : (
@@ -733,8 +765,7 @@ export function UnifiedLibraryView({
                 isC64Edition ? (
                   <C64EditionGrid
                     activeAlphabetRailId={currentRail?.type === 'alphabet' ? currentRail.id : null}
-                    alphabetLabel={filters.letter}
-                    alphabetSections={navigationRails
+                                        alphabetSections={navigationRails
                       .filter((r) => r.type === 'alphabet')
                       .map((r) => ({ id: r.id, label: r.letter ?? r.title, games: r.games }))}
                     classicGames={c64ClassicGames}
@@ -745,8 +776,6 @@ export function UnifiedLibraryView({
                     gridColumns={layout.gridColumns}
                     games={bigboxFlatGames}
                     isFavorite={isFavorite}
-                    onFocusSectionItem={(railId, index) => focusRailItem(navigationRails.findIndex((r) => r.id === railId), railId, index)}
-                    onFocusRailItem={(railId, index) => focusRailItem(navigationRails.findIndex((r) => r.id === railId), railId, index)}
                     onSelectGame={handleSelectGame}
                     recentGames={c64RecentGames}
                     toggleFavorite={toggleFavorite}
@@ -756,8 +785,7 @@ export function UnifiedLibraryView({
                 ) : (
                   <CyberpunkCrtGrid
                     activeAlphabetRailId={currentRail?.type === 'alphabet' ? currentRail.id : null}
-                    alphabetLabel={filters.letter}
-                    alphabetSections={navigationRails
+                                        alphabetSections={navigationRails
                       .filter((r) => r.type === 'alphabet')
                       .map((r) => ({ id: r.id, label: r.letter ?? r.title, games: r.games }))}
                     classicGames={c64ClassicGames}
@@ -768,8 +796,6 @@ export function UnifiedLibraryView({
                     games={bigboxFlatGames}
                     gridColumns={layout.gridColumns}
                     isFavorite={isFavorite}
-                    onFocusSectionItem={(railId, index) => focusRailItem(navigationRails.findIndex((r) => r.id === railId), railId, index)}
-                    onFocusRailItem={(railId, index) => focusRailItem(navigationRails.findIndex((r) => r.id === railId), railId, index)}
                     onSelectGame={handleSelectGame}
                     recentGames={c64RecentGames}
                     toggleFavorite={toggleFavorite}
@@ -789,7 +815,6 @@ export function UnifiedLibraryView({
                         isActive={isActive}
                         isFavorite={isFavorite}
                         layout={layout}
-                        onFocus={(gameIndex) => focusRailItem(idx, rail.id, gameIndex)}
                         onSelectGame={(gameId) => {
                           const game = rail.games.find((candidate) => candidate.id === gameId);
                           if (game) {
@@ -861,38 +886,27 @@ export function UnifiedLibraryView({
         onViewModeChange={setViewMode}
         searchInput={searchInput}
         activePlatformId={settings.activePlatformId}
-        totalGameCount={listGameCount}
         viewMode={viewMode}
         onSelectRandomGame={handleSelectRandomGame}
+        resultCount={listGameCount}
+        librarySize={librarySize}
       />
 
       <div data-library-scroll-container className="no-scrollbar relative z-10 flex-1 overflow-y-auto overflow-x-hidden pl-8 pr-4">
         {(theme.layout.alphabetNavType === 'jump-bar' || theme.id === 'c64-edition' || theme.id === 'cyberpunk-crt') && (
-          <AlphabetJumpBar
-            activeLetter={filters.letter}
-            onLetterSelect={(l) => {
-              handleFiltersChange({
-                ...filters,
-                letter: filters.letter === l ? undefined : l,
-                searchQuery: undefined,
-              });
-              onSearchChange('');
-            }}
-          />
+          <LetterJumpBar activeLetter={jumpLetter} onLetterSelect={handleLetterJump} />
         )}
 
         {viewMode === 'grid' ? (
           usesRailGridNavigation ? (
             isC64Edition ? (
               <C64EditionGrid
-                alphabetLabel={filters.letter}
-                classicGames={classicGames}
+                                classicGames={classicGames}
                 favoriteGames={favoriteGames}
-                focusedIndex={focusedIndex >= 0 ? focusedIndex : -1}
+                focusedIndex={windowedGridFocusIndex}
                 games={games}
                 isFavorite={isFavorite}
                 onEndReached={loadNextPage}
-                onFocusChange={isMouseMode && settings.mouseHoverSelection ? setFocusedIndex : undefined}
                 onSelectGame={handleSelectGame}
                 recentGames={recentGames}
                 toggleFavorite={toggleFavorite}
@@ -901,15 +915,13 @@ export function UnifiedLibraryView({
               />
             ) : (
               <CyberpunkCrtGrid
-                alphabetLabel={filters.letter}
-                classicGames={classicGames}
+                                classicGames={classicGames}
                 favoriteGames={favoriteGames}
-                focusedIndex={focusedIndex >= 0 ? focusedIndex : -1}
+                focusedIndex={windowedGridFocusIndex}
                 games={games}
                 gridColumns={undefined}
                 isFavorite={isFavorite}
                 onEndReached={loadNextPage}
-                onFocusChange={isMouseMode && settings.mouseHoverSelection ? setFocusedIndex : undefined}
                 onSelectGame={handleSelectGame}
                 recentGames={recentGames}
                 toggleFavorite={toggleFavorite}
@@ -922,8 +934,6 @@ export function UnifiedLibraryView({
                 games={recentGames}
                 isFavorite={isFavorite}
                 isArcadeVoid={isArcadeVoid}
-                isMouseMode={isMouseMode}
-                onFocusChange={() => {}}
                 onSelectGame={handleSelectGame}
                 section="recent"
                 subtitle="Your latest launches, kept near the top for quick return trips."
@@ -935,8 +945,6 @@ export function UnifiedLibraryView({
                 games={favoriteGames}
                 isFavorite={isFavorite}
                 isArcadeVoid={isArcadeVoid}
-                isMouseMode={isMouseMode}
-                onFocusChange={() => {}}
                 onSelectGame={handleSelectGame}
                 section="favorites"
                 subtitle="Pinned titles from your personal shortlist."
@@ -947,8 +955,6 @@ export function UnifiedLibraryView({
                 games={classicGames}
                 isFavorite={isFavorite}
                 isArcadeVoid={isArcadeVoid}
-                isMouseMode={isMouseMode}
-                onFocusChange={() => {}}
                 onSelectGame={handleSelectGame}
                 section="legendary"
                 subtitle="Essential GB64 staples surfaced in the windowed library too."
@@ -959,7 +965,6 @@ export function UnifiedLibraryView({
                 games={games}
                 onSelectGame={handleSelectGame}
                 focusedIndex={focusedIndex >= 0 ? focusedIndex : -1}
-                onFocusChange={isMouseMode && settings.mouseHoverSelection ? setFocusedIndex : undefined}
                 onGameFocus={setFocusedIndex}
                 onEndReached={loadNextPage}
               />
@@ -995,7 +1000,6 @@ export function UnifiedLibraryView({
               sortBy={filters.sortBy}
               sortDirection={filters.sortDirection}
               focusedIndex={focusedIndex >= 0 ? focusedIndex : -1}
-              onFocusChange={isMouseMode && settings.mouseHoverSelection ? setFocusedIndex : undefined}
               onGameFocus={setFocusedIndex}
               isFavorite={isFavorite}
               onEndReached={loadNextPage}
@@ -1003,8 +1007,7 @@ export function UnifiedLibraryView({
               totalGameCount={listGameCount}
               favoriteCount={favorites.length}
               themeId={theme.id}
-              alphabetLabel={filters.letter}
-              searchInput={searchInput}
+                            searchInput={searchInput}
             />
           </>
         )}

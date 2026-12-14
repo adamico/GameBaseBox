@@ -8,8 +8,6 @@ interface AboutSettingsTabProps extends ContentNavProps {
 }
 
 export function AboutSettingsTab({
-  isMouseMode,
-  onMouseFocus,
   isFocused,
   onOpenTigerHeli,
 }: AboutSettingsTabProps) {
@@ -45,7 +43,6 @@ export function AboutSettingsTab({
             <button
               type="button"
               onClick={() => void onOpenTigerHeli?.()}
-              onMouseEnter={() => isMouseMode && onMouseFocus(2)}
               className={`focus-idx-2 mt-2 inline-flex items-center px-3 py-1.5 text-[10px] font-semibold uppercase tracking-wider transition-colors ${
                 theme.effects.steppedBorders ? 'border-2' : 'rounded-theme-lg border'
               } ${
@@ -68,7 +65,6 @@ export function AboutSettingsTab({
             href="https://github.com/ejber-ozkan/GameBaseBox"
             target="_blank"
             rel="noopener noreferrer"
-            onMouseEnter={() => isMouseMode && onMouseFocus(0)}
             className={`focus-idx-0 inline-flex items-center px-3 py-1.5 text-[10px] font-mono transition-colors ${
               theme.effects.steppedBorders ? 'border-2' : 'rounded-theme-lg border'
             } ${
@@ -91,7 +87,6 @@ export function AboutSettingsTab({
             href="https://gb64.com/"
             target="_blank"
             rel="noopener noreferrer"
-            onMouseEnter={() => isMouseMode && onMouseFocus(1)}
             className={`focus-idx-1 inline-flex items-center px-3 py-1.5 text-[10px] font-semibold uppercase tracking-wider transition-colors ${
               theme.effects.steppedBorders ? 'border-2' : 'rounded-theme-lg border'
             } ${

@@ -37,13 +37,13 @@ export interface Settings {
   displayResolution: string; // presets like "720p", "1080p", "default"
   windowWidth: number;
   windowHeight: number;
-  mouseHoverSelection: boolean;
-  scrollNavigation: boolean;
   menuSoundEffects: boolean;
   uiSoundSet?: 'original' | 'synthesized';
   c64RasterLines: boolean;
   bigBoxAnimateVertical: boolean;
   confirmFullscreenExit: boolean;
+  /** Unset means the mode's default: on in BigBox mode, off in Windowed mode. */
+  showLaunchSplash?: boolean;
   lastBigBoxRailId: string | null;
   lastBigBoxGameId: string | null;
   activePlatformId: PlatformId;
@@ -56,6 +56,8 @@ export interface Settings {
 
 interface SettingsContextType {
   settings: Settings;
+  /** True once the saved settings have been read. */
+  isLoaded: boolean;
   updateSettings: (newSettings: Partial<Settings>) => void;
   setActivePlatform: (platformId: PlatformId) => void;
   resolveMediaPath: (type: 'screenshot' | 'sound' | 'musician' | 'extras', filename: string) => string;
@@ -95,8 +97,6 @@ export const defaultSettings: Settings = {
   displayResolution: 'default',
   windowWidth: 1200,
   windowHeight: 800,
-  mouseHoverSelection: true,
-  scrollNavigation: true,
   menuSoundEffects: true,
   uiSoundSet: 'original',
   c64RasterLines: true,
@@ -285,6 +285,9 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
         'theGamesDbApiKey',
         'activeScraper',
         'scrapedMediaPath',
+        // Retired by ADR 0001: hover and the wheel never move Focus.
+        'mouseHoverSelection',
+        'scrollNavigation',
       ] as const;
       legacyScraperFields.forEach((field) => {
         if (field in sanitizedLocal) {
@@ -602,7 +605,7 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
   }, []);
 
   return (
-    <SettingsContext.Provider value={{ settings, updateSettings, setActivePlatform, resolveMediaPath, findAllVariants, markAsPlayed }}>
+    <SettingsContext.Provider value={{ settings, isLoaded, updateSettings, setActivePlatform, resolveMediaPath, findAllVariants, markAsPlayed }}>
       {children}
     </SettingsContext.Provider>
   );

@@ -24,6 +24,21 @@ export function getGameStudios(game: Pick<Game, 'publisher' | 'developer'>): str
   ].filter((value): value is string => Boolean(value));
 }
 
+/**
+ * Publisher and developer for display, each studio once: they are often the
+ * same studio. "Unknown" when the database knows neither.
+ */
+export function formatGameStudios(game: Pick<Game, 'publisher' | 'developer'>): string {
+  const seen = new Set<string>();
+  const studios = getGameStudios(game).filter((studio) => {
+    const key = studio.toLowerCase();
+    if (seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  });
+  return studios.join(' | ') || 'Unknown';
+}
+
 export function getPrimaryStudioLabel(game: Pick<Game, 'publisher' | 'developer'>): string {
   return getGameStudios(game)[0] ?? 'Unknown';
 }

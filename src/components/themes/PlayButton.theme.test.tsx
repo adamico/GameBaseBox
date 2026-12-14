@@ -16,7 +16,7 @@ describe('PlayButton theme treatment', () => {
   test('uses selected-theme action styling for native and embedded launch controls', () => {
     render(<PlayButton game={mockGames[0]} compact />);
 
-    expect(screen.getByRole('button', { name: /launch emulator/i }).className).toContain('bg-theme-primary');
-    expect(screen.getByRole('button', { name: /play embedded/i }).className).toContain('border-theme-primary');
+    expect(screen.getByRole('button', { name: /external launch/i }).className).toContain('bg-theme-primary');
+    expect(screen.getByRole('button', { name: /play in gbbox/i }).className).toContain('border-theme-primary');
   });
 });

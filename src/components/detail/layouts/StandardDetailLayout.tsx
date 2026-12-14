@@ -1,8 +1,11 @@
 "use client";
-import { cleanMetadataValue } from '../../../lib/game-display';
+import { formatGameStudios } from '../../../lib/game-display';
 import { PLATFORM_PROFILES } from '../../../lib/platform-capabilities';
 import { ImageSlider } from '../../ImageSlider';
 import { ExtrasDetail } from '../../ExtrasDetail';
+import { EXTRAS_SCROLL_AREA_CLASS } from '../../extras/extrasLayout';
+import { FolderOpen } from 'lucide-react';
+import { Icon } from '../../ui/Icon';
 import { MusicianPhoto } from '../../MusicianPhoto';
 import { MusicPlayer } from '../../MusicPlayer';
 import { StatusRow } from '../../StatusRow';
@@ -10,9 +13,12 @@ import { PlayButton } from '../../themes/PlayButton';
 import { DetailGameTitle } from '../DetailGameTitle';
 import { DetailTitleBanner } from '../DetailTitleBanner';
 import type { DetailZone } from '../../../hooks/useDetailNavigation';
-import { formatVersionLabel, getVersionVisualKind, getVersionVisualLabel, VersionGlyph, InfoRow, SectionHeading, clampTextLines } from '../detailParts';
+import { formatGameGenre, getVersionVisualKind, getVersionVisualLabel, VersionGlyph, InfoRow, SectionHeading, clampTextLines } from '../detailParts';
 import type { DetailViewModel } from '../useUnifiedDetailViewModel';
 import { ArcadeSidebar } from './ArcadeSidebar';
+
+const STRIP_ACTIVE_CLS = 'bg-theme-primary text-theme-surface border-theme-primary shadow-sm shadow-theme-primary/30';
+const STRIP_IDLE_CLS = 'border-theme-outline/20 bg-theme-surface/30 text-theme-text-muted hover:border-theme-primary/60 hover:text-theme-text';
 
 /** Default and Arcade Void theme layout. */
 export function StandardDetailLayout({ vm }: { vm: DetailViewModel }) {
@@ -34,10 +40,12 @@ export function StandardDetailLayout({ vm }: { vm: DetailViewModel }) {
     panelCls,
     insetPanelCls,
     availableMedia,
-    setSelectedMedia,
     activeMedia,
     archiveExtras,
-    visibleTab,
+    hasExtras,
+    extrasCount,
+    showExtras,
+    selectStripItem,
     archiveNotes,
     versions,
     selectedVersion,
@@ -67,17 +75,70 @@ export function StandardDetailLayout({ vm }: { vm: DetailViewModel }) {
     alternativeGlyphSize,
     largePanelFocusCls,
     sidebarStatusColumns,
-    heroMeta,
     heroSupplementalMeta,
+    gameFacts,
     selectVersion,
     handleFullscreenMedia,
   } = vm;
+
+  // The media strip: one button per media, then the "Extras & documents" tile. It heads
+  // both the media panel and the extras panel, so it stays put when the view swaps.
+  const mediaStrip = (
+    <div className="border-b border-theme-outline/20 pb-2 mb-2 flex items-center justify-between gap-2">
+      <SectionHeading title={t('detail.media')} />
+      <div className="flex gap-1.5 flex-wrap justify-end">
+        {availableMedia.map((mediaItem) => {
+          const zone = ('media-' + mediaItem.id) as DetailZone;
+          const isActive = !showExtras && activeMedia === mediaItem.id;
+          return (
+            <button
+              key={mediaItem.id}
+              type="button"
+              aria-pressed={isActive}
+              onClick={() => selectStripItem(mediaItem.id)}
+              className={`rounded-theme-sm border px-2 py-0.5 text-[9px] font-black uppercase tracking-wider transition-all ${
+                isActive ? STRIP_ACTIVE_CLS : STRIP_IDLE_CLS
+              } ${nav.focusCls(zone)}`}
+            >
+              {mediaItem.label}
+            </button>
+          );
+        })}
+        {hasExtras && (
+          <button
+            type="button"
+            data-testid="extras-tile"
+            aria-pressed={showExtras}
+            onClick={() => selectStripItem('extras')}
+            className={`flex items-center gap-1 rounded-theme-sm border px-2 py-0.5 text-[9px] font-black uppercase tracking-wider transition-all ${
+              showExtras ? STRIP_ACTIVE_CLS : STRIP_IDLE_CLS
+            } ${nav.focusCls('extras-tile')}`}
+          >
+            <Icon icon={FolderOpen} size="sm" />
+            <span>{t('detail.extras')}</span>
+            <span className="opacity-75">{extrasCount}</span>
+          </button>
+        )}
+      </div>
+    </div>
+  );
+
+  const heroSubtitle = [
+    formatGameStudios(game),
+    game.year ? String(game.year) : null,
+    formatGameGenre(game),
+  ]
+    .filter(Boolean)
+    .join(' // ');
+
   return (
                 <div
                   className="grid h-full min-h-0"
                   style={{
                     gap: panelGap,
-                    gridTemplateRows: `${heroMinHeight}px minmax(0, ${FLUSH_HEIGHT_SCALING ? '1fr' : `${mainColumnHeight}px`})`,
+                    // The title banner grows to fit its content (the stacked launch buttons
+                    // set its height); the panels below take what's left.
+                    gridTemplateRows: `minmax(${heroMinHeight}px, auto) minmax(0, ${FLUSH_HEIGHT_SCALING ? '1fr' : `${mainColumnHeight}px`})`,
                   }}
                 >
                   <DetailTitleBanner
@@ -100,25 +161,6 @@ export function StandardDetailLayout({ vm }: { vm: DetailViewModel }) {
                       }}
                     >
                       <div className="flex min-w-0 flex-col justify-end">
-                        <div className="mb-4 flex flex-wrap gap-2">
-                          {heroMeta.slice(0, 4).map((item) => (
-                            <span
-                              key={item}
-                              className="rounded-theme-md border font-black uppercase tracking-[0.18em]"
-                              style={{
-                                borderColor: 'var(--theme-outline)',
-                                background: 'var(--theme-surface)',
-                                color: 'var(--theme-primary)',
-                                fontSize: `${detailLayout?.chipFontSize ?? 10}px`,
-                                paddingInline: `${detailLayout?.chipPaddingX ?? 10}px`,
-                                paddingBlock: `${detailLayout?.chipPaddingY ?? 4}px`,
-                              }}
-                            >
-                              {item}
-                            </span>
-                          ))}
-                        </div>
-
                         {isC64 && (
                           <p className="font-mono text-xs text-theme-primary mb-2">
                             LOAD &quot;{game.name.substring(0, 16).replace(/[^a-zA-Z0-9]/g, '_').toUpperCase()}&quot;,8,1
@@ -158,22 +200,19 @@ export function StandardDetailLayout({ vm }: { vm: DetailViewModel }) {
                           )}
                         </div>
 
+                        {/* Studios, then year, then genre: the order C64 Edition and Cyberpunk CRT
+                            use. One line, so the title banner can't overflow; the tooltip has it all. */}
                         <div
-                          className="mt-4 font-semibold uppercase tracking-[0.18em] text-theme-primary"
+                          className="mt-4 truncate font-semibold uppercase tracking-[0.18em] text-theme-primary"
                           style={{ fontSize: `${detailLayout?.subtitleSize ?? 16}px` }}
+                          title={heroSubtitle}
                         >
-                          {[
-                            cleanMetadataValue(game.publisher?.name),
-                            cleanMetadataValue(game.developer?.name),
-                          ]
-                            .filter(Boolean)
-                            .join(' | ') || 'Unknown'}
+                          {heroSubtitle}
                         </div>
                       </div>
 
                       <div className="flex w-full items-end">
                         <div
-                          onMouseEnter={() => nav.hoverZone('play')}
                           className="w-full"
                           style={{ maxWidth: `${detailLayout?.heroActionWidth ?? 340}px` }}
                         >
@@ -197,15 +236,14 @@ export function StandardDetailLayout({ vm }: { vm: DetailViewModel }) {
                   </DetailTitleBanner>
 
                   <div
-                    /* pb-16 keeps the panels clear of the fixed BigBoxFooter hint bar, as the C64 and Cyberpunk layouts do. */
-                    className="grid min-h-0 items-stretch pb-16"
+                    className="grid min-h-0 items-stretch"
                     style={{
                       gap: panelGap,
                       gridTemplateColumns: useStackedColumns ? '1fr' : `minmax(0,1fr) ${sidebarWidth}px`,
                     }}
                   >
                     <div className="min-h-0">
-                      {visibleTab === 'game' ? (
+                      {!showExtras ? (
                         <div
                           className="grid h-full min-h-0"
                           style={{
@@ -229,38 +267,13 @@ export function StandardDetailLayout({ vm }: { vm: DetailViewModel }) {
                               }}
                             >
                               <div className="flex h-full min-h-0 w-full flex-col">
-                                {/* Media Selector Tabs */}
-                                <div className="border-b border-theme-outline/20 pb-2 mb-2 flex items-center justify-between">
-                                  <SectionHeading title={t('detail.media')} />
-                                  <div className="flex gap-1.5 flex-wrap">
-                                    {availableMedia.map((mediaItem) => {
-                                      const zone = ('media-' + mediaItem.id) as DetailZone;
-                                      const isActive = activeMedia === mediaItem.id;
-                                      return (
-                                        <button
-                                          key={mediaItem.id}
-                                          type="button"
-                                          onClick={() => setSelectedMedia(mediaItem.id)}
-                                          onMouseEnter={() => nav.hoverZone(zone)}
-                                          className={`rounded-theme-sm border px-2 py-0.5 text-[9px] font-black uppercase tracking-wider transition-all ${
-                                            isActive
-                                              ? 'bg-theme-primary text-theme-surface border-theme-primary shadow-sm shadow-theme-primary/30'
-                                              : 'border-theme-outline/20 bg-theme-surface/30 text-theme-text-muted hover:border-theme-primary/60 hover:text-theme-text'
-                                          } ${nav.focusCls(zone)}`}
-                                        >
-                                          {mediaItem.label}
-                                        </button>
-                                      );
-                                    })}
-                                  </div>
-                                </div>
+                                {mediaStrip}
 
                                 {/* Media Display Viewport */}
                                 <div className="min-h-0 flex-1" style={{ padding: detailLayout?.screenshotViewportPadding ?? 4 }}>
                                   <button
                                     type="button"
                                     onClick={handleFullscreenMedia}
-                                    onMouseEnter={() => nav.hoverZone(('media-' + activeMedia) as DetailZone)}
                                     className={`group w-full h-full overflow-hidden flex items-center justify-center rounded-theme-md transition-colors ${nav.focusCls(('media-' + activeMedia) as DetailZone)}`}
                                   >
                                     <div className="w-full h-full rounded-theme-md overflow-hidden bg-black/45 flex items-center justify-center">
@@ -303,8 +316,7 @@ export function StandardDetailLayout({ vm }: { vm: DetailViewModel }) {
                               {showBoxArtPanel && activeMedia !== 'boxfront' ? (
                                 <button
                                   type="button"
-                                  onClick={() => setSelectedMedia('boxfront')}
-                                  onMouseEnter={() => nav.hoverZone('media-boxfront')}
+                                  onClick={() => selectStripItem('boxfront')}
                                   className={`${insetPanelCls} overflow-hidden hover:border-theme-primary/50 text-left transition-all ${nav.focusCls('media-boxfront')}`}
                                 >
                                   <div className="flex h-full min-h-0 w-full flex-col" style={{ padding: Math.max(10, panelPadding - 4) }}>
@@ -353,7 +365,10 @@ export function StandardDetailLayout({ vm }: { vm: DetailViewModel }) {
                         <section
                           className={`${panelCls} flex h-full min-h-0 min-w-0 flex-col ${largePanelFocusCls} overflow-hidden`}
                         >
-                          <div onMouseEnter={() => nav.hoverZone('media-extras')} className="h-full min-h-0 min-w-0 overflow-y-auto custom-scrollbar" style={{ padding: panelPadding }}>
+                          <div className="flex h-full min-h-0 min-w-0 flex-col" style={{ padding: panelPadding }}>
+                            {mediaStrip}
+                            {/* The panel's one scroll area: viewer, thumbnails and documents at natural height. */}
+                            <div data-testid="extras-scroll-area" className={EXTRAS_SCROLL_AREA_CLASS}>
                             <ExtrasDetail
                               game={game}
                               extras={archiveExtras}
@@ -365,6 +380,7 @@ export function StandardDetailLayout({ vm }: { vm: DetailViewModel }) {
                                 extrasNavigationRef.current = navigation;
                               }}
                             />
+                            </div>
                           </div>
                         </section>
                       )}
@@ -399,10 +415,6 @@ export function StandardDetailLayout({ vm }: { vm: DetailViewModel }) {
                                     onClick={() => {
                                       selectVersion(version.id);
                                       nav.setFocusedZone('versions');
-                                    }}
-                                    onMouseEnter={() => {
-                                      selectVersion(version.id);
-                                      nav.hoverZone('versions');
                                     }}
                                     className={`flex items-center justify-center rounded-theme-md border transition-all ${
                                       selected && nav.isFocused('versions') 
@@ -482,7 +494,7 @@ export function StandardDetailLayout({ vm }: { vm: DetailViewModel }) {
                                   </div>
                                 </div>
                               ) : null}
-                              <div onMouseEnter={() => nav.hoverZone('sid')} className={nav.focusCls('sid')}>
+                              <div className={nav.focusCls('sid')}>
                                 <MusicPlayer platformId={settings.activePlatformId} filename={game.sidFilename} compact={true} />
                               </div>
                             </div>
@@ -493,10 +505,9 @@ export function StandardDetailLayout({ vm }: { vm: DetailViewModel }) {
                           <div className="flex h-full min-h-0 flex-col" style={{ gap: Math.max(10, panelPadding - 2), padding: panelPadding }}>
                             <SectionHeading title={t('detail.versionDetails')} />
                             <div className="grid gap-1.5">
-                              <InfoRow label={t('detail.versionBy')} value={cleanMetadataValue(game.versionBy) ?? 'Unknown'} layout={infoDensity} />
-                              <InfoRow label="PAL/NTSC" value={cleanMetadataValue(game.vPalNtsc) ?? formatVersionLabel(game)} layout={infoDensity} />
-                              <InfoRow label={t('detail.size')} value={cleanMetadataValue(game.vLength) ? `${game.vLength} ${t('detail.blocks')}` : 'Unknown'} layout={infoDensity} />
-                              <InfoRow label={t('detail.trainers')} value={cleanMetadataValue(game.vTrainers) ?? '0'} layout={infoDensity} />
+                              {gameFacts.filter((fact) => fact.flag === undefined).map((fact) => (
+                                <InfoRow key={fact.key} label={fact.label} value={fact.value} layout={infoDensity} />
+                              ))}
                             </div>
                             <div
                               className={`grid rounded-theme-md ${
@@ -511,10 +522,9 @@ export function StandardDetailLayout({ vm }: { vm: DetailViewModel }) {
                                 rowGap: 6,
                               }}
                             >
-                              <StatusRow label={t('detail.loadingScreen')} value={game.vLoadingScreen} />
-                              <StatusRow label={t('detail.highScoreSaver')} value={game.vHighScoreSaver} />
-                              <StatusRow label={t('detail.includedDocs')} value={game.vIncludedDocs} />
-                              <StatusRow label={t('detail.trueDriveEmul')} value={game.vTrueDriveEmu} />
+                              {gameFacts.filter((fact) => fact.flag !== undefined).map((fact) => (
+                                <StatusRow key={fact.key} label={fact.label} value={fact.flag} />
+                              ))}
                             </div>
                           </div>
                         </section>

@@ -3,6 +3,7 @@ import { useEffect, useRef } from 'react';
 import { getThemeListPresentation } from '../themes/list-presentations';
 import { getC64ViewingPath, getCyberpunkViewingPath } from '../lib/c64-viewing-path';
 import { useTranslation } from '../i18n';
+import { FOCUS_RING, FOCUS_RING_INSET } from './ui/Button';
 import type { GameFilters } from '../lib/tauri-bridge';
 
 
@@ -13,7 +14,6 @@ interface ListViewProps {
   sortBy?: GameFilters['sortBy'];
   sortDirection?: GameFilters['sortDirection'];
   focusedIndex?: number;
-  onFocusChange?: (index: number) => void;
   onGameFocus?: (index: number) => void;
   isFavorite?: (gameId: string) => boolean;
   onEndReached?: () => void | Promise<void>;
@@ -36,7 +36,6 @@ export function ListView({
   sortBy = 'name',
   sortDirection = 'asc',
   focusedIndex = -1,
-  onFocusChange,
   onGameFocus,
   isFavorite,
   onEndReached,
@@ -86,9 +85,9 @@ export function ListView({
       ? 'border border-[var(--theme-outline-variant)] bg-[color-mix(in_srgb,var(--theme-surface)_65%,transparent)] shadow-[2px_2px_0_var(--theme-primary)]'
       : 'rounded-[var(--theme-radius-xl)] border border-[var(--theme-outline-variant)] bg-[color-mix(in_srgb,var(--theme-surface)_65%,transparent)] p-4 shadow-2xl backdrop-blur-[2px]';
   const headerClass = isC64
-    ? 'bg-[var(--theme-outline-variant)] text-[var(--theme-tertiary)] border-b-4 border-[var(--theme-outline-variant)]'
+    ? 'bg-[var(--theme-primary-container)] text-[var(--theme-tertiary)] border-b-4 border-[var(--theme-outline-variant)]'
     : isCyberpunk
-      ? 'bg-[var(--theme-outline-variant)] text-[var(--theme-primary)] border-b border-[var(--theme-primary)]'
+      ? 'bg-[var(--theme-outline-variant)] text-[var(--theme-background)] border-b border-[var(--theme-primary)]'
       : 'bg-[var(--theme-surface)] text-[var(--theme-text-muted)] border-b border-[var(--theme-outline-variant)]';
 
   return (
@@ -135,7 +134,7 @@ export function ListView({
 
       {isCyberpunk && (
         <div className="sticky top-0 z-30 bg-[var(--theme-outline-variant)] px-3 py-2 shadow-md" data-testid="cyberpunk-currently-viewing-container">
-          <div className="flex items-center justify-between font-mono text-[20px] font-black uppercase tracking-widest text-black">
+          <div className="flex items-center justify-between font-mono text-[20px] font-black uppercase tracking-widest text-[var(--theme-background)]">
             <span data-testid="cyberpunk-currently-viewing-path">
               {getCyberpunkViewingPath(alphabetLabel, searchInput)}
             </span>
@@ -160,7 +159,7 @@ export function ListView({
                 <th key={column} scope="col" className={width}
                   aria-sort={sortBy === column ? (sortDirection === 'asc' ? 'ascending' : 'descending') : undefined}>
                   <button type="button" onClick={() => onSort(column)}
-                    className="w-full cursor-pointer px-3 py-3 text-left uppercase hover:text-[var(--theme-text)] focus-visible:outline-2 focus-visible:outline-[var(--theme-primary)] focus-visible:outline-offset-[-2px]">
+                    className={`w-full cursor-pointer px-3 py-3 text-left uppercase ${isCyberpunk ? 'hover:underline' : 'hover:text-[var(--theme-text)]'} ${FOCUS_RING_INSET}`}>
                     {label}
                   </button>
                 </th>
@@ -173,29 +172,32 @@ export function ListView({
               const isFocused = focusedIndex === index;
               const favorited = isFavorite?.(game.id.toString()) ?? false;
               const systemName = activePlatformName;
+              // The focused row's fill only guarantees AA for the full text colour,
+              // so its muted and accent cells switch to it.
               const rowClass = isFocused
                 ? isCyberpunk
-                  ? 'bg-[var(--theme-primary-container)] border-l-4 border-[var(--theme-primary)]'
-                  : 'bg-[var(--theme-primary-container)] outline outline-2 outline-[var(--theme-primary)]'
+                  ? 'bg-[var(--theme-primary-container)] text-[var(--theme-text)] border-l-4 border-[var(--theme-primary)]'
+                  : 'bg-[var(--theme-primary-container)] text-[var(--theme-text)] outline outline-2 outline-[var(--theme-primary)]'
                 : 'hover:bg-[var(--theme-surface)]';
+              const accentClass = isFocused ? 'text-[var(--theme-text)]' : 'text-[var(--theme-secondary)]';
               return (
                 <tr
                   key={`${game.id}-${index}`}
+                  data-library-index={index}
                   data-focused={isFocused}
                   onClick={() => onSelectGame(game)}
-                  onMouseEnter={() => onFocusChange?.(index)}
                   style={{ contentVisibility: 'auto', containIntrinsicSize: '0 46px' }}
                   className={`cursor-pointer border-b border-[var(--theme-outline-variant)] transition-colors ${rowClass}`}
                 >
-                  <td className="px-3 py-3 text-center font-mono text-[var(--theme-secondary)]">{String(index + 1).padStart(4, '0')}</td>
+                  <td className={`px-3 py-3 text-center font-mono ${accentClass}`}>{String(index + 1).padStart(4, '0')}</td>
                   <td className="px-3 py-3 font-medium text-[var(--theme-text)]">
                     <div className="flex min-w-0 items-center gap-2">
-                      <span aria-label={favorited ? 'Favorite' : 'Not favorite'} className={favorited ? 'text-[var(--theme-tertiary)]' : 'text-[var(--theme-text-muted)]'}>{favorited ? '♥' : '♡'}</span>
+                      <span aria-label={favorited ? 'Favorite' : 'Not favorite'} className={favorited ? 'text-[var(--theme-tertiary)]' : isFocused ? 'text-[var(--theme-text)]' : 'text-[var(--theme-text-muted)]'}>{favorited ? '♥' : '♡'}</span>
                       <button type="button" data-library-game-button
                         aria-current={isFocused ? 'true' : undefined}
                         onFocus={() => onGameFocus?.(index)}
                         onClick={(event) => { event.stopPropagation(); onSelectGame(game); }}
-                        className="truncate text-left focus-visible:outline-2 focus-visible:outline-[var(--theme-primary)]">
+                        className={`truncate text-left ${FOCUS_RING}`}>
                         {game.name}
                       </button>
                     </div>
@@ -203,7 +205,7 @@ export function ListView({
                   <td className="px-3 py-3 font-mono">{game.year || '-'}</td>
                   <td className="truncate px-3 py-3">{game.publisher?.name || '-'}</td>
                   <td className="px-3 py-3"><span className="inline-block truncate border border-[var(--theme-outline-variant)] px-2 py-0.5 text-xs">{game.parentGenre || '-'}</span></td>
-                  <td className="truncate px-3 py-3 text-right font-mono text-xs text-[var(--theme-secondary)]">{systemName}</td>
+                  <td className={`truncate px-3 py-3 text-right font-mono text-xs ${accentClass}`}>{systemName}</td>
                 </tr>
               );
             })}
