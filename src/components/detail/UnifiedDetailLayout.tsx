@@ -1,6 +1,7 @@
 "use client";
 import { buildPlatformAssetPath } from '../../lib/platform-launch';
 import { C64GameSettings } from '../settings/C64GameSettings';
+import { Vic20GameSettings } from '../settings/Vic20GameSettings';
 import { WasmPlayer } from '../WasmPlayer';
 import type { DetailLayoutProps } from '../DetailView';
 import { C64ShaderBackground } from './C64ShaderBackground';
@@ -103,6 +104,7 @@ export function UnifiedDetailLayout(props: DetailLayoutProps) {
 
             <div className="ml-auto" />
             {settings.activePlatformId === 'c64' && <C64GameSettings key={String(game.id)} gameId={String(game.id)} className={nav.focusCls('emulation-settings')} />}
+            {settings.activePlatformId === 'vic20' && <Vic20GameSettings key={String(game.id)} gameId={String(game.id)} className={nav.focusCls('emulation-settings')} />}
             <Button
               variant="icon"
               onClick={onToggleFavorite}

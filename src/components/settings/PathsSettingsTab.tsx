@@ -6,6 +6,8 @@ import { useTranslation } from '../../i18n/I18nContext';
 import { C64OverridesEditor } from './C64OverridesEditor';
 import { C64ViceCheck } from './C64ViceCheck';
 import { Tooltip } from '../ui/Tooltip';
+import { Vic20OverridesEditor } from './Vic20OverridesEditor';
+import { Vic20ViceCheck } from './Vic20ViceCheck';
 
 interface PathsSettingsTabProps extends ContentNavProps {
   draft: EditableSettings;
@@ -840,7 +842,31 @@ export function PathsSettingsTab({
                   onControlFocus={onControlFocus}
                   isFocused={isFocused}
                 />
+                <Vic20ViceCheck executablePath={platformEmulatorSettings.executablePaths['vice-vic20'] ?? ''} />
               </div>
+              <Vic20OverridesEditor
+                value={draft.vic20Emulation?.global ?? {}}
+                scope="global"
+                focusStart={40}
+                onControlFocus={onControlFocus}
+                onChange={global => setField('vic20Emulation', { ...draft.vic20Emulation, global, games: draft.vic20Emulation?.games ?? {} })}
+              />
+              <details className="rounded-theme border border-theme-outline-variant p-3">
+                <summary className="cursor-pointer text-xs font-semibold text-theme-text">Advanced VIC-20 RetroArch settings</summary>
+                <div className="mt-3 space-y-3">
+                  <PathRow
+                    label="RetroArch configuration file (optional)"
+                    value={draft.vic20Emulation?.retroarchConfig ?? ''}
+                    placeholder="Auto-detected retroarch.cfg"
+                    inputIndex={48}
+                    browseIndex={49}
+                    onChange={retroarchConfig => setField('vic20Emulation', { ...draft.vic20Emulation, global: draft.vic20Emulation?.global ?? {}, games: draft.vic20Emulation?.games ?? {}, retroarchConfig })}
+                    onBrowse={() => void onBrowseFile().then(retroarchConfig => { if (retroarchConfig) setField('vic20Emulation', { ...draft.vic20Emulation, global: draft.vic20Emulation?.global ?? {}, games: draft.vic20Emulation?.games ?? {}, retroarchConfig }); })}
+                    onControlFocus={onControlFocus}
+                    isFocused={isFocused}
+                  />
+                </div>
+              </details>
             </div>
           )}
 

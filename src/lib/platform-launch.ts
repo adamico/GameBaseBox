@@ -2,6 +2,7 @@ import type { Settings } from '../contexts/SettingsContext';
 import type { LaunchRequest } from './tauri-bridge';
 import { PLATFORM_EMULATOR_PROFILES } from './platform-capabilities';
 import type { C64Layers, C64Overrides, C64Preferences, C64Resolved, C64ResolvedValue } from '../types/c64';
+import type { Vic20Layers, Vic20Preferences } from '../types/vic20';
 
 export function c64Layers(preferences: C64Preferences | undefined, gameId: string): C64Layers {
   return {
@@ -28,6 +29,14 @@ export function resolveC64Overrides(layers: C64Layers): C64Resolved {
   let virtualDevices = choose('virtualDevices');
   if (virtualDevices.value == null && trueDrive.value != null) virtualDevices = { value: !trueDrive.value, source: 'Derived from true-drive' };
   return { region: choose('region'), trueDrive, virtualDevices, reu: choose('reu'), rom: choose('rom'), warnings: [] };
+}
+
+export function vic20Layers(preferences: Vic20Preferences | undefined, gameId: string): Vic20Layers {
+  return {
+    global: preferences?.global ?? {},
+    game: preferences?.games?.[gameId] ?? {},
+    ...(preferences?.retroarchConfig ? { retroarchConfig: preferences.retroarchConfig } : {}),
+  };
 }
 
 export type LaunchSource = 'extras' | 'roms';
@@ -126,6 +135,8 @@ export function buildLaunchRequest(
     platform_id: launchSettings.platformId,
     ...(launchSettings.platformId === 'c64' && settings.c64Emulation
       ? { c64: c64Layers(settings.c64Emulation, game.id.toString()) } : {}),
+    ...(launchSettings.platformId === 'vic20' && settings.vic20Emulation
+      ? { vic20: vic20Layers(settings.vic20Emulation, game.id.toString()) } : {}),
     emulator_profile_id: launchSettings.emulatorProfileId,
     emulator_path: launchSettings.emulatorPath,
     rom_path: buildPlatformAssetPath(settings, source, relativePath),
