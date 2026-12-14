@@ -126,3 +126,42 @@ describe('i18n - Language Code Normalization', () => {
     expect(normalizeLanguageCode('xx-YY')).toBe(DEFAULT_LANGUAGE);
   });
 });
+
+describe('i18n - Keys used by the UI', () => {
+  const hasEnglishString = (key: string) =>
+    typeof key.split('.').reduce<unknown>((node, part) => (node && typeof node === 'object' ? (node as Record<string, unknown>)[part] : undefined), en) === 'string';
+
+  function sourceFiles(dir: string): string[] {
+    return fs.readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
+      const full = path.join(dir, entry.name);
+      if (entry.isDirectory()) return sourceFiles(full);
+      return /\.(tsx?|jsx?)$/.test(entry.name) && !/\.test\./.test(entry.name) ? [full] : [];
+    });
+  }
+
+  it('every literal t() key in the source has an English string', () => {
+    // A missing key renders as the raw key, for example "DETAIL.SIDCOMPOSER".
+    const missing = sourceFiles(path.join(__dirname, '..')).flatMap((file) =>
+      Array.from(fs.readFileSync(file, 'utf8').matchAll(/\bt\(\s*['"]([a-zA-Z0-9_]+(?:\.[a-zA-Z0-9_]+)+)['"]/g))
+        .map((match) => match[1])
+        .filter((key) => !hasEnglishString(key))
+        .map((key) => `${key} (${path.relative(path.join(__dirname, '..'), file)})`),
+    );
+    expect(missing).toEqual([]);
+  });
+
+  it('no locale string contains emoji (the UI draws icons instead)', () => {
+    const withEmoji = fs.readdirSync(localesDir).flatMap((file) => {
+      const strings: string[] = [];
+      const walk = (node: object, prefix: string) => {
+        for (const [key, value] of Object.entries(node)) {
+          if (value && typeof value === 'object') walk(value, `${prefix}${key}.`);
+          else if (typeof value === 'string' && /\p{Extended_Pictographic}/u.test(value)) strings.push(`${file}: ${prefix}${key}`);
+        }
+      };
+      walk(JSON.parse(fs.readFileSync(path.join(localesDir, file), 'utf8')), '');
+      return strings;
+    });
+    expect(withEmoji).toEqual([]);
+  });
+});
