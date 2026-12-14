@@ -463,6 +463,25 @@
     "romHelp": "Švedski ili danski odaberite samo za igre izrađene za te tipkovnice.",
     "romStandard": "Standardni",
     "romSwedish": "Švedski",
-    "romDanish": "Danski"
+    "romDanish": "Danski",
+    "viceCheck": "Provjeri kompatibilnost s VICE-om",
+    "viceChecking": "Provjera VICE-a…",
+    "viceInfo": "{version} · Prekidači pogona: {drive} · Virtualni uređaji: {virtual}",
+    "retroarchConfig": "RetroArch konfiguracijska datoteka (neobavezno)",
+    "retroarchConfigPlaceholder": "Automatski pronađi retroarch.cfg",
+    "vic20": {
+      "dialogTitle": "Postavke emulacije VIC-20",
+      "advanced": "Napredne RetroArch postavke za VIC-20",
+      "memoryLabel": "Proširenje memorije",
+      "memoryHelp": "Dodatni RAM priključen na VIC-20. Većini igara nije potreban; neke traže točnu veličinu.",
+      "memoryNone": "Bez proširenja",
+      "memory3k": "3 KB (blok 0)",
+      "memory8k": "8 KB (blok 1)",
+      "memory16k": "16 KB (blokovi 1–2)",
+      "memory24k": "24 KB (blokovi 1–3)",
+      "memoryAll": "32 KB (svi blokovi)",
+      "memoryBlocks": "Blokovi {blocks}",
+      "cartridge": "Uložak: {slots}, iz GameBase uputa za pokretanje igre"
+    }
   }
 }

@@ -851,15 +851,15 @@ export function PathsSettingsTab({
                 onControlFocus={onControlFocus}
                 onChange={global => setField('vic20Emulation', { ...draft.vic20Emulation, global, games: draft.vic20Emulation?.games ?? {} })}
               />
-              <details className="rounded-theme border border-theme-outline-variant p-3">
-                <summary className="cursor-pointer text-xs font-semibold text-theme-text">Advanced VIC-20 RetroArch settings</summary>
-                <div className="mt-3 space-y-3">
+              <details className="text-xs text-theme-text-muted">
+                <summary className="focus-idx-46 min-h-11 cursor-pointer py-3 text-theme-text">{t('emulation.vic20.advanced')}</summary>
+                <div className="space-y-3">
                   <PathRow
-                    label="RetroArch configuration file (optional)"
+                    label={t('emulation.retroarchConfig')}
                     value={draft.vic20Emulation?.retroarchConfig ?? ''}
-                    placeholder="Auto-detected retroarch.cfg"
-                    inputIndex={48}
-                    browseIndex={49}
+                    placeholder={t('emulation.retroarchConfigPlaceholder')}
+                    inputIndex={47}
+                    browseIndex={48}
                     onChange={retroarchConfig => setField('vic20Emulation', { ...draft.vic20Emulation, global: draft.vic20Emulation?.global ?? {}, games: draft.vic20Emulation?.games ?? {}, retroarchConfig })}
                     onBrowse={() => void onBrowseFile().then(retroarchConfig => { if (retroarchConfig) setField('vic20Emulation', { ...draft.vic20Emulation, global: draft.vic20Emulation?.global ?? {}, games: draft.vic20Emulation?.games ?? {}, retroarchConfig }); })}
                     onControlFocus={onControlFocus}

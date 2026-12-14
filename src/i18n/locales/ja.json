@@ -463,6 +463,25 @@
     "romHelp": "スウェーデン語・デンマーク語は、そのキーボード向けのゲームでのみ選んでください。",
     "romStandard": "標準",
     "romSwedish": "スウェーデン語",
-    "romDanish": "デンマーク語"
+    "romDanish": "デンマーク語",
+    "viceCheck": "VICE の互換性を確認",
+    "viceChecking": "VICE を確認中…",
+    "viceInfo": "{version} · ドライブ スイッチ: {drive} · 仮想デバイス: {virtual}",
+    "retroarchConfig": "RetroArch 設定ファイル (任意)",
+    "retroarchConfigPlaceholder": "retroarch.cfg を自動検出",
+    "vic20": {
+      "dialogTitle": "VIC-20 エミュレーション設定",
+      "advanced": "VIC-20 の RetroArch 詳細設定",
+      "memoryLabel": "メモリ拡張",
+      "memoryHelp": "VIC-20 に追加する RAM。ほとんどのゲームは不要ですが、特定のサイズが必要なものもあります。",
+      "memoryNone": "拡張なし",
+      "memory3k": "3 KB (ブロック 0)",
+      "memory8k": "8 KB (ブロック 1)",
+      "memory16k": "16 KB (ブロック 1–2)",
+      "memory24k": "24 KB (ブロック 1–3)",
+      "memoryAll": "32 KB (全ブロック)",
+      "memoryBlocks": "ブロック {blocks}",
+      "cartridge": "カートリッジ: {slots}、ゲームの GameBase 起動指示から"
+    }
   }
 }

@@ -463,6 +463,25 @@
     "romHelp": "Vali rootsi või taani ainult nende klaviatuuride jaoks tehtud mängudele.",
     "romStandard": "Standardne",
     "romSwedish": "Rootsi",
-    "romDanish": "Taani"
+    "romDanish": "Taani",
+    "viceCheck": "Kontrolli VICE ühilduvust",
+    "viceChecking": "VICE kontrollimine…",
+    "viceInfo": "{version} · Kettaseadme lülitid: {drive} · Virtuaalsed seadmed: {virtual}",
+    "retroarchConfig": "RetroArchi konfiguratsioonifail (valikuline)",
+    "retroarchConfigPlaceholder": "Tuvasta retroarch.cfg automaatselt",
+    "vic20": {
+      "dialogTitle": "VIC-20 emuleerimise seaded",
+      "advanced": "VIC-20 RetroArchi täpsemad seaded",
+      "memoryLabel": "Mälulaiendus",
+      "memoryHelp": "VIC-20 külge ühendatud lisamälu. Enamik mänge seda ei vaja, mõni vajab kindlat suurust.",
+      "memoryNone": "Laiendamata",
+      "memory3k": "3 KB (plokk 0)",
+      "memory8k": "8 KB (plokk 1)",
+      "memory16k": "16 KB (plokid 1–2)",
+      "memory24k": "24 KB (plokid 1–3)",
+      "memoryAll": "32 KB (kõik plokid)",
+      "memoryBlocks": "Plokid {blocks}",
+      "cartridge": "Kassett: {slots}, mängu GameBase'i käivitusjuhistest"
+    }
   }
 }

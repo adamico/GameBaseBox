@@ -463,6 +463,25 @@
     "romHelp": "Svédet vagy dánt csak az ilyen billentyűzetekre készült játékokhoz válassz.",
     "romStandard": "Normál",
     "romSwedish": "Svéd",
-    "romDanish": "Dán"
+    "romDanish": "Dán",
+    "viceCheck": "VICE-kompatibilitás ellenőrzése",
+    "viceChecking": "VICE ellenőrzése…",
+    "viceInfo": "{version} · Meghajtókapcsolók: {drive} · Virtuális eszközök: {virtual}",
+    "retroarchConfig": "RetroArch konfigurációs fájl (nem kötelező)",
+    "retroarchConfigPlaceholder": "retroarch.cfg automatikus felismerése",
+    "vic20": {
+      "dialogTitle": "VIC-20 emulációs beállítások",
+      "advanced": "Speciális VIC-20 RetroArch-beállítások",
+      "memoryLabel": "Memóriabővítés",
+      "memoryHelp": "A VIC-20-hoz csatlakoztatott extra RAM. A legtöbb játéknak nem kell, némelyiknek adott méret kell.",
+      "memoryNone": "Bővítés nélkül",
+      "memory3k": "3 KB (blokk 0)",
+      "memory8k": "8 KB (blokk 1)",
+      "memory16k": "16 KB (blokkok 1–2)",
+      "memory24k": "24 KB (blokkok 1–3)",
+      "memoryAll": "32 KB (minden blokk)",
+      "memoryBlocks": "Blokkok {blocks}",
+      "cartridge": "Cartridge: {slots}, a játék GameBase indítási utasításaiból"
+    }
   }
 }

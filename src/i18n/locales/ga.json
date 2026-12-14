@@ -463,6 +463,25 @@
     "romHelp": "Roghnaigh Sualainnis nó Danmhairgis ach amháin do chluichí a rinneadh do na méarchláir sin.",
     "romStandard": "Caighdeánach",
     "romSwedish": "Sualainnis",
-    "romDanish": "Danmhairgis"
+    "romDanish": "Danmhairgis",
+    "viceCheck": "Seiceáil comhoiriúnacht VICE",
+    "viceChecking": "VICE á sheiceáil…",
+    "viceInfo": "{version} · Lasca tiomántáin: {drive} · Gléasanna fíorúla: {virtual}",
+    "retroarchConfig": "Comhad cumraíochta RetroArch (roghnach)",
+    "retroarchConfigPlaceholder": "Aimsigh retroarch.cfg go huathoibríoch",
+    "vic20": {
+      "dialogTitle": "Socruithe aithrise VIC-20",
+      "advanced": "Socruithe ardleibhéil RetroArch don VIC-20",
+      "memoryLabel": "Leathnú cuimhne",
+      "memoryHelp": "RAM bhreise curtha isteach sa VIC-20. Ní theastaíonn sé ón gcuid is mó de na cluichí; teastaíonn méid áirithe ó chuid acu.",
+      "memoryNone": "Gan leathnú",
+      "memory3k": "3 KB (bloc 0)",
+      "memory8k": "8 KB (bloc 1)",
+      "memory16k": "16 KB (bloic 1–2)",
+      "memory24k": "24 KB (bloic 1–3)",
+      "memoryAll": "32 KB (gach bloc)",
+      "memoryBlocks": "Bloic {blocks}",
+      "cartridge": "Cartús: {slots}, ó threoracha tosaithe GameBase an chluiche"
+    }
   }
 }

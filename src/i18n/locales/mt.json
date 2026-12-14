@@ -463,6 +463,25 @@
     "romHelp": "Agħżel Svediż jew Daniż biss għal-logħob magħmul għal dawk it-tastieri.",
     "romStandard": "Standard",
     "romSwedish": "Svediż",
-    "romDanish": "Daniż"
+    "romDanish": "Daniż",
+    "viceCheck": "Iċċekkja l-kompatibbiltà ta’ VICE",
+    "viceChecking": "Qed jiċċekkja VICE…",
+    "viceInfo": "{version} · Swiċċijiet tad-drive: {drive} · Apparati virtwali: {virtual}",
+    "retroarchConfig": "Fajl tal-konfigurazzjoni ta’ RetroArch (mhux obbligatorju)",
+    "retroarchConfigPlaceholder": "Sib retroarch.cfg awtomatikament",
+    "vic20": {
+      "dialogTitle": "Settings tal-emulazzjoni VIC-20",
+      "advanced": "Settings avvanzati ta’ RetroArch għall-VIC-20",
+      "memoryLabel": "Espansjoni tal-memorja",
+      "memoryHelp": "RAM żejda mdaħħla fil-VIC-20. Ħafna logħob ma jeħtiġhiex; xi wħud jeħtieġu daqs speċifiku.",
+      "memoryNone": "Mhux espandut",
+      "memory3k": "3 KB (blokk 0)",
+      "memory8k": "8 KB (blokk 1)",
+      "memory16k": "16 KB (blokki 1–2)",
+      "memory24k": "24 KB (blokki 1–3)",
+      "memoryAll": "32 KB (il-blokki kollha)",
+      "memoryBlocks": "Blokki {blocks}",
+      "cartridge": "Skartoċċ: {slots}, mill-istruzzjonijiet tat-tnedija GameBase tal-logħba"
+    }
   }
 }

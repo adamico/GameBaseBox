@@ -463,6 +463,25 @@
     "romHelp": "Обирайте шведську чи данську лише для ігор під ці клавіатури.",
     "romStandard": "Стандартна",
     "romSwedish": "Шведська",
-    "romDanish": "Данська"
+    "romDanish": "Данська",
+    "viceCheck": "Перевірити сумісність із VICE",
+    "viceChecking": "Перевірка VICE…",
+    "viceInfo": "{version} · Ключі дисковода: {drive} · Віртуальні пристрої: {virtual}",
+    "retroarchConfig": "Файл конфігурації RetroArch (необов’язково)",
+    "retroarchConfigPlaceholder": "Знайти retroarch.cfg автоматично",
+    "vic20": {
+      "dialogTitle": "Налаштування емуляції VIC-20",
+      "advanced": "Розширені налаштування RetroArch для VIC-20",
+      "memoryLabel": "Розширення пам’яті",
+      "memoryHelp": "Додаткова RAM, підключена до VIC-20. Більшості ігор вона не потрібна; деяким потрібен певний обсяг.",
+      "memoryNone": "Без розширення",
+      "memory3k": "3 KB (блок 0)",
+      "memory8k": "8 KB (блок 1)",
+      "memory16k": "16 KB (блоки 1–2)",
+      "memory24k": "24 KB (блоки 1–3)",
+      "memoryAll": "32 KB (усі блоки)",
+      "memoryBlocks": "Блоки {blocks}",
+      "cartridge": "Картридж: {slots}, з інструкцій запуску GameBase для гри"
+    }
   }
 }
