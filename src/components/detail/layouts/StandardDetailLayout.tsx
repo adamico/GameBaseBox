@@ -1,5 +1,5 @@
 "use client";
-import { getGameStudios } from '../../../lib/game-display';
+import { formatGameStudios } from '../../../lib/game-display';
 import { PLATFORM_PROFILES } from '../../../lib/platform-capabilities';
 import { ImageSlider } from '../../ImageSlider';
 import { ExtrasDetail } from '../../ExtrasDetail';
@@ -123,9 +123,8 @@ export function StandardDetailLayout({ vm }: { vm: DetailViewModel }) {
     </div>
   );
 
-  // Publisher and developer once each (they are often the same studio).
   const heroSubtitle = [
-    Array.from(new Set(getGameStudios(game))).join(' | ') || 'Unknown',
+    formatGameStudios(game),
     game.year ? String(game.year) : null,
     formatGameGenre(game),
   ]

@@ -1,5 +1,5 @@
 "use client";
-import { cleanMetadataValue } from '../../../lib/game-display';
+import { cleanMetadataValue, formatGameStudios } from '../../../lib/game-display';
 import { ImageSlider } from '../../ImageSlider';
 import { ExtrasDetail } from '../../ExtrasDetail';
 import { EXTRAS_SCROLL_AREA_CLASS } from '../../extras/extrasLayout';
@@ -113,13 +113,13 @@ export function CyberpunkDetailLayout({ vm }: { vm: DetailViewModel }) {
                       <div className="absolute inset-0 bg-gradient-to-r from-[#0a0a0c] via-transparent to-transparent z-10"></div>
                       <div className="absolute top-4 left-6 z-20 flex flex-col items-start">
                         <h1 className="font-mono text-3xl md:text-4xl uppercase italic text-white font-black tracking-tighter flex items-center gap-2">
-                          {game.name} {game.isClassic && <span title="Classic Title" className="text-[#ffb787]"><Icon icon={Trophy} size="lg" label="Classic Title" /></span>}
+                          {game.name} {game.isClassic && <span className="text-[#ffb787]"><Icon icon={Trophy} size="lg" /></span>}
                         </h1>
                         <p className="font-mono text-[10px] uppercase text-[#ffb3b2] tracking-[0.2em] mt-1">
                           {formatGameGenre(game)?.replace(' / ', ' // ') ?? 'ACTION'}
                         </p>
                         <p className="font-mono text-[10px] uppercase text-white/60 tracking-wider mt-1">
-                          {cleanMetadataValue(game.publisher?.name) || 'Unknown'}{' _ '}{cleanMetadataValue(game.developer?.name) || 'Unknown'}{' // '}{game.year || '----'}
+                          {formatGameStudios(game)}{' // '}{game.year || '----'}
                         </p>
                       </div>
                       <div className="absolute bottom-4 left-6 z-20 flex gap-4">
@@ -164,6 +164,7 @@ export function CyberpunkDetailLayout({ vm }: { vm: DetailViewModel }) {
                             filename={screenshotFilename}
                             alt={game.name}
                             className="w-full h-full object-cover"
+                            fallbackText=""
                           />
                         ) : null}
                       </div>

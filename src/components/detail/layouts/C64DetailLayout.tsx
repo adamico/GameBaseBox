@@ -1,5 +1,5 @@
 "use client";
-import { cleanMetadataValue } from '../../../lib/game-display';
+import { cleanMetadataValue, formatGameStudios } from '../../../lib/game-display';
 import { ImageSlider } from '../../ImageSlider';
 import { ExtrasDetail } from '../../ExtrasDetail';
 import { EXTRAS_SCROLL_AREA_CLASS } from '../../extras/extrasLayout';
@@ -67,11 +67,9 @@ export function C64DetailLayout({ vm }: { vm: DetailViewModel }) {
   } = vm;
   const { configuredEmulatorName } = getPlatformLaunchSettings(settings);
     const loadCommand = `LOAD "${game.name.substring(0, 16).replace(/[^a-zA-Z0-9]/g, '_').toUpperCase()}",8,1`;
-    const publisher = cleanMetadataValue(game.publisher?.name) || 'UNKNOWN';
-    const developer = cleanMetadataValue(game.developer?.name) || 'UNKNOWN';
     const year = game.year || '----';
     const genre = formatGameGenre(game) || 'GENRE';
-    const metadataStr = `PUBLISHER: ${publisher} _ DEVELOPER: ${developer} // ${year} // ${genre}`;
+    const metadataStr = `${formatGameStudios(game)} // ${year} // ${genre}`;
     
     return (
       <div

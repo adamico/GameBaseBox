@@ -5,7 +5,7 @@ import type { Extra, Game } from '../../types/game';
 import type { PlatformId } from '../../types/platform';
 import { useAmigaExtraDownload } from '../../lib/amiga-scraper';
 import type { DetailFullscreenRequest } from '../DetailView';
-import { Check } from 'lucide-react';
+import { Check, Download } from 'lucide-react';
 import { Icon } from '../ui/Icon';
 
 
@@ -46,7 +46,8 @@ export function AmigaDownloadBadge({
       }}
       className="text-[8px] bg-blue-600/80 hover:bg-blue-500 text-white px-1.5 py-0.5 rounded font-black uppercase tracking-wider flex items-center gap-1 shadow-sm cursor-pointer hover:scale-105 transition-transform"
     >
-      ⬇ GET
+      <Icon icon={Download} size="sm" />
+      GET
     </span>
   );
 }
@@ -88,7 +89,8 @@ export function CyberpunkAmigaDownloadBadge({
       }}
       className="text-[8px] bg-[#00f0ff]/20 border border-[#00f0ff] hover:bg-[#00f0ff] hover:text-black text-[#00f0ff] px-1.5 py-0.5 font-mono uppercase tracking-wider flex items-center gap-1 shadow-sm cursor-pointer hover:scale-105 transition-transform"
     >
-      ⬇ GET
+      <Icon icon={Download} size="sm" />
+      GET
     </span>
   );
 }
