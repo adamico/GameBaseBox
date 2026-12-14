@@ -1,6 +1,8 @@
 "use client";
 
 import type { Game } from '../../types/game';
+import { Trophy } from 'lucide-react';
+import { Icon } from '../ui/Icon';
 
 type WindowLibrarySection = 'recent' | 'favorites' | 'legendary';
 
@@ -46,10 +48,13 @@ export function WindowGameListSection({
         data-testid="window-list-header"
       >
         <h2
-          className="font-black uppercase text-[var(--theme-primary)]"
+          className="flex items-center gap-3 font-black uppercase text-[var(--theme-primary)]"
           style={{ fontSize: '20px', letterSpacing: '0.1em', lineHeight: 1, margin: 0 }}
         >
+          {/* Legendary Classics wear a trophy on each side: icons, not emoji, and not part of the name. */}
+          {section === 'legendary' && <Icon icon={Trophy} size="lg" />}
           {title}
+          {section === 'legendary' && <Icon icon={Trophy} size="lg" />}
         </h2>
         <div
           className="h-px flex-1 bg-[var(--theme-primary)] opacity-60"

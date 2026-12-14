@@ -3,6 +3,8 @@
 import { useEffect, useRef, useState, type RefObject } from 'react';
 import { ImageSlider } from '../ImageSlider';
 import type { Game } from '../../types/game';
+import { Trophy } from 'lucide-react';
+import { Icon } from '../ui/Icon';
 
 type WindowLibrarySection = 'recent' | 'favorites' | 'legendary';
 
@@ -133,10 +135,13 @@ export function WindowGameShelf({
         data-testid="window-shelf-header"
       >
         <h2
-          className="font-black uppercase text-[var(--theme-primary)]"
+          className="flex items-center gap-3 font-black uppercase text-[var(--theme-primary)]"
           style={{ fontSize: '24px', letterSpacing: '0.02em', lineHeight: 1, margin: 0 }}
         >
+          {/* Legendary Classics wear a trophy on each side: icons, not emoji, and not part of the name. */}
+          {section === 'legendary' && <Icon icon={Trophy} size="lg" />}
           {title}
+          {section === 'legendary' && <Icon icon={Trophy} size="lg" />}
         </h2>
         <div
           className="mb-1 h-px flex-1 bg-[var(--theme-primary)] opacity-60"
