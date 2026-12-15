@@ -20,7 +20,8 @@ export function VisualExtrasBrowser({
 }: {
   extras: Extra[];
   extrasPath: string;
-  previewHeight?: number;
+  /** Height of the preview: pixels, or any CSS length such as `max(240px, 60cqh)`. */
+  previewHeight?: number | string;
   /**
    * Fit inside a parent with a definite height (the details page panels): the preview
    * takes the remaining height and the thumbnail strip is capped, so nothing overflows
@@ -204,7 +205,7 @@ export function VisualExtrasBrowser({
           className={`group relative block w-full overflow-hidden rounded-xl border border-gray-800 bg-gray-950 text-left transition-colors hover:border-blue-500/50 ${
             fillHeight ? 'min-h-[72px] flex-1' : ''
           }`}
-          style={!fillHeight && previewHeight ? { height: `${previewHeight}px` } : undefined}
+          style={!fillHeight && previewHeight ? { height: typeof previewHeight === 'number' ? `${previewHeight}px` : previewHeight } : undefined}
         >
           <ResolvedExtraMedia
             extra={selectedExtra}
@@ -233,8 +234,11 @@ export function VisualExtrasBrowser({
 
       {(!fillHeight || visibleExtras.length > 1) && (
       <div
-        className={`grid min-w-0 gap-2.5 overflow-y-auto custom-scrollbar p-1 ${
-          fillHeight ? 'max-h-[min(150px,25%)] shrink-0' : 'max-h-[170px]'
+        data-testid="extras-thumbnails"
+        // Without fillHeight the strip keeps its natural height, so whole thumbnails show and
+        // the surrounding panel does the scrolling.
+        className={`grid min-w-0 gap-2.5 p-1 ${
+          fillHeight ? 'max-h-[min(150px,25%)] shrink-0 overflow-y-auto custom-scrollbar' : ''
         }`}
         style={{ gridTemplateColumns: `repeat(${thumbColumns}, minmax(0,1fr))` }}
       >

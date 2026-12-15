@@ -40,7 +40,9 @@ export interface Game {
   isNtsc: boolean;
   trueDriveEmu: boolean;
   isClassic: boolean;
-  
+  /** Hidden by the content filter ("Hide adult content"). */
+  isAdult?: boolean;
+
   parentGenre: string;
   subGenre: string;
   

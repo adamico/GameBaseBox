@@ -19,7 +19,6 @@ describe('WindowGameShelf', () => {
       <WindowGameShelf
         games={[mockGames[0], mockGames[0]]}
         isFavorite={() => false}
-        isMouseMode={false}
         onSelectGame={vi.fn()}
         section="favorites"
         title="Your Favorites"
@@ -41,7 +40,6 @@ describe('WindowGameShelf', () => {
       <WindowGameShelf
         games={[mockGames[0]]}
         isFavorite={() => false}
-        isMouseMode={false}
         onSelectGame={vi.fn()}
         section={section}
         subtitle="Supporting copy"
@@ -63,7 +61,6 @@ describe('WindowGameShelf', () => {
       <WindowGameShelf
         games={[mockGames[0]]}
         isFavorite={() => false}
-        isMouseMode={false}
         onSelectGame={vi.fn()}
         section="recent"
         title="Recent Games"
@@ -84,7 +81,6 @@ describe('WindowGameShelf', () => {
           games={[mockGames[0]]}
           isFavorite={() => false}
           isArcadeVoid
-          isMouseMode={false}
           onSelectGame={vi.fn()}
           section={section}
           title="Section title"

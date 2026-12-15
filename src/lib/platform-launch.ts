@@ -1,7 +1,8 @@
 import type { Settings } from '../contexts/SettingsContext';
 import type { LaunchRequest } from './tauri-bridge';
 import { PLATFORM_EMULATOR_PROFILES } from './platform-capabilities';
-import type { C64Layers, C64Preferences } from '../types/c64';
+import type { C64Layers, C64Overrides, C64Preferences, C64Resolved, C64ResolvedValue } from '../types/c64';
+import type { Vic20Layers, Vic20Preferences } from '../types/vic20';
 
 export function c64Layers(preferences: C64Preferences | undefined, gameId: string): C64Layers {
   return {
@@ -9,6 +10,31 @@ export function c64Layers(preferences: C64Preferences | undefined, gameId: strin
     game: preferences?.games?.[gameId] ?? {},
     ...(preferences?.swedish ? { swedish: preferences.swedish } : {}),
     ...(preferences?.danish ? { danish: preferences.danish } : {}),
+    ...(preferences?.retroarchConfig ? { retroarchConfig: preferences.retroarchConfig } : {}),
+  };
+}
+
+/**
+ * Browser-mode stand-in for the desktop app's `get_c64_launch_settings`: it
+ * resolves the override layers only (game, then global, then the emulator's
+ * default), since there is no GameBase database or launch script to read.
+ */
+export function resolveC64Overrides(layers: C64Layers): C64Resolved {
+  const choose = <K extends keyof C64Overrides>(key: K): C64ResolvedValue<NonNullable<C64Overrides[K]>> => {
+    if (layers.game[key] != null) return { value: layers.game[key]!, source: 'Game override' };
+    if (layers.global[key] != null) return { value: layers.global[key]!, source: 'Global override' };
+    return { value: null, source: 'Emulator default' };
+  };
+  const trueDrive = choose('trueDrive');
+  let virtualDevices = choose('virtualDevices');
+  if (virtualDevices.value == null && trueDrive.value != null) virtualDevices = { value: !trueDrive.value, source: 'Derived from true-drive' };
+  return { region: choose('region'), trueDrive, virtualDevices, reu: choose('reu'), rom: choose('rom'), warnings: [] };
+}
+
+export function vic20Layers(preferences: Vic20Preferences | undefined, gameId: string): Vic20Layers {
+  return {
+    global: preferences?.global ?? {},
+    game: preferences?.games?.[gameId] ?? {},
     ...(preferences?.retroarchConfig ? { retroarchConfig: preferences.retroarchConfig } : {}),
   };
 }
@@ -22,6 +48,8 @@ export interface PlatformLaunchSettings {
   corePath?: string;
   isRetroarch: boolean;
   providerLabel: string;
+  /** The emulator's name once its executable is set, for the External launch button; else null. */
+  configuredEmulatorName: string | null;
 }
 
 function normalizeBasePath(segment: string | null | undefined): string {
@@ -87,6 +115,7 @@ export function getPlatformLaunchSettings(settings: Settings): PlatformLaunchSet
     corePath,
     isRetroarch,
     providerLabel: emulatorProfile?.displayName ?? emulatorProfileId,
+    configuredEmulatorName: emulatorPath ? emulatorProfile?.displayName ?? emulatorProfileId : null,
   };
 }
 
@@ -106,6 +135,8 @@ export function buildLaunchRequest(
     platform_id: launchSettings.platformId,
     ...(launchSettings.platformId === 'c64' && settings.c64Emulation
       ? { c64: c64Layers(settings.c64Emulation, game.id.toString()) } : {}),
+    ...(launchSettings.platformId === 'vic20' && settings.vic20Emulation
+      ? { vic20: vic20Layers(settings.vic20Emulation, game.id.toString()) } : {}),
     emulator_profile_id: launchSettings.emulatorProfileId,
     emulator_path: launchSettings.emulatorPath,
     rom_path: buildPlatformAssetPath(settings, source, relativePath),

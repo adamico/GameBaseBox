@@ -37,7 +37,6 @@ const baseSettings: Settings = {
   lastSelectedGameId: null as string | null,
   lastViewMode: 'grid' as const,
   menuSoundEffects: true,
-  mouseHoverSelection: true,
   musicianPhotosPath: '/media/musicians',
   preferredEmulator: 'vice' as const,
   recentlyPlayedIds: [] as string[],
@@ -45,7 +44,6 @@ const baseSettings: Settings = {
   retroarchPath: '',
   romsPath: '',
   screenshotsPath: '/media/screenshots',
-  scrollNavigation: true,
   soundsPath: '/media/sounds',
   windowHeight: 800,
   windowWidth: 1200,
@@ -120,7 +118,7 @@ describe('useLibraryBrowserState', () => {
     expect(result.current.selectedGame).toBeNull();
   });
 
-  it('debounces search and clears letter, genre, and subGenre when text search becomes active', async () => {
+  it('debounces search and keeps the genre Filters when text search becomes active', async () => {
     const { result } = renderHook(() => useLibraryBrowserState());
 
     await waitFor(() => {
@@ -131,7 +129,6 @@ describe('useLibraryBrowserState', () => {
 
     act(() => {
       result.current.setFilters({
-        letter: 'A',
         genre: 'Action',
         subGenre: 'Puzzle',
       });
@@ -145,9 +142,8 @@ describe('useLibraryBrowserState', () => {
     vi.useRealTimers();
 
     expect(result.current.filters.searchQuery).toBe('Commando');
-    expect(result.current.filters.letter).toBeUndefined();
-    expect(result.current.filters.genre).toBeUndefined();
-    expect(result.current.filters.subGenre).toBeUndefined();
+    expect(result.current.filters.genre).toBe('Action');
+    expect(result.current.filters.subGenre).toBe('Puzzle');
   });
 
   it('does not set searchQuery or clear filters when search input has fewer than 2 characters', async () => {
@@ -161,7 +157,6 @@ describe('useLibraryBrowserState', () => {
 
     act(() => {
       result.current.setFilters({
-        letter: 'A',
         genre: 'Action',
         subGenre: 'Puzzle',
       });
@@ -175,7 +170,6 @@ describe('useLibraryBrowserState', () => {
     vi.useRealTimers();
 
     expect(result.current.filters.searchQuery).toBeUndefined();
-    expect(result.current.filters.letter).toBe('A');
     expect(result.current.filters.genre).toBe('Action');
     expect(result.current.filters.subGenre).toBe('Puzzle');
   });
@@ -453,7 +447,7 @@ describe('useLibraryBrowserState', () => {
       currentSettings = { ...currentSettings, activePlatformId: 'atari800', lastFocusedIndex: 0 };
       rerender();
     } else {
-      act(() => result.current.setFilters({ letter: 'B' }));
+      act(() => result.current.setFilters({ genre: 'Arcade' }));
     }
     await waitFor(() => expect(result.current.games).toEqual(newPage));
     act(() => result.current.setFocusedIndex(0));
@@ -502,7 +496,7 @@ describe('useLibraryBrowserState', () => {
       currentSettings = { ...currentSettings, activePlatformId: 'atari800' };
       rerender();
     } else {
-      act(() => result.current.setFilters({ letter: 'B' }));
+      act(() => result.current.setFilters({ genre: 'Arcade' }));
     }
     await waitFor(() => expect(result.current.games).toEqual(newFirstPage));
     let newRequest!: Promise<void>;
@@ -531,13 +525,46 @@ describe('useLibraryBrowserState', () => {
     act(() => { oldRequest = result.current.loadNextPage(); });
     const newFirstPage = firstPage.map((game) => ({ ...game, id: game.id + 1000 }));
     mockGetDbGames.mockResolvedValue(newFirstPage);
-    act(() => result.current.setFilters({ letter: 'B' }));
+    act(() => result.current.setFilters({ genre: 'Arcade' }));
     await waitFor(() => expect(result.current.games).toEqual(newFirstPage));
     await act(async () => { oldNext.resolve([]); await oldRequest; });
     const tail = [{ ...mockGames[0], id: 2000 }];
     mockGetDbGames.mockResolvedValue(tail);
     await act(async () => { await result.current.loadNextPage(); });
     expect(result.current.games).toEqual([...newFirstPage, ...tail]);
+  });
+
+  it('a Letter jump loads further pages until it finds the letter, then focuses that game without filtering', async () => {
+    const firstPage = Array.from({ length: 120 }, (_, i) => ({ ...mockGames[0], id: i + 1, name: `Alpha ${i}` }));
+    const secondPage = [{ ...mockGames[0], id: 500, name: 'Beta' }, { ...mockGames[0], id: 501, name: 'Zeta' }];
+    mockGetDbGames.mockImplementation((_limit, offset) => Promise.resolve(offset === 0 ? firstPage : secondPage));
+    const { result } = renderHook(() => useLibraryBrowserState());
+    await waitFor(() => expect(result.current.games).toEqual(firstPage));
+
+    let index = -2;
+    await act(async () => { index = await result.current.jumpToLetter('Z'); });
+
+    expect(index).toBe(121);
+    expect(result.current.focusedIndex).toBe(121);
+    expect(result.current.jumpLetter).toBe('Z');
+    expect(result.current.games).toEqual([...firstPage, ...secondPage]);
+    expect(result.current.filters).toEqual({});
+    for (const [, , filters] of mockGetDbGames.mock.calls) {
+      expect(filters).not.toHaveProperty('letter');
+    }
+  });
+
+  it('a Letter jump to a letter with no games leaves Focus where it was', async () => {
+    mockGetDbGames.mockResolvedValue(mockGames);
+    const { result } = renderHook(() => useLibraryBrowserState());
+    await waitFor(() => expect(result.current.games).toEqual(mockGames));
+    act(() => result.current.setFocusedIndex(1));
+
+    let index = -2;
+    await act(async () => { index = await result.current.jumpToLetter('Q'); });
+
+    expect(index).toBe(-1);
+    expect(result.current.focusedIndex).toBe(1);
   });
 
   it('waits for the first page before permitting pagination', async () => {

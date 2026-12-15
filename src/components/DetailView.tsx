@@ -82,7 +82,7 @@ export function DetailView({ game, onBack }: DetailViewProps) {
     const canPlayEmbedded = supportsEmbeddedEmulation(settings.activePlatformId);
     
     const config = {
-      'favorite':          { down: 'play', left: settings.activePlatformId === 'c64' ? 'emulation-settings' : undefined },
+      'favorite':          { down: 'play', left: settings.activePlatformId === 'c64' || settings.activePlatformId === 'vic20' ? 'emulation-settings' : undefined },
       'emulation-settings': { right: 'favorite', down: 'play' },
       'play':              { up: 'favorite', right: 'media-boxfront', down: canPlayEmbedded ? 'play-web' : (isArcade || isC64 ? (showSoundtrack ? 'sid' : 'sidebar-tabs') : 'versions') },
       'play-web':          { up: 'play', left: 'media-boxfront', down: isArcade || isC64 ? (showSoundtrack ? 'sid' : 'sidebar-tabs') : 'versions' },
@@ -91,7 +91,8 @@ export function DetailView({ game, onBack }: DetailViewProps) {
       'media-videosna':    { up: 'favorite', right: 'media-boxfront', down: 'media-extras' },
       'media-boxfront':    { up: 'favorite', left: 'media-gameplay', right: isArcade || isC64 ? (showSoundtrack ? 'sid' : 'sidebar-tabs') : 'versions', down: 'media-extras' },
       
-      'media-extras':      { up: 'media-gameplay', left: canPlayEmbedded ? 'play-web' : 'play', right: isArcade || isC64 ? (showSoundtrack ? 'sid' : 'sidebar-tabs') : 'versions', down: 'extras-docs' },
+      'extras-tile':       { up: 'favorite', left: 'media-boxfront', right: isArcade || isC64 ? (showSoundtrack ? 'sid' : 'sidebar-tabs') : 'versions', down: 'media-extras' },
+      'media-extras':      { up: 'extras-tile', left: canPlayEmbedded ? 'play-web' : 'play', right: isArcade || isC64 ? (showSoundtrack ? 'sid' : 'sidebar-tabs') : 'versions', down: 'extras-docs' },
       'extras-docs':       { up: 'media-extras', left: canPlayEmbedded ? 'play-web' : 'play', right: isArcade || isC64 ? (showSoundtrack ? 'sid' : 'sidebar-tabs') : 'versions', down: 'extras-media' },
       'extras-media':      { up: 'extras-docs', left: canPlayEmbedded ? 'play-web' : 'play', right: isArcade || isC64 ? (showSoundtrack ? 'sid' : 'sidebar-tabs') : 'versions' },
       
@@ -123,6 +124,8 @@ export function DetailView({ game, onBack }: DetailViewProps) {
       config['media-titlescreen'] = { up: 'play', right: 'media-boxfront' };
       config['media-videosna'] = { up: 'play', right: 'media-boxfront' };
       config['media-boxfront'] = { up: 'play', left: 'media-gameplay', right: 'sidebar-tabs' };
+      config['extras-tile'] = { up: 'play', left: 'media-gameplay', right: 'sidebar-tabs', down: 'media-extras' };
+      config['media-extras'] = { up: 'extras-tile', right: 'sidebar-tabs' };
 
       config['sidebar-tabs'] = { up: 'play', left: 'media-gameplay', down: 'sidebar-content' };
       config['sidebar-content'] = { up: 'sidebar-tabs', left: 'media-gameplay', down: showSoundtrack ? 'sid' : undefined };
@@ -231,7 +234,7 @@ export function DetailView({ game, onBack }: DetailViewProps) {
   };
 
   return (
-    <div className="relative h-full w-full" data-testid="detail-view">
+    <div className="relative h-full w-full" data-testid="detail-view" data-focus-zone={nav.focusedZone} data-focus-visible={nav.focusVisible}>
       {renderTheme()}
       
       {fullscreenMedia && (

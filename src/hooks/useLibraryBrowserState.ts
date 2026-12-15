@@ -1,11 +1,12 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useSettings, Settings } from '../contexts/SettingsContext';
 import { useFavorites } from './useFavorites';
 import { Game } from '../types/game';
 import { GameFilters, GameSortColumn, getDbGames } from '../lib/tauri-bridge';
 import { followFocusedCard } from '../lib/rail-scroll';
+import { getLetterJumpLetter } from '../lib/library-navigation';
 
 export type LibraryViewMode = 'grid' | 'list' | 'settings';
 const LIBRARY_PAGE_SIZE = 120;
@@ -28,6 +29,11 @@ export function useLibraryBrowserState() {
   const [selectedGame, setSelectedGame] = useState<Game | null>(null);
   const [filters, setFilters] = useState<GameFilters>({});
   const [games, setGames] = useState<Game[]>([]);
+  const gamesRef = useRef<Game[]>([]);
+  useLayoutEffect(() => {
+    gamesRef.current = games;
+  }, [games]);
+  const [jumpLetter, setJumpLetter] = useState<string | undefined>(undefined);
   const [focusedIndex, setFocusedIndex] = useState(-1);
   const [sortCol, setSortCol] = useState<GameSortColumn>('name');
   const [sortDir, setSortDir] = useState<'asc' | 'desc'>('asc');
@@ -148,31 +154,36 @@ export function useLibraryBrowserState() {
     libraryRefreshToken,
   ]);
 
-  const loadNextPage = useCallback(async () => {
-    if (!libraryEnabled || !hasMorePagesRef.current || isLoadingNextPageRef.current) {
-      return;
-    }
-
+  /**
+   * Fetches the page after the games loaded so far and appends it. Resolves to
+   * every game loaded, or null when the query changed while it was on its way.
+   */
+  const appendNextPage = useCallback(async (): Promise<Game[] | null> => {
     isLoadingNextPageRef.current = true;
     const generation = queryGenerationRef.current;
     try {
-      const nextPage = await getDbGames(
-        LIBRARY_PAGE_SIZE,
-        games.length,
-        queryFilters,
-        settings.activePlatformId,
-      );
-      if (generation !== queryGenerationRef.current) return;
+      const loaded = gamesRef.current;
+      const nextPage = await getDbGames(LIBRARY_PAGE_SIZE, loaded.length, queryFilters, settings.activePlatformId);
+      if (generation !== queryGenerationRef.current) return null;
       hasMorePagesRef.current = nextPage.length === LIBRARY_PAGE_SIZE;
-      if (nextPage.length > 0) {
-        setGames((current) => generation === queryGenerationRef.current ? [...current, ...nextPage] : current);
-      }
+      if (nextPage.length === 0) return loaded;
+      const nextGames = [...loaded, ...nextPage];
+      gamesRef.current = nextGames;
+      setGames(nextGames);
+      return nextGames;
     } finally {
       if (generation === queryGenerationRef.current) {
         isLoadingNextPageRef.current = false;
       }
     }
-  }, [libraryEnabled, queryFilters, games.length, settings.activePlatformId]);
+  }, [queryFilters, settings.activePlatformId]);
+
+  const loadNextPage = useCallback(async () => {
+    if (!libraryEnabled || !hasMorePagesRef.current || isLoadingNextPageRef.current) {
+      return;
+    }
+    await appendNextPage();
+  }, [appendNextPage, libraryEnabled]);
 
   useEffect(() => {
     if (focusedIndex >= games.length - PAGE_PREFETCH_THRESHOLD) {
@@ -200,13 +211,8 @@ export function useLibraryBrowserState() {
       setFilters((previous) => {
         const trimmed = searchInput.trim();
         const searchQuery = trimmed.length >= 2 ? searchInput : undefined;
-        const nextFilters = { ...previous, searchQuery };
-        if (searchQuery) {
-          nextFilters.letter = undefined;
-          nextFilters.genre = undefined;
-          nextFilters.subGenre = undefined;
-        }
-        return nextFilters;
+        // Search narrows the genre Filters rather than replacing them.
+        return { ...previous, searchQuery };
       });
     }, 400);
 
@@ -268,6 +274,37 @@ export function useLibraryBrowserState() {
     handleGameSelect(game);
   }, [handleGameSelect, settings.activePlatformId]);
 
+  /**
+   * Letter jump: navigation, not a Filter. Finds the first game in the Library
+   * that starts with `letter`, loading further pages until it is found, and
+   * moves Focus there. Resolves to that game's index, or -1 when none matches.
+   */
+  const jumpToLetter = useCallback(async (letter: string): Promise<number> => {
+    setJumpLetter(letter);
+    const generation = queryGenerationRef.current;
+    const matches = (game: Game) => getLetterJumpLetter(game.name) === letter;
+
+    let index = gamesRef.current.findIndex(matches);
+    while (index < 0 && libraryEnabled && hasMorePagesRef.current) {
+      if (isLoadingNextPageRef.current) {
+        // A page is already on its way; let it land before reading on.
+        await new Promise((resolve) => setTimeout(resolve, 16));
+        if (generation !== queryGenerationRef.current) return -1;
+        index = gamesRef.current.findIndex(matches);
+        continue;
+      }
+
+      const loaded = await appendNextPage();
+      if (!loaded) return -1;
+      index = loaded.findIndex(matches);
+    }
+
+    if (index >= 0) {
+      setFocusedIndex(index);
+    }
+    return index;
+  }, [appendNextPage, libraryEnabled]);
+
   const handleSort = useCallback((column: keyof Game) => {
     if (column !== 'name' && column !== 'year' && column !== 'publisher' && column !== 'parentGenre') return;
     const newDirection = sortCol === column && sortDir === 'asc' ? 'desc' : 'asc';
@@ -304,6 +341,10 @@ export function useLibraryBrowserState() {
     games,
     handleGameSelect,
     handleSort,
+    jumpLetter,
+    jumpToLetter,
+    // Ready once the first page of games has landed (BigBox loads its own rails).
+    isLibraryReady: !libraryEnabled || loadedGeneration > 0,
     loadNextPage,
     mounted,
     openTigerHeliFromSettings,

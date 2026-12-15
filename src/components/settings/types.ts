@@ -1,84 +1,39 @@
 import type { Settings } from '../../contexts/SettingsContext';
-import { PLATFORM_PROFILES, SUPPORTED_PLATFORMS } from '../../lib/platform-capabilities';
+import { SUPPORTED_PLATFORMS } from '../../lib/platform-capabilities';
 import type { PlatformId } from '../../types/platform';
 
 export type SettingsTabId =
   | 'appearance'
   | 'display'
   | 'media'
-  | 'interaction'
   | 'content'
-  | `platform-paths:${PlatformId}`
+  | 'platforms'
   | 'maintenance'
   | 'about';
 
+/** A Settings category. Its label is the `settings.<id>` translation. */
 export interface SettingsTabOption {
   id: SettingsTabId;
-  label: string;
 }
 
-const STATIC_SETTINGS_TABS: SettingsTabOption[] = [
-  { id: 'appearance', label: '🎨 Theme & UI' },
-  { id: 'display', label: '🖥️ Display & Video' },
-  { id: 'media', label: '🖼️ Media & Gallery' },
-  { id: 'interaction', label: '🖱️ Input & Interaction' },
-  { id: 'content', label: '🔞 Content Filter' },
-  { id: 'about', label: 'ℹ️ About & Credits' },
-];
-
-export function getPlatformPathsTabId(platformId: PlatformId): SettingsTabId {
-  return `platform-paths:${platformId}`;
-}
-
-export function getPlatformIdFromSettingsTab(tabId: SettingsTabId): PlatformId | null {
-  if (!tabId.startsWith('platform-paths:')) {
-    return null;
-  }
-
-  const platformId = tabId.slice('platform-paths:'.length);
-  return platformId in PLATFORM_PROFILES ? (platformId as PlatformId) : null;
+/** The imported Platforms, in menu order. */
+export function getImportedPlatformIds(settings: Pick<Settings, 'platformSettings'>): PlatformId[] {
+  return SUPPORTED_PLATFORMS
+    .filter((platform) => settings.platformSettings[platform.id]?.library.importStatus === 'imported')
+    .map((platform) => platform.id);
 }
 
 export function getSettingsTabs(settings: Pick<Settings, 'platformSettings'>): SettingsTabOption[] {
-  const platformTabs = SUPPORTED_PLATFORMS
-    .filter((platform) => settings.platformSettings[platform.id]?.library.importStatus === 'imported')
-    .map((platform) => ({
-      id: getPlatformPathsTabId(platform.id),
-      label: `${platform.displayName === 'Commodore 64' ? 'C64' : platform.displayName} Platform Paths`,
-    }));
-
-  return [
-    STATIC_SETTINGS_TABS[0], // appearance
-    STATIC_SETTINGS_TABS[1], // display
-    STATIC_SETTINGS_TABS[2], // media
-    STATIC_SETTINGS_TABS[3], // interaction
-    STATIC_SETTINGS_TABS[4], // content
-    ...platformTabs,
-    STATIC_SETTINGS_TABS[5], // about
+  const hasImportedPlatform = getImportedPlatformIds(settings).length > 0;
+  const ids: SettingsTabId[] = [
+    'appearance',
+    'display',
+    'media',
+    'content',
+    ...(hasImportedPlatform ? ['platforms' as const] : []),
+    'about',
   ];
-}
-
-export function getSettingsItemCount(tabId: SettingsTabId): number {
-  if (getPlatformIdFromSettingsTab(tabId)) {
-    return 18;
-  }
-
-  switch (tabId) {
-    case 'appearance':
-      return 7;
-    case 'display':
-      return 14;
-    case 'media':
-      return 3;
-    case 'interaction':
-      return 4;
-    case 'content':
-      return 1;
-    case 'about':
-      return 3;
-  }
-
-  return 1;
+  return ids.map((id) => ({ id }));
 }
 
 export type EditableSettings = Pick<
@@ -93,22 +48,23 @@ export type EditableSettings = Pick<
   | 'isFullscreen'
   | 'fullscreenDensity'
   | 'displayResolution'
-  | 'mouseHoverSelection'
-  | 'scrollNavigation'
   | 'menuSoundEffects'
   | 'uiSoundSet'
   | 'c64RasterLines'
   | 'bigBoxAnimateVertical'
+  | 'showLaunchSplash'
   | 'activePlatformId'
   | 'platformSettings'
   | 'language'
   | 'amigaDownloadTarget'
   | 'c64Emulation'
+  | 'vic20Emulation'
 >;
 
 export function getEditableSettings(settings: Settings): EditableSettings {
   return {
     c64Emulation: settings.c64Emulation,
+    vic20Emulation: settings.vic20Emulation,
     emulatorPath: settings.emulatorPath,
     hideAdultContent: settings.hideAdultContent,
     retroarchPath: settings.retroarchPath,
@@ -119,12 +75,11 @@ export function getEditableSettings(settings: Settings): EditableSettings {
     isFullscreen: settings.isFullscreen,
     fullscreenDensity: settings.fullscreenDensity,
     displayResolution: settings.displayResolution,
-    mouseHoverSelection: settings.mouseHoverSelection,
-    scrollNavigation: settings.scrollNavigation,
     menuSoundEffects: settings.menuSoundEffects,
     uiSoundSet: settings.uiSoundSet === 'synthesized' ? 'synthesized' : 'original',
     c64RasterLines: settings.c64RasterLines ?? true,
     bigBoxAnimateVertical: settings.bigBoxAnimateVertical,
+    showLaunchSplash: settings.showLaunchSplash,
     activePlatformId: settings.activePlatformId,
     platformSettings: settings.platformSettings,
     language: settings.language || 'system',
@@ -133,7 +88,7 @@ export function getEditableSettings(settings: Settings): EditableSettings {
 }
 
 export interface ContentNavProps {
-  isMouseMode: boolean;
-  onMouseFocus: (index: number) => void;
+  /** Makes the control at this index the Focus when it takes real focus. */
+  onControlFocus: (index: number) => void;
   isFocused: (index: number) => boolean;
 }

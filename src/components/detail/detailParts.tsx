@@ -5,6 +5,8 @@ import type { Extra, Game } from '../../types/game';
 import type { PlatformId } from '../../types/platform';
 import { useAmigaExtraDownload } from '../../lib/amiga-scraper';
 import type { DetailFullscreenRequest } from '../DetailView';
+import { Check, Download } from 'lucide-react';
+import { Icon } from '../ui/Icon';
 
 
 export function AmigaDownloadBadge({
@@ -44,7 +46,8 @@ export function AmigaDownloadBadge({
       }}
       className="text-[8px] bg-blue-600/80 hover:bg-blue-500 text-white px-1.5 py-0.5 rounded font-black uppercase tracking-wider flex items-center gap-1 shadow-sm cursor-pointer hover:scale-105 transition-transform"
     >
-      ⬇ GET
+      <Icon icon={Download} size="sm" />
+      GET
     </span>
   );
 }
@@ -86,12 +89,11 @@ export function CyberpunkAmigaDownloadBadge({
       }}
       className="text-[8px] bg-[#00f0ff]/20 border border-[#00f0ff] hover:bg-[#00f0ff] hover:text-black text-[#00f0ff] px-1.5 py-0.5 font-mono uppercase tracking-wider flex items-center gap-1 shadow-sm cursor-pointer hover:scale-105 transition-transform"
     >
-      ⬇ GET
+      <Icon icon={Download} size="sm" />
+      GET
     </span>
   );
 }
-
-export type UnifiedDetailTab = 'game' | 'extras';
 
 export interface LaunchVersionOption {
   id: string;
@@ -177,6 +179,67 @@ export function formatVersionLabel(game: Game) {
   return 'Primary';
 }
 
+export type GameFactKey =
+  | 'palNtsc'
+  | 'size'
+  | 'versionBy'
+  | 'trainers'
+  | 'loadingScreen'
+  | 'highScoreSaver'
+  | 'includedDocs'
+  | 'trueDriveEmulation';
+
+export interface GameFact {
+  key: GameFactKey;
+  label: string;
+  /** Display text; for yes/no facts it is the translated "Yes" or "No". */
+  value: string;
+  /** Set on yes/no facts, so a Theme can draw its own check or cross. */
+  flag?: boolean;
+}
+
+type Translate = (key: string, params?: Record<string, string | number>) => string;
+
+function palNtscValue(game: Game) {
+  const stored = cleanMetadataValue(game.vPalNtsc);
+  if (stored) return stored;
+  if (game.isPal && game.isNtsc) return 'PAL / NTSC';
+  if (game.isPal) return 'PAL';
+  if (game.isNtsc) return 'NTSC';
+  return null;
+}
+
+/**
+ * The game facts every Theme's Detail page shows, in one order, with values formatted and
+ * unknown ones dropped. Each Theme styles them its own way; none adds or drops a fact.
+ */
+export function getGameFacts(game: Game, t: Translate): GameFact[] {
+  const facts: GameFact[] = [];
+  const text = (key: GameFactKey, label: string, value: string | null | undefined) => {
+    if (value) facts.push({ key, label, value });
+  };
+  const flag = (key: GameFactKey, label: string, value: boolean | null | undefined) => {
+    if (typeof value === 'boolean') facts.push({ key, label, value: value ? t('common.yes') : t('common.no'), flag: value });
+  };
+  const blocks = cleanMetadataValue(game.vLength);
+
+  text('palNtsc', t('detail.palNtsc'), palNtscValue(game));
+  text('size', t('detail.size'), blocks ? `${blocks} ${t('detail.blocks')}` : null);
+  text('versionBy', t('detail.versionBy'), cleanMetadataValue(game.versionBy));
+  text('trainers', t('detail.trainers'), cleanMetadataValue(game.vTrainers));
+  flag('loadingScreen', t('detail.loadingScreen'), game.vLoadingScreen);
+  flag('highScoreSaver', t('detail.highScoreSaver'), game.vHighScoreSaver);
+  flag('includedDocs', t('detail.includedDocs'), game.vIncludedDocs);
+  flag('trueDriveEmulation', t('detail.trueDriveEmul'), game.vTrueDriveEmu);
+  return facts;
+}
+
+/** Genre as "Parent / Sub", or null when neither is known. */
+export function formatGameGenre(game: Game) {
+  const parts = [cleanMetadataValue(game.parentGenre), cleanMetadataValue(game.subGenre)].filter((part): part is string => Boolean(part));
+  return parts.length > 0 ? parts.join(' / ') : null;
+}
+
 export function readStoredVersionId(gameId: number) {
   if (typeof window === 'undefined') {
     return 'primary';
@@ -215,7 +278,8 @@ export function buildVersions(game: Game, launchableExtras: Extra[]): LaunchVers
       label: cleanMetadataValue(game.versionBy) ?? 'Primary Archive Build',
       relativePath: game.filename || game.gameFilename || null,
       source: 'roms',
-      subtitle: cleanMetadataValue(game.vLength) ? `${game.vLength} Blocks` : 'Main release package',
+      // The file name, not the size: the size is already among the game's stats.
+      subtitle: (game.filename || game.gameFilename || '').split(/[\\/]/).pop() || '',
     },
     ...launchableExtras.map((extra) => {
       const folder = extra.path.split(/[\\/]/)[0] || 'Extras';
@@ -425,4 +489,64 @@ export function clampTextLines(lineClamp: number) {
     display: '-webkit-box',
     overflow: 'hidden',
   };
+}
+
+export type SidebarTabId = 'files' | 'notes' | 'credits';
+
+/**
+ * The files / notes / credits tabs beside the Detail page content. Each Theme
+ * styles them, but the selected tab must always be the most visible one.
+ */
+export function SidebarTabs({
+  label,
+  tabs,
+  active,
+  focused,
+  onSelect,
+  className,
+  tabClassName,
+  selectedClassName,
+  idleClassName,
+  focusClassName,
+}: {
+  label: string;
+  tabs: ReadonlyArray<{ id: SidebarTabId; label: ReactNode }>;
+  active: SidebarTabId;
+  /** Whether the tabs hold the keyboard or controller Focus. */
+  focused: boolean;
+  onSelect: (id: SidebarTabId) => void;
+  className: string;
+  tabClassName: string;
+  selectedClassName: string;
+  idleClassName: string;
+  focusClassName: string;
+}) {
+  return (
+    <div role="tablist" aria-label={label} className={className}>
+      {tabs.map((tab) => {
+        const selected = tab.id === active;
+        return (
+          <button
+            key={tab.id}
+            type="button"
+            role="tab"
+            aria-selected={selected}
+            onClick={() => onSelect(tab.id)}
+            className={`${tabClassName} ${selected ? selectedClassName : idleClassName} ${focused && selected ? focusClassName : ''}`}
+          >
+            <span data-tab-label>{tab.label}</span>
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
+/** Marks the file that play actions launch: a check, not a text tag. */
+export function SelectedFileMark({ label, className = '' }: { label: string; className?: string }) {
+  return (
+    <span className={`inline-flex items-center ${className}`}>
+      <Icon icon={Check} size="sm" label={label} />
+    </span>
+  );
 }

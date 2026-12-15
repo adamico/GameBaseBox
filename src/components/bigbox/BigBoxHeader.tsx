@@ -7,6 +7,7 @@ import { SUPPORTED_PLATFORMS } from '../../lib/platform-capabilities';
 import type { PlatformId } from '../../types/platform';
 import { PlatformSwitcher } from '../PlatformSwitcher';
 import { useTranslation } from '../../i18n';
+import { Tooltip } from '../ui/Tooltip';
 
 interface BigBoxHeaderProps {
   activeHeaderItemIndex: number;
@@ -122,7 +123,6 @@ export function BigBoxHeader({
                 isFocused={platformFocused}
                 label={t('library.platform')}
                 onFocus={() => onSetHeaderFocus(0, 1)}
-                onMouseEnter={() => onSetHeaderFocus(0, 1)}
                 onPlatformSelect={onPlatformSelect}
               />
               <div className="flex items-center gap-2">
@@ -130,9 +130,9 @@ export function BigBoxHeader({
                   {totalGameCount} {isFiltered ? t('bigbox.gamesFound') : t('bigbox.gamesAvailable')}
                 </div>
                 {onSelectRandomGame && (
+                  <Tooltip content={t('common.randomGameTooltip')}>
                   <button
                     onClick={onSelectRandomGame}
-                    title={t('common.randomGameTooltip')}
                     aria-label={t('common.randomGame')}
                     data-testid="random-game-button-bigbox"
                     className={`flex h-7 w-7 items-center justify-center rounded-lg border border-[var(--theme-outline-variant)] bg-[var(--theme-surface)] text-xs font-bold text-[var(--theme-primary)] transition-all hover:scale-105 hover:border-[var(--theme-primary)] hover:bg-[var(--theme-primary-container)] hover:text-[var(--theme-text)] hover:shadow-[0_0_12px_var(--theme-primary)] ${
@@ -141,6 +141,7 @@ export function BigBoxHeader({
                   >
                     🎲
                   </button>
+                  </Tooltip>
                 )}
               </div>
             </div>
@@ -169,16 +170,16 @@ export function BigBoxHeader({
         </div>
 
         <div className="flex items-center gap-4">
+          <Tooltip content={t('navigation.settings')}>
           <button
             onClick={onShowSettings}
-            onMouseEnter={() => onSetHeaderFocus(0, settingsIndex)}
+            aria-label={t('navigation.settings')}
             className={`flex items-center justify-center transition-all group rounded-full border ${
               activeRailIndex === -1 && activeHeaderRow === 0 && activeHeaderItemIndex === settingsIndex
                 ? 'scale-105 border-[var(--theme-primary)] bg-[var(--theme-primary-container)] text-[var(--theme-text)] shadow-[0_0_20px_var(--theme-primary)]'
                 : 'border-[var(--theme-outline-variant)] bg-[var(--theme-surface)] text-[var(--theme-text-muted)] hover:bg-[var(--theme-primary-container)] hover:text-[var(--theme-text)]'
             }`}
             style={{ height: `${layout.headerControlSize}px`, width: `${layout.headerControlSize}px` }}
-            title={t('navigation.settings')}
           >
             <span
               className={`transition-transform duration-500 ${activeRailIndex === -1 && activeHeaderRow === 0 && activeHeaderItemIndex === settingsIndex ? 'rotate-45' : 'group-hover:rotate-45'}`}
@@ -187,17 +188,18 @@ export function BigBoxHeader({
               ⚙️
             </span>
           </button>
+          </Tooltip>
 
+          <Tooltip content={t('common.exitApplication')}>
           <button
             onClick={onExit}
-            onMouseEnter={() => onSetHeaderFocus(0, exitIndex)}
+            aria-label={t('common.exitApplication')}
             className={`flex items-center justify-center transition-all group rounded-full border ${
               activeRailIndex === -1 && activeHeaderRow === 0 && activeHeaderItemIndex === exitIndex
                 ? 'scale-105 border-[var(--theme-tertiary)] bg-[var(--theme-tertiary)] text-[var(--theme-background)] shadow-[0_0_20px_var(--theme-tertiary)]'
                 : 'border-[var(--theme-tertiary)] bg-[var(--theme-surface)] text-[var(--theme-tertiary)] hover:bg-[var(--theme-tertiary)] hover:text-[var(--theme-background)]'
             }`}
             style={{ height: `${layout.headerControlSize}px`, width: `${layout.headerControlSize}px` }}
-            title={t('common.exitApplication')}
           >
             <span
               className={`transition-transform ${activeRailIndex === -1 && activeHeaderRow === 0 && activeHeaderItemIndex === exitIndex ? 'scale-110' : 'group-hover:scale-110'}`}
@@ -206,6 +208,7 @@ export function BigBoxHeader({
               ⏻
             </span>
           </button>
+          </Tooltip>
 
           <div className="flex flex-col items-end opacity-60">
             <div className="font-black tabular-nums text-[var(--theme-text)]" style={{ fontSize: `${layout.clockSize}px` }}>
@@ -233,7 +236,6 @@ export function BigBoxHeader({
                     subGenre: undefined,
                   })
                 }
-                onMouseEnter={() => onSetHeaderFocus(1, index)}
                 className={`rounded-full font-black whitespace-nowrap transition-all ${
                   isFocused
                     ? headerPillFocusClass
@@ -269,7 +271,6 @@ export function BigBoxHeader({
                       subGenre: filters.subGenre === subGenre ? undefined : subGenre,
                     })
                   }
-                  onMouseEnter={() => onSetHeaderFocus(subGenreRowIndex, index)}
                   className={`rounded-full font-black whitespace-nowrap transition-all ${
                     isFocused
                       ? headerPillFocusClass
@@ -287,7 +288,6 @@ export function BigBoxHeader({
               <button
                 type="button"
                 onClick={onOpenSubGenrePicker}
-                onMouseEnter={() => onSetHeaderFocus(subGenreRowIndex, visibleSubGenres.length)}
                 className={`rounded-full font-black whitespace-nowrap transition-all ${
                   activeRailIndex === -1 &&
                   activeHeaderRow === subGenreRowIndex &&
@@ -315,7 +315,6 @@ export function BigBoxHeader({
               <button
                 key={letter}
                 onClick={() => onJumpToRail(`alpha-${letter}`)}
-                onMouseEnter={() => onSetHeaderFocus(jumpRowIndex, index)}
                 className={`flex items-center justify-center rounded-full font-black transition-all ${
                   isFocused
                     ? headerPillFocusClass

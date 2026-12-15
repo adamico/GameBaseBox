@@ -29,6 +29,7 @@ function renderWithProviders(ui: React.ReactNode, language = 'tr') {
     <SettingsContext.Provider
       value={{
         settings: customSettings,
+        isLoaded: true,
         updateSettings: () => {},
         setActivePlatform: () => {},
         resolveMediaPath: (p) => p,
@@ -63,7 +64,6 @@ describe('Comprehensive UI Localization Tests', () => {
         onViewModeChange={() => {}}
         searchInput=""
         activePlatformId="c64"
-        totalGameCount={1250}
         viewMode="grid"
         onSelectRandomGame={() => {}}
       />,
@@ -72,11 +72,9 @@ describe('Comprehensive UI Localization Tests', () => {
 
     // Quick Search placeholder in Turkish
     expect(screen.getByPlaceholderText('HIZLI ARAMA')).toBeDefined();
-    // Games count in Turkish
-    expect(screen.getByText(/1[.,]250 Oyun/)).toBeDefined();
     // Grid and List labels in Turkish
-    expect(screen.getByText(/Izgara/)).toBeDefined();
-    expect(screen.getByText(/Liste/)).toBeDefined();
+    expect(screen.getByRole('button', { name: 'Izgara' })).toBeDefined();
+    expect(screen.getByRole('button', { name: 'Liste' })).toBeDefined();
     // Genre label in Turkish
     expect(screen.getByText('Tür')).toBeDefined();
   });
@@ -88,20 +86,15 @@ describe('Comprehensive UI Localization Tests', () => {
     );
 
     // Header buttons in Turkish
-    expect(screen.getByText('← Kütüphaneye Dön')).toBeDefined();
-    expect(screen.getByText('Yapılandırmayı Kaydet')).toBeDefined();
-    expect(screen.getByText('⚙ Ayarlar')).toBeDefined();
+    expect(screen.getByText('Kütüphaneye Dön')).toBeDefined();
+    expect(screen.getByText('Ayarlar')).toBeDefined();
 
     // Tabs in Turkish
     expect(screen.getByText(/Tema & Arayüz/)).toBeDefined();
     expect(screen.getByText(/Ekran & Video/)).toBeDefined();
     expect(screen.getByText(/Medya & Galeri/)).toBeDefined();
-    expect(screen.getByText(/Giriş & Kontrol/)).toBeDefined();
     expect(screen.getByText(/İçerik Filtresi/)).toBeDefined();
     expect(screen.getByText(/Hakkında & Emeği Geçenler/)).toBeDefined();
-
-    // System status
-    expect(screen.getByText('SİSTEM DURUMU')).toBeDefined();
   });
 
   it('renders BigBoxFooter gamepad hints translated in Turkish', () => {
@@ -217,8 +210,7 @@ describe('Comprehensive UI Localization Tests', () => {
         onBrowseDirectory={async () => null}
         onBrowseFile={async () => null}
         onBrowseRetroArchCore={async () => null}
-        isMouseMode={true}
-        onMouseFocus={() => {}}
+        onControlFocus={() => {}}
         isFocused={() => false}
       />,
       'tr'
@@ -237,24 +229,24 @@ describe('Comprehensive UI Localization Tests', () => {
       const { t } = useTranslation();
       return (
         <div>
-          <button id="play-btn">🚀 {t('detail.playGame').toUpperCase()}</button>
+          <button id="play-btn">{t('detail.playInGbbox')}</button>
+          <button id="external-btn">{t('detail.externalLaunch')}</button>
           <div id="c64-banner">SYSTEM // {t('extras.title').toUpperCase()}</div>
           <button id="f1-tab">[F1] {t('detail.files').toUpperCase()}</button>
           <button id="f3-tab">[F3] {t('detail.info').toUpperCase()}</button>
           <button id="f5-tab">[F5] {t('detail.credits').toUpperCase()}</button>
-          <span id="act-badge">{t('common.active').toUpperCase()}</span>
         </div>
       );
     }
 
     renderWithProviders(<DetailTestComponent />, 'tr');
 
-    expect(screen.getByText(/OYUNU BAŞLAT/)).toBeDefined();
+    expect(screen.getByText("GBBox'ta oyna")).toBeDefined();
+    expect(screen.getByText('Harici başlatma')).toBeDefined();
     expect(screen.getByText(/SYSTEM \/\/ EKSTRA VE BELGELER/)).toBeDefined();
     expect(screen.getByText(/\[F1\] DOSYALAR/)).toBeDefined();
     expect(screen.getByText(/\[F3\] BILGI/)).toBeDefined();
     expect(screen.getByText(/\[F5\] EMEĞI GEÇENLER/)).toBeDefined();
-    expect(screen.getByText('AKTİF')).toBeDefined();
   });
 
   it('renders Windowed / Standard Detail layout sections in Turkish', () => {
@@ -286,9 +278,9 @@ describe('Comprehensive UI Localization Tests', () => {
     expect(screen.getByText('Programcı')).toBeDefined();
     expect(screen.getByText('Sanatçı')).toBeDefined();
     expect(screen.getByText('Sürüm Detayları')).toBeDefined();
-    expect(screen.getByText('SÜRÜMÜ HAZIRLAYAN')).toBeDefined();
-    expect(screen.getByText('Yükleme Ekranı')).toBeDefined();
-    expect(screen.getByText('Skor Kaydedici')).toBeDefined();
+    expect(screen.getByText('Sürümü hazırlayan')).toBeDefined();
+    expect(screen.getByText('Yükleme ekranı')).toBeDefined();
+    expect(screen.getByText('Skor kaydedici')).toBeDefined();
     expect(screen.getByText('Dökümanlar ve Kılavuzlar')).toBeDefined();
     expect(screen.getByText('Medya Dosyaları')).toBeDefined();
     expect(screen.getByText('Bu oyun için ek belge bulunamadı.')).toBeDefined();

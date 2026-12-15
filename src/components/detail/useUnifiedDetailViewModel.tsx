@@ -1,5 +1,5 @@
 "use client";
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useEffectEvent, useMemo, useRef, useState } from 'react';
 import { getGameExtras, launchEmulator } from '../../lib/tauri-bridge';
 import { useSettings } from '../../contexts/SettingsContext';
 import { cleanMetadataValue, getGameStudios } from '../../lib/game-display';
@@ -15,7 +15,7 @@ import { useResolvedBoxArtUrl } from '../../hooks/useResolvedBoxArtUrl';
 import { useTheme } from '../../contexts/ThemeContext';
 import type { DetailZone } from '../../hooks/useDetailNavigation';
 import { useTranslation } from '../../i18n';
-import { UnifiedDetailTab, LaunchVersionOption, getPlayersDetailLabel, getArchiveNotes, openScreenshotFullscreen, openBoxArtFullscreen, buildPersonnel, readStoredVersionId, persistSelectedVersion, buildVersions, InfoDensity } from './detailParts';
+import { LaunchVersionOption, getGameFacts, getPlayersDetailLabel, getArchiveNotes, openScreenshotFullscreen, openBoxArtFullscreen, buildPersonnel, readStoredVersionId, persistSelectedVersion, buildVersions, InfoDensity } from './detailParts';
 
 /**
  * State, derived layout values and handlers for the game details page, shared by every
@@ -35,10 +35,11 @@ export function useUnifiedDetailViewModel({
   const canPlayEmbedded = supportsEmbeddedEmulation(settings.activePlatformId);
   const { theme } = useTheme();
   const [extras, setExtras] = useState<Extra[]>([]);
-  const [activeTab, setActiveTab] = useState<UnifiedDetailTab>('game');
   const [selectedVersionId, setSelectedVersionId] = useState(() => readStoredVersionId(game.id));
   const extrasNavigationRef = useRef<ExtrasBigscreenNavigation | null>(null);
   const [launchWarning, setLaunchWarning] = useState<string | null>(null);
+  // True while an External launch is starting, so the launch button can show it is busy.
+  const [isLaunching, setIsLaunching] = useState(false);
 
   // A configuration flag to enable flush-height scaling (sits perfectly flush at the bottom of 720p/1080p/4K viewports)
   // Set to true to make the page sit flush, or false to revert to fixed heights.
@@ -100,8 +101,12 @@ export function useUnifiedDetailViewModel({
   }, [game, showBoxArtPanel, t]);
 
   const [selectedMedia, setSelectedMedia] = useState<string>('gameplay');
+  // The media strip ends with an "Extras & documents" tile; selecting it swaps the main
+  // panel to the extras view, selecting any other thumbnail swaps back to that media.
+  const [extrasSelected, setExtrasSelected] = useState(false);
   const focusedMedia = nav.focusedZone.replace('media-', '');
-  const activeMedia = availableMedia.some(m => m.id === focusedMedia) ? focusedMedia : selectedMedia;
+  const focusedIsMediaThumb = availableMedia.some(m => m.id === focusedMedia);
+  const activeMedia = focusedIsMediaThumb ? focusedMedia : selectedMedia;
 
   useEffect(() => {
     let cancelled = false;
@@ -125,27 +130,41 @@ export function useUnifiedDetailViewModel({
     [groupedExtras],
   );
 
-  const availableTabs = useMemo(() => {
-    const tabs: UnifiedDetailTab[] = ['game'];
-    if (archiveExtras.length > 0) tabs.push('extras');
-    return tabs;
-  }, [archiveExtras.length]);
+  const hasExtras = archiveExtras.length > 0;
+  // The tile previews the extras while it has Focus, like a thumbnail previews its media;
+  // a thumbnail with Focus likewise previews its media over a selected extras view.
+  const showExtras = hasExtras && (nav.focusedZone === 'extras-tile' || (extrasSelected && !focusedIsMediaThumb));
+  const extrasCount = archiveExtras.length;
 
-  const visibleTab = availableTabs.includes(activeTab) ? activeTab : 'game';
-  const galleryFocusZone = 'media-gameplay';
+  /** The strip's stops in order: each media thumbnail, then the extras tile. */
+  const stripZones = useMemo<DetailZone[]>(
+    () => [...availableMedia.map((m) => `media-${m.id}` as DetailZone), ...(hasExtras ? ['extras-tile' as const] : [])],
+    [availableMedia, hasExtras],
+  );
 
-  const selectTab = useCallback((tab: UnifiedDetailTab) => {
-    setActiveTab(tab);
-    nav.setFocusedZone(tab === 'game' ? galleryFocusZone : 'media-extras');
-  }, [galleryFocusZone, nav]);
+  /** Select a strip item ('extras' for the tile, otherwise a media id) and give it Focus. */
+  const selectStripItem = useCallback((id: string) => {
+    if (id === 'extras') {
+      if (!hasExtras) return;
+      setExtrasSelected(true);
+      nav.setFocusedZone('extras-tile');
+      return;
+    }
+    setSelectedMedia(id);
+    setExtrasSelected(false);
+    nav.setFocusedZone(`media-${id}` as DetailZone);
+  }, [hasExtras, nav]);
 
-  const cycleTab = useCallback((direction: 'previous' | 'next') => {
-    if (availableTabs.length <= 1) return;
-    const currentIndex = availableTabs.indexOf(visibleTab);
-    const delta = direction === 'next' ? 1 : -1;
-    const nextIndex = (currentIndex + delta + availableTabs.length) % availableTabs.length;
-    selectTab(availableTabs[nextIndex]);
-  }, [availableTabs, selectTab, visibleTab]);
+  // LB / RB (and Tab, PageUp/PageDown, [ / ]) toggle between the extras and the last selected media.
+  const toggleExtras = useCallback(() => {
+    if (showExtras) {
+      selectStripItem(availableMedia.some((m) => m.id === selectedMedia) ? selectedMedia : (availableMedia[0]?.id ?? 'gameplay'));
+      return;
+    }
+    if (!hasExtras) return;
+    setExtrasSelected(true);
+    nav.setFocusedZone('media-extras');
+  }, [availableMedia, hasExtras, nav, selectStripItem, selectedMedia, showExtras]);
 
   const archiveNotes = getArchiveNotes(game);
   const versions = useMemo(() => buildVersions(game, launchableExtras), [game, launchableExtras]);
@@ -209,13 +228,14 @@ export function useUnifiedDetailViewModel({
   const sidebarStatusColumns = detailLayout?.statusColumns ?? 2;
   const screenshotFilename = game.screenshotFilename ?? null;
   const boxFrontFilename = game.boxFrontFilename ?? null;
+  // One fact list for every Theme (see getGameFacts); each layout only styles it.
+  const gameFacts = useMemo(() => getGameFacts(game, t), [game, t]);
+  // Year and genre are on the line under the title, in the same order as the other
+  // Themes, so the chips above it carry only the studios.
   const heroMeta = Array.from(new Set([
-    game.year ? String(game.year) : null,
-    cleanMetadataValue(game.parentGenre),
     ...getGameStudios(game),
   ].filter((value): value is string => Boolean(value)).map((value) => value.trim()).filter(Boolean)));
   const heroSupplementalMeta = Array.from(new Set([
-    cleanMetadataValue(game.subGenre),
     cleanMetadataValue(game.control),
     getPlayersDetailLabel(game),
   ].filter((value): value is string => Boolean(value)).map((value) => value.trim()).filter(Boolean))).filter(
@@ -352,6 +372,7 @@ export function useUnifiedDetailViewModel({
         window.dispatchEvent(new CustomEvent('game-launch'));
       }
 
+      setIsLaunching(true);
       try {
         const result = await launchEmulator(buildLaunchRequest(settings, version.source, version.relativePath, game));
         if (!result.success) {
@@ -364,6 +385,8 @@ export function useUnifiedDetailViewModel({
         console.error('Failed to launch emulator from files list:', err);
         setLaunchWarning(String(err));
         setTimeout(() => setLaunchWarning(null), 6000);
+      } finally {
+        setIsLaunching(false);
       }
     },
     [settings, game, markAsPlayed, t],
@@ -392,36 +415,30 @@ export function useUnifiedDetailViewModel({
     setActiveSidebarTab(tabs[nextIndex]);
   }, [activeSidebarTab]);
 
-  useEffect(() => {
+  // C64 Edition: F1 / F3 / F5 select the sidebar tabs that show those labels. The
+  // listener is attached once and reads the latest state through an effect event:
+  // re-attaching it whenever `nav` changed dropped the key press that re-rendered it.
+  const handleFKeys = useEffectEvent((e: KeyboardEvent) => {
     if (!isC64) return;
-
-    const handleFKeys = (e: KeyboardEvent) => {
-      if (document.activeElement?.tagName === 'INPUT') return;
-      if (e.key === 'F1') {
-        e.preventDefault();
-        setActiveSidebarTab('files');
-        nav.setFocusedZone('sidebar-tabs');
-      } else if (e.key === 'F3') {
-        e.preventDefault();
-        setActiveSidebarTab('notes');
-        nav.setFocusedZone('sidebar-tabs');
-      } else if (e.key === 'F5') {
-        e.preventDefault();
-        setActiveSidebarTab('credits');
-        nav.setFocusedZone('sidebar-tabs');
-      }
-    };
-
-    window.addEventListener('keydown', handleFKeys);
-    return () => window.removeEventListener('keydown', handleFKeys);
-  }, [isC64, nav]);
+    if (document.activeElement?.tagName === 'INPUT') return;
+    const tab = e.key === 'F1' ? 'files' : e.key === 'F3' ? 'notes' : e.key === 'F5' ? 'credits' : null;
+    if (!tab) return;
+    e.preventDefault();
+    setActiveSidebarTab(tab);
+    nav.setFocusedZone('sidebar-tabs');
+  });
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => handleFKeys(event);
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, []);
 
 
   useEffect(() => {
     nav.registerAction('play', () => document.getElementById('play-game-btn')?.click());
     nav.registerAction('play-web', () => document.getElementById('play-browser-btn')?.click());
     nav.registerAction('favorite', onToggleFavorite);
-    nav.registerAction('emulation-settings', () => document.getElementById('c64-emulation-settings')?.click());
+    nav.registerAction('emulation-settings', () => (document.getElementById('c64-emulation-settings') ?? document.getElementById('vic20-emulation-settings'))?.click());
     nav.registerAction('sid', () => (document.getElementById('sid-play-btn') ?? document.getElementById('sap-play-btn'))?.click());
     
     // Register actions for all gallery items
@@ -433,9 +450,45 @@ export function useUnifiedDetailViewModel({
     nav.registerAction('media-extras', () => {
       extrasNavigationRef.current?.activate();
     });
+    // A on the tile shows the extras and moves Focus into them, so left / right browse.
+    nav.registerAction('extras-tile', () => {
+      setExtrasSelected(true);
+      nav.setFocusedZone('media-extras');
+    });
     nav.registerTabActions({
-      previous: () => cycleTab('previous'),
-      next: () => cycleTab('next'),
+      previous: toggleExtras,
+      next: toggleExtras,
+    });
+
+    // Left / right walk the strip one stop at a time and select what they land on.
+    // At either end the theme decides (C64 below, the others through DetailView's config).
+    stripZones.forEach((zone, idx) => {
+      nav.registerDirectionalOverride(zone, (direction) => {
+        if (direction === 'left' && idx > 0) {
+          const prev = stripZones[idx - 1];
+          selectStripItem(prev === 'extras-tile' ? 'extras' : prev.replace('media-', ''));
+          return true;
+        }
+        if (direction === 'right' && idx < stripZones.length - 1) {
+          const next = stripZones[idx + 1];
+          selectStripItem(next === 'extras-tile' ? 'extras' : next.replace('media-', ''));
+          return true;
+        }
+        if (isC64) {
+          if (direction === 'left') {
+            nav.setFocusedZone(showExtras ? 'media-extras' : 'play');
+            return true;
+          }
+          if (direction === 'right' || direction === 'down') {
+            nav.setFocusedZone(showSoundtrack ? 'sid' : 'sidebar-tabs');
+            return true;
+          }
+        } else if (direction === 'down' && showExtras) {
+          nav.setFocusedZone('media-extras');
+          return true;
+        }
+        return false;
+      });
     });
 
     if (isArcade || isCyberpunk || isC64) {
@@ -474,7 +527,7 @@ export function useUnifiedDetailViewModel({
       });
 
       nav.registerDirectionalOverride('sidebar-content', (direction) => {
-        if (isC64 && visibleTab === 'extras') {
+        if (isC64 && showExtras) {
           if (direction === 'left') {
             nav.setFocusedZone('media-extras');
             return true;
@@ -557,50 +610,9 @@ export function useUnifiedDetailViewModel({
       });
 
       if (isC64) {
-        availableMedia.forEach((mediaItem, idx) => {
-          const zoneName = `media-${mediaItem.id}` as DetailZone;
-          nav.registerDirectionalOverride(zoneName, (direction) => {
-            if (direction === 'left') {
-              if (idx > 0) {
-                const prevItem = availableMedia[idx - 1];
-                setSelectedMedia(prevItem.id);
-                nav.setFocusedZone(`media-${prevItem.id}` as DetailZone);
-                return true;
-              } else {
-                nav.setFocusedZone('play');
-                return true;
-              }
-            }
-            if (direction === 'right') {
-              if (idx < availableMedia.length - 1) {
-                const nextItem = availableMedia[idx + 1];
-                setSelectedMedia(nextItem.id);
-                nav.setFocusedZone(`media-${nextItem.id}` as DetailZone);
-                return true;
-              } else {
-                if (showSoundtrack) {
-                  nav.setFocusedZone('sid');
-                } else {
-                  nav.setFocusedZone('sidebar-tabs');
-                }
-                return true;
-              }
-            }
-            if (direction === 'down') {
-              if (showSoundtrack) {
-                nav.setFocusedZone('sid');
-              } else {
-                nav.setFocusedZone('sidebar-tabs');
-              }
-              return true;
-            }
-            return false;
-          });
-        });
-
         nav.registerDirectionalOverride('play', (direction) => {
           if (direction === 'right') {
-            if (visibleTab === 'extras') {
+            if (showExtras) {
               nav.setFocusedZone('media-extras');
               return true;
             }
@@ -611,7 +623,7 @@ export function useUnifiedDetailViewModel({
             }
           }
           if (direction === 'down') {
-            if (visibleTab === 'extras') {
+            if (showExtras) {
               nav.setFocusedZone('media-extras');
               return true;
             }
@@ -632,7 +644,7 @@ export function useUnifiedDetailViewModel({
 
         nav.registerDirectionalOverride('play-web', (direction) => {
           if (direction === 'right') {
-            if (visibleTab === 'extras') {
+            if (showExtras) {
               nav.setFocusedZone('media-extras');
               return true;
             }
@@ -643,7 +655,7 @@ export function useUnifiedDetailViewModel({
             }
           }
           if (direction === 'down') {
-            if (visibleTab === 'extras') {
+            if (showExtras) {
               nav.setFocusedZone('media-extras');
               return true;
             }
@@ -659,7 +671,7 @@ export function useUnifiedDetailViewModel({
 
         nav.registerDirectionalOverride('sid', (direction) => {
           if (direction === 'left') {
-            if (visibleTab === 'extras') {
+            if (showExtras) {
               nav.setFocusedZone('media-extras');
               return true;
             } else {
@@ -708,51 +720,6 @@ export function useUnifiedDetailViewModel({
       });
     }
 
-    if (isCyberpunk) {
-      nav.registerDirectionalOverride('media-gameplay', (direction) => {
-        if (direction === 'right') {
-          setSelectedMedia('boxfront');
-          nav.setFocusedZone('media-boxfront');
-          return true;
-        }
-        return false;
-      });
-      nav.registerDirectionalOverride('media-titlescreen', (direction) => {
-        if (direction === 'left') {
-          setSelectedMedia('gameplay');
-          nav.setFocusedZone('media-gameplay');
-          return true;
-        }
-        if (direction === 'right') {
-          setSelectedMedia('boxfront');
-          nav.setFocusedZone('media-boxfront');
-          return true;
-        }
-        return false;
-      });
-      nav.registerDirectionalOverride('media-videosna', (direction) => {
-        if (direction === 'left') {
-          setSelectedMedia('gameplay');
-          nav.setFocusedZone('media-gameplay');
-          return true;
-        }
-        if (direction === 'right') {
-          setSelectedMedia('boxfront');
-          nav.setFocusedZone('media-boxfront');
-          return true;
-        }
-        return false;
-      });
-      nav.registerDirectionalOverride('media-boxfront', (direction) => {
-        if (direction === 'left') {
-          setSelectedMedia('gameplay');
-          nav.setFocusedZone('media-gameplay');
-          return true;
-        }
-        return false;
-      });
-    }
-
     nav.registerDirectionalOverride('media-extras', (direction) => {
       if (isC64) {
         if (direction === 'up') {
@@ -773,7 +740,10 @@ export function useUnifiedDetailViewModel({
   }, [
     activeSidebarTab,
     cycleSidebarTab,
-    cycleTab,
+    toggleExtras,
+    selectStripItem,
+    stripZones,
+    showExtras,
     focusedFileIndex,
     handleFullscreenMedia,
     isArcade,
@@ -790,7 +760,6 @@ export function useUnifiedDetailViewModel({
     versionIdsKey,
     versions,
     isC64,
-    visibleTab,
     activeMedia,
     availableMedia,
     canPlayEmbedded,
@@ -820,13 +789,12 @@ export function useUnifiedDetailViewModel({
     theme,
     extras,
     setExtras,
-    activeTab,
-    setActiveTab,
     selectedVersionId,
     setSelectedVersionId,
     extrasNavigationRef,
     launchWarning,
     setLaunchWarning,
+    isLaunching,
     FLUSH_HEIGHT_SCALING,
     activeSidebarTab,
     setActiveSidebarTab,
@@ -849,11 +817,11 @@ export function useUnifiedDetailViewModel({
     groupedExtras,
     launchableExtras,
     archiveExtras,
-    availableTabs,
-    visibleTab,
-    galleryFocusZone,
-    selectTab,
-    cycleTab,
+    hasExtras,
+    extrasCount,
+    showExtras,
+    selectStripItem,
+    toggleExtras,
     archiveNotes,
     versions,
     selectedVersion,
@@ -898,8 +866,8 @@ export function useUnifiedDetailViewModel({
     sidebarStatusColumns,
     screenshotFilename,
     boxFrontFilename,
-    heroMeta,
     heroSupplementalMeta,
+    gameFacts,
     showWasm,
     setShowWasm,
     extraAvailability,

@@ -39,7 +39,7 @@ export const mockGames: Game[] = [
     vHighScoreSaver: true,
     vIncludedDocs: false,
     vTrueDriveEmu: false,
-    vPalNtsc: '3',
+    vPalNtsc: 'PAL / NTSC',
     memo: null
   },
   {
@@ -80,7 +80,7 @@ export const mockGames: Game[] = [
     vHighScoreSaver: true,
     vIncludedDocs: false,
     vTrueDriveEmu: false,
-    vPalNtsc: '3',
+    vPalNtsc: 'PAL / NTSC',
     memo: null
   },
   {
@@ -121,9 +121,26 @@ export const mockGames: Game[] = [
     vHighScoreSaver: true,
     vIncludedDocs: false,
     vTrueDriveEmu: false,
-    vPalNtsc: '3',
-    memo: null,
+    vPalNtsc: 'PAL / NTSC',
+    // Long notes and several alternate versions give the Detail page panels
+    // enough content to scroll in end-to-end tests.
+    memo: [
+      'Super Joe is dropped behind enemy lines and must fight his way north on foot, clearing outposts, gates and fortified bridges.',
+      'The C64 conversion keeps the vertical scrolling of the arcade original and adds a loading tune and an in-game soundtrack that became a landmark for the machine.',
+      'Grenades are limited, so the player has to pick moments to clear bunkers and mortar crews; rifle fire handles the infantry that pours in from the sides.',
+      'Prisoners can be rescued on the way for bonus points, and every area ends with a gate that opens to release a wave of soldiers.',
+      'Several releases exist: the original tape, a disk version with a high score saver, budget re-releases and cracked versions with trainers.',
+      'The tape version loads in stages, while disk versions load each area quickly; trainers add infinite lives and grenades.',
+      'Joystick in port 2. Fire shoots, and holding fire with a direction throws a grenade in later versions.',
+      'Known issues: some NTSC machines show a flickering status bar; the NTSC fix version corrects the raster timing.',
+    ].join('\n\n'),
     extras: [
+      { id: 'commando-tape', name: 'Original Tape', path: 'Tapes/Commando.tap', type: 'game' },
+      { id: 'commando-disk-hiscore', name: 'Disk with High Score Saver', path: 'Disks/Commando (Hi-Score Saver).d64', type: 'game' },
+      { id: 'commando-disk-trainer', name: 'Trainer +3', path: 'Disks/Commando (Trainer +3).d64', type: 'game' },
+      { id: 'commando-budget', name: 'Budget Re-release', path: 'Tapes/Commando (Encore).tap', type: 'game' },
+      { id: 'commando-ntsc', name: 'NTSC Fix', path: 'Disks/Commando (NTSC Fix).d64', type: 'game' },
+      { id: 'commando-coverdisk', name: 'Coverdisk Demo', path: 'Coverdisks/Commando (Demo).d64', type: 'game' },
       {
         id: 'commando-poster',
         name: 'Archive Poster',
@@ -185,6 +202,49 @@ export const mockGames: Game[] = [
     vPalNtsc: null,
     memo: null
   },
+  // An adult game, hidden when the content filter is on.
+  {
+    id: 7,
+    platformId: 'c64',
+    name: 'Strip Poker',
+    filename: 'Strip_Poker.zip',
+    gameFilename: null,
+    screenshotFilename: null,
+    boxFrontFilename: null,
+    titlescreenFilename: null,
+    videoSnapFilename: null,
+    sidFilename: null,
+    crc: '7a7a7a7a',
+    year: 1984,
+    isPal: true,
+    isNtsc: true,
+    trueDriveEmu: false,
+    isClassic: false,
+    isAdult: true,
+    parentGenre: 'Cards',
+    subGenre: 'Poker',
+    developer: null,
+    publisher: { id: 40, name: 'Artworx' },
+    musician: null,
+    control: null,
+    playersFrom: '1',
+    playersTo: '1',
+    playersSim: null,
+    comment: null,
+    reviewRating: null,
+    languages: ['English'],
+    coderName: null,
+    graphicsName: null,
+    versionBy: null,
+    vTrainers: null,
+    vLength: null,
+    vLoadingScreen: null,
+    vHighScoreSaver: null,
+    vIncludedDocs: null,
+    vTrueDriveEmu: null,
+    vPalNtsc: null,
+    memo: null
+  },
   // Atari 800 Mock Games
   {
     id: 5,
@@ -224,7 +284,7 @@ export const mockGames: Game[] = [
     vHighScoreSaver: false,
     vIncludedDocs: true,
     vTrueDriveEmu: false,
-    vPalNtsc: '3',
+    vPalNtsc: 'PAL / NTSC',
     memo: null
   },
   {
@@ -265,7 +325,7 @@ export const mockGames: Game[] = [
     vHighScoreSaver: true,
     vIncludedDocs: false,
     vTrueDriveEmu: false,
-    vPalNtsc: '3',
+    vPalNtsc: 'PAL / NTSC',
     memo: null,
     extras: [
       {
@@ -275,5 +335,47 @@ export const mockGames: Game[] = [
         type: 'doc',
       }
     ]
+  },
+  // VIC-20 Mock Game
+  {
+    id: 8,
+    platformId: 'vic20',
+    name: 'Gridrunner',
+    filename: 'Gridrunner.zip',
+    gameFilename: 'Gridrunner.prg',
+    screenshotFilename: 'gridrunner.png',
+    boxFrontFilename: null,
+    titlescreenFilename: null,
+    videoSnapFilename: null,
+    sidFilename: null,
+    crc: '2222bbbb',
+    year: 1982,
+    isPal: true,
+    isNtsc: true,
+    trueDriveEmu: false,
+    isClassic: true,
+    parentGenre: 'Shoot\'em Up',
+    subGenre: 'Grid',
+    developer: { id: 60, name: 'Llamasoft' },
+    publisher: { id: 60, name: 'Llamasoft' },
+    musician: null,
+    control: 'Joystick',
+    playersFrom: '1',
+    playersTo: '1',
+    playersSim: 'False',
+    comment: 'A fast grid shooter for the unexpanded VIC-20.',
+    reviewRating: '4',
+    languages: ['English'],
+    coderName: 'Jeff Minter',
+    graphicsName: null,
+    versionBy: 'ORIGINAL',
+    vTrainers: '0',
+    vLength: '1',
+    vLoadingScreen: false,
+    vHighScoreSaver: false,
+    vIncludedDocs: false,
+    vTrueDriveEmu: false,
+    vPalNtsc: 'PAL / NTSC',
+    memo: null
   }
 ];

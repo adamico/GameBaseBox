@@ -5,6 +5,9 @@ import { useTheme } from '../../contexts/ThemeContext';
 import { useTranslation } from '../../i18n/I18nContext';
 import { C64OverridesEditor } from './C64OverridesEditor';
 import { C64ViceCheck } from './C64ViceCheck';
+import { Tooltip } from '../ui/Tooltip';
+import { Vic20OverridesEditor } from './Vic20OverridesEditor';
+import { Vic20ViceCheck } from './Vic20ViceCheck';
 
 interface PathsSettingsTabProps extends ContentNavProps {
   draft: EditableSettings;
@@ -38,8 +41,6 @@ function PathRow({
   browseIndex,
   onChange,
   onBrowse,
-  isMouseMode,
-  onMouseFocus,
   isFocused,
 }: PathRowProps) {
   const { theme } = useTheme();
@@ -59,21 +60,20 @@ function PathRow({
           value={value}
           onChange={(event) => onChange(event.target.value)}
           placeholder={placeholder}
-          onMouseEnter={() => isMouseMode && onMouseFocus(inputIndex)}
         />
         {onBrowse && browseIndex !== undefined && (
+          <Tooltip content={t('settings.browseDesktopTooltip')}>
           <button
             onClick={onBrowse}
-            onMouseEnter={() => isMouseMode && onMouseFocus(browseIndex)}
             className={`focus-idx-${browseIndex} shrink-0 px-3 py-2 text-xs transition ${
               isFocused(browseIndex)
                 ? 'bg-theme-primary text-theme-surface border border-theme-primary'
                 : 'border border-theme-outline-variant bg-theme-surface/50 text-theme-text-muted hover:bg-theme-surface hover:text-theme-text'
             } ${theme.effects.steppedBorders ? 'border-2' : 'rounded-theme'}`}
-            title={t('settings.browseDesktopTooltip')}
           >
             {t('common.browse')}..
           </button>
+          </Tooltip>
         )}
       </div>
     </div>
@@ -88,8 +88,7 @@ export function PathsSettingsTab({
   onBrowseFile,
   onBrowseRetroArchCore,
   onRequestReimport,
-  isMouseMode,
-  onMouseFocus,
+  onControlFocus,
   isFocused,
 }: PathsSettingsTabProps) {
   const { t } = useTranslation();
@@ -245,7 +244,6 @@ export function PathsSettingsTab({
             <button
               key={profileId}
               onClick={() => setPreferredPlatformEmulator(profileId)}
-              onMouseEnter={() => isMouseMode && onMouseFocus(idx + startIndex)}
               className={`focus-idx-${idx + startIndex} rounded-theme px-4 py-1.5 text-[10px] font-black uppercase tracking-widest transition-all ${
                 (preferredEmulatorProfileId === profileId && ![startIndex, startIndex + 1].some(isFocused)) ||
                 isFocused(idx + startIndex)
@@ -278,8 +276,7 @@ export function PathsSettingsTab({
               inputIndex={0}
               browseIndex={1}
               onBrowse={() => void browsePlatformFolder('gamesPath')}
-              isMouseMode={isMouseMode}
-              onMouseFocus={onMouseFocus}
+              onControlFocus={onControlFocus}
               isFocused={isFocused}
             />
           )}
@@ -292,8 +289,7 @@ export function PathsSettingsTab({
               inputIndex={2}
               browseIndex={3}
               onBrowse={() => void browsePlatformFolder('screenshotsPath')}
-              isMouseMode={isMouseMode}
-              onMouseFocus={onMouseFocus}
+              onControlFocus={onControlFocus}
               isFocused={isFocused}
             />
           )}
@@ -306,8 +302,7 @@ export function PathsSettingsTab({
               inputIndex={4}
               browseIndex={5}
               onBrowse={() => void browsePlatformFolder('musicPath')}
-              isMouseMode={isMouseMode}
-              onMouseFocus={onMouseFocus}
+              onControlFocus={onControlFocus}
               isFocused={isFocused}
             />
           )}
@@ -326,8 +321,7 @@ export function PathsSettingsTab({
               inputIndex={6}
               browseIndex={7}
               onBrowse={() => void browsePlatformFolder('photosPath')}
-              isMouseMode={isMouseMode}
-              onMouseFocus={onMouseFocus}
+              onControlFocus={onControlFocus}
               isFocused={isFocused}
             />
           )}
@@ -340,8 +334,7 @@ export function PathsSettingsTab({
               inputIndex={8}
               browseIndex={9}
               onBrowse={() => void browsePlatformFolder('extrasPath')}
-              isMouseMode={isMouseMode}
-              onMouseFocus={onMouseFocus}
+              onControlFocus={onControlFocus}
               isFocused={isFocused}
             />
           )}
@@ -394,8 +387,7 @@ export function PathsSettingsTab({
               inputIndex={10}
               browseIndex={11}
               onBrowse={() => void browsePlatformFile('bootDiskPath')}
-              isMouseMode={isMouseMode}
-              onMouseFocus={onMouseFocus}
+              onControlFocus={onControlFocus}
               isFocused={isFocused}
             />
           )}
@@ -412,7 +404,7 @@ export function PathsSettingsTab({
               {renderEmulatorSelector(10)}
               <C64ViceCheck executablePath={platformEmulatorSettings.executablePaths['vice-c64'] ?? draft.emulatorPath ?? ''} />
 
-              <C64OverridesEditor value={draft.c64Emulation?.global ?? {}} scope="global" focusStart={40} onControlFocus={onMouseFocus}
+              <C64OverridesEditor value={draft.c64Emulation?.global ?? {}} scope="global" focusStart={40} onControlFocus={onControlFocus}
                 onChange={global => setField('c64Emulation', { ...draft.c64Emulation, global, games: draft.c64Emulation?.games ?? {} })} />
               <details className="text-xs text-theme-text-muted">
                 <summary className="focus-idx-46 min-h-11 cursor-pointer py-3 text-theme-text">Advanced C64 ROM and RetroArch settings</summary>
@@ -428,14 +420,12 @@ export function PathsSettingsTab({
                     onBrowse={() => void onBrowseFile().then(path => { if (path) setField('c64Emulation', {
                       ...draft.c64Emulation, global: draft.c64Emulation?.global ?? {}, games: draft.c64Emulation?.games ?? {},
                       [rom]: { kernal: '', chargen: '', ...draft.c64Emulation?.[rom], [kind]: path },
-                    }); })}
-                    isMouseMode={isMouseMode} onMouseFocus={onMouseFocus} isFocused={isFocused} />
+                    }); })} onControlFocus={onControlFocus} isFocused={isFocused} />
                 )))}
                 <PathRow label="RetroArch configuration file (optional)" value={draft.c64Emulation?.retroarchConfig ?? ''}
                   placeholder="Auto-detect retroarch.cfg" inputIndex={55} browseIndex={56}
                   onChange={retroarchConfig => setField('c64Emulation', { ...draft.c64Emulation, global: draft.c64Emulation?.global ?? {}, games: draft.c64Emulation?.games ?? {}, retroarchConfig })}
-                  onBrowse={() => void onBrowseFile().then(retroarchConfig => { if (retroarchConfig) setField('c64Emulation', { ...draft.c64Emulation, global: draft.c64Emulation?.global ?? {}, games: draft.c64Emulation?.games ?? {}, retroarchConfig }); })}
-                  isMouseMode={isMouseMode} onMouseFocus={onMouseFocus} isFocused={isFocused} />
+                  onBrowse={() => void onBrowseFile().then(retroarchConfig => { if (retroarchConfig) setField('c64Emulation', { ...draft.c64Emulation, global: draft.c64Emulation?.global ?? {}, games: draft.c64Emulation?.games ?? {}, retroarchConfig }); })} onControlFocus={onControlFocus} isFocused={isFocused} />
               </details>
 
               <div className={`space-y-3 transition-opacity ${preferredC64Emulator !== 'vice' ? 'opacity-50' : ''}`}>
@@ -447,8 +437,7 @@ export function PathsSettingsTab({
                   inputIndex={12}
                   browseIndex={13}
                   onBrowse={() => void browsePlatformExecutable('vice-c64')}
-                  isMouseMode={isMouseMode}
-                  onMouseFocus={onMouseFocus}
+                  onControlFocus={onControlFocus}
                   isFocused={isFocused}
                 />
               </div>
@@ -462,8 +451,7 @@ export function PathsSettingsTab({
                   inputIndex={14}
                   browseIndex={15}
                   onBrowse={() => void browsePlatformExecutable('retroarch-c64')}
-                  isMouseMode={isMouseMode}
-                  onMouseFocus={onMouseFocus}
+                  onControlFocus={onControlFocus}
                   isFocused={isFocused}
                 />
                 <PathRow
@@ -474,8 +462,7 @@ export function PathsSettingsTab({
                   inputIndex={16}
                   browseIndex={17}
                   onBrowse={() => void browsePlatformCore('retroarch-c64')}
-                  isMouseMode={isMouseMode}
-                  onMouseFocus={onMouseFocus}
+                  onControlFocus={onControlFocus}
                   isFocused={isFocused}
                 />
               </div>
@@ -499,8 +486,7 @@ export function PathsSettingsTab({
                   inputIndex={12}
                   browseIndex={13}
                   onBrowse={() => void browsePlatformExecutable('retroarch-atari800')}
-                  isMouseMode={isMouseMode}
-                  onMouseFocus={onMouseFocus}
+                  onControlFocus={onControlFocus}
                   isFocused={isFocused}
                 />
                 <PathRow
@@ -511,8 +497,7 @@ export function PathsSettingsTab({
                   inputIndex={14}
                   browseIndex={15}
                   onBrowse={() => void browsePlatformCore('retroarch-atari800')}
-                  isMouseMode={isMouseMode}
-                  onMouseFocus={onMouseFocus}
+                  onControlFocus={onControlFocus}
                   isFocused={isFocused}
                 />
               </div>
@@ -530,8 +515,7 @@ export function PathsSettingsTab({
                   inputIndex={16}
                   browseIndex={17}
                   onBrowse={() => void browsePlatformExecutable('altirra-atari800')}
-                  isMouseMode={isMouseMode}
-                  onMouseFocus={onMouseFocus}
+                  onControlFocus={onControlFocus}
                   isFocused={isFocused}
                 />
               </div>
@@ -554,8 +538,7 @@ export function PathsSettingsTab({
                   inputIndex={12}
                   browseIndex={13}
                   onBrowse={() => void browsePlatformExecutable('retroarch-atari2600')}
-                  isMouseMode={isMouseMode}
-                  onMouseFocus={onMouseFocus}
+                  onControlFocus={onControlFocus}
                   isFocused={isFocused}
                 />
                 <PathRow
@@ -566,8 +549,7 @@ export function PathsSettingsTab({
                   inputIndex={14}
                   browseIndex={15}
                   onBrowse={() => void browsePlatformCore('retroarch-atari2600')}
-                  isMouseMode={isMouseMode}
-                  onMouseFocus={onMouseFocus}
+                  onControlFocus={onControlFocus}
                   isFocused={isFocused}
                 />
               </div>
@@ -590,8 +572,7 @@ export function PathsSettingsTab({
                   inputIndex={12}
                   browseIndex={13}
                   onBrowse={() => void browsePlatformExecutable('retroarch-zxspectrum')}
-                  isMouseMode={isMouseMode}
-                  onMouseFocus={onMouseFocus}
+                  onControlFocus={onControlFocus}
                   isFocused={isFocused}
                 />
                 <PathRow
@@ -602,8 +583,7 @@ export function PathsSettingsTab({
                   inputIndex={14}
                   browseIndex={15}
                   onBrowse={() => void browsePlatformCore('retroarch-zxspectrum')}
-                  isMouseMode={isMouseMode}
-                  onMouseFocus={onMouseFocus}
+                  onControlFocus={onControlFocus}
                   isFocused={isFocused}
                 />
               </div>
@@ -620,8 +600,7 @@ export function PathsSettingsTab({
                   inputIndex={16}
                   browseIndex={17}
                   onBrowse={() => void browsePlatformExecutable('spectaculator-zxspectrum')}
-                  isMouseMode={isMouseMode}
-                  onMouseFocus={onMouseFocus}
+                  onControlFocus={onControlFocus}
                   isFocused={isFocused}
                 />
               </div>
@@ -653,8 +632,7 @@ export function PathsSettingsTab({
                   inputIndex={12}
                   browseIndex={13}
                   onBrowse={() => void browsePlatformExecutable('retroarch-bbcmicro')}
-                  isMouseMode={isMouseMode}
-                  onMouseFocus={onMouseFocus}
+                  onControlFocus={onControlFocus}
                   isFocused={isFocused}
                 />
                 <PathRow
@@ -665,8 +643,7 @@ export function PathsSettingsTab({
                   inputIndex={14}
                   browseIndex={15}
                   onBrowse={() => void browsePlatformCore('retroarch-bbcmicro')}
-                  isMouseMode={isMouseMode}
-                  onMouseFocus={onMouseFocus}
+                  onControlFocus={onControlFocus}
                   isFocused={isFocused}
                 />
               </div>
@@ -683,8 +660,7 @@ export function PathsSettingsTab({
                   inputIndex={16}
                   browseIndex={17}
                   onBrowse={() => void browsePlatformExecutable('beebem-bbcmicro')}
-                  isMouseMode={isMouseMode}
-                  onMouseFocus={onMouseFocus}
+                  onControlFocus={onControlFocus}
                   isFocused={isFocused}
                 />
               </div>
@@ -707,8 +683,7 @@ export function PathsSettingsTab({
                   inputIndex={12}
                   browseIndex={13}
                   onBrowse={() => void browsePlatformExecutable('retroarch-amiga')}
-                  isMouseMode={isMouseMode}
-                  onMouseFocus={onMouseFocus}
+                  onControlFocus={onControlFocus}
                   isFocused={isFocused}
                 />
                 <PathRow
@@ -719,8 +694,7 @@ export function PathsSettingsTab({
                   inputIndex={14}
                   browseIndex={15}
                   onBrowse={() => void browsePlatformCore('retroarch-amiga')}
-                  isMouseMode={isMouseMode}
-                  onMouseFocus={onMouseFocus}
+                  onControlFocus={onControlFocus}
                   isFocused={isFocused}
                 />
               </div>
@@ -737,8 +711,7 @@ export function PathsSettingsTab({
                   inputIndex={16}
                   browseIndex={17}
                   onBrowse={() => void browsePlatformExecutable('winuae-amiga')}
-                  isMouseMode={isMouseMode}
-                  onMouseFocus={onMouseFocus}
+                  onControlFocus={onControlFocus}
                   isFocused={isFocused}
                 />
               </div>
@@ -770,8 +743,7 @@ export function PathsSettingsTab({
                   inputIndex={12}
                   browseIndex={13}
                   onBrowse={() => void browsePlatformExecutable('retroarch-atarist')}
-                  isMouseMode={isMouseMode}
-                  onMouseFocus={onMouseFocus}
+                  onControlFocus={onControlFocus}
                   isFocused={isFocused}
                 />
                 <PathRow
@@ -782,8 +754,7 @@ export function PathsSettingsTab({
                   inputIndex={14}
                   browseIndex={15}
                   onBrowse={() => void browsePlatformCore('retroarch-atarist')}
-                  isMouseMode={isMouseMode}
-                  onMouseFocus={onMouseFocus}
+                  onControlFocus={onControlFocus}
                   isFocused={isFocused}
                 />
               </div>
@@ -800,8 +771,7 @@ export function PathsSettingsTab({
                   inputIndex={16}
                   browseIndex={17}
                   onBrowse={() => void browsePlatformExecutable('steem-atarist')}
-                  isMouseMode={isMouseMode}
-                  onMouseFocus={onMouseFocus}
+                  onControlFocus={onControlFocus}
                   isFocused={isFocused}
                 />
               </div>
@@ -818,8 +788,7 @@ export function PathsSettingsTab({
                   inputIndex={18}
                   browseIndex={19}
                   onBrowse={() => void browsePlatformExecutable('hatari-atarist')}
-                  isMouseMode={isMouseMode}
-                  onMouseFocus={onMouseFocus}
+                  onControlFocus={onControlFocus}
                   isFocused={isFocused}
                 />
               </div>
@@ -842,8 +811,7 @@ export function PathsSettingsTab({
                   inputIndex={12}
                   browseIndex={13}
                   onBrowse={() => void browsePlatformExecutable('retroarch-vic20')}
-                  isMouseMode={isMouseMode}
-                  onMouseFocus={onMouseFocus}
+                  onControlFocus={onControlFocus}
                   isFocused={isFocused}
                 />
                 <PathRow
@@ -854,8 +822,7 @@ export function PathsSettingsTab({
                   inputIndex={14}
                   browseIndex={15}
                   onBrowse={() => void browsePlatformCore('retroarch-vic20')}
-                  isMouseMode={isMouseMode}
-                  onMouseFocus={onMouseFocus}
+                  onControlFocus={onControlFocus}
                   isFocused={isFocused}
                 />
               </div>
@@ -872,11 +839,34 @@ export function PathsSettingsTab({
                   inputIndex={16}
                   browseIndex={17}
                   onBrowse={() => void browsePlatformExecutable('vice-vic20')}
-                  isMouseMode={isMouseMode}
-                  onMouseFocus={onMouseFocus}
+                  onControlFocus={onControlFocus}
                   isFocused={isFocused}
                 />
+                <Vic20ViceCheck executablePath={platformEmulatorSettings.executablePaths['vice-vic20'] ?? ''} />
               </div>
+              <Vic20OverridesEditor
+                value={draft.vic20Emulation?.global ?? {}}
+                scope="global"
+                focusStart={40}
+                onControlFocus={onControlFocus}
+                onChange={global => setField('vic20Emulation', { ...draft.vic20Emulation, global, games: draft.vic20Emulation?.games ?? {} })}
+              />
+              <details className="text-xs text-theme-text-muted">
+                <summary className="focus-idx-46 min-h-11 cursor-pointer py-3 text-theme-text">{t('emulation.vic20.advanced')}</summary>
+                <div className="space-y-3">
+                  <PathRow
+                    label={t('emulation.retroarchConfig')}
+                    value={draft.vic20Emulation?.retroarchConfig ?? ''}
+                    placeholder={t('emulation.retroarchConfigPlaceholder')}
+                    inputIndex={47}
+                    browseIndex={48}
+                    onChange={retroarchConfig => setField('vic20Emulation', { ...draft.vic20Emulation, global: draft.vic20Emulation?.global ?? {}, games: draft.vic20Emulation?.games ?? {}, retroarchConfig })}
+                    onBrowse={() => void onBrowseFile().then(retroarchConfig => { if (retroarchConfig) setField('vic20Emulation', { ...draft.vic20Emulation, global: draft.vic20Emulation?.global ?? {}, games: draft.vic20Emulation?.games ?? {}, retroarchConfig }); })}
+                    onControlFocus={onControlFocus}
+                    isFocused={isFocused}
+                  />
+                </div>
+              </details>
             </div>
           )}
 
@@ -896,8 +886,7 @@ export function PathsSettingsTab({
                   inputIndex={12}
                   browseIndex={13}
                   onBrowse={() => void browsePlatformExecutable('retroarch-amstradcpc')}
-                  isMouseMode={isMouseMode}
-                  onMouseFocus={onMouseFocus}
+                  onControlFocus={onControlFocus}
                   isFocused={isFocused}
                 />
                 <PathRow
@@ -908,8 +897,7 @@ export function PathsSettingsTab({
                   inputIndex={14}
                   browseIndex={15}
                   onBrowse={() => void browsePlatformCore('retroarch-amstradcpc')}
-                  isMouseMode={isMouseMode}
-                  onMouseFocus={onMouseFocus}
+                  onControlFocus={onControlFocus}
                   isFocused={isFocused}
                 />
               </div>
@@ -926,8 +914,7 @@ export function PathsSettingsTab({
                   inputIndex={16}
                   browseIndex={17}
                   onBrowse={() => void browsePlatformExecutable('cpce-amstradcpc')}
-                  isMouseMode={isMouseMode}
-                  onMouseFocus={onMouseFocus}
+                  onControlFocus={onControlFocus}
                   isFocused={isFocused}
                 />
               </div>
@@ -959,8 +946,7 @@ export function PathsSettingsTab({
                   inputIndex={12}
                   browseIndex={13}
                   onBrowse={() => void browsePlatformExecutable('retroarch-apple2gs')}
-                  isMouseMode={isMouseMode}
-                  onMouseFocus={onMouseFocus}
+                  onControlFocus={onControlFocus}
                   isFocused={isFocused}
                 />
                 <PathRow
@@ -971,8 +957,7 @@ export function PathsSettingsTab({
                   inputIndex={14}
                   browseIndex={15}
                   onBrowse={() => void browsePlatformCore('retroarch-apple2gs')}
-                  isMouseMode={isMouseMode}
-                  onMouseFocus={onMouseFocus}
+                  onControlFocus={onControlFocus}
                   isFocused={isFocused}
                 />
               </div>
@@ -989,8 +974,7 @@ export function PathsSettingsTab({
                   inputIndex={16}
                   browseIndex={17}
                   onBrowse={() => void browsePlatformExecutable('kegs-apple2gs')}
-                  isMouseMode={isMouseMode}
-                  onMouseFocus={onMouseFocus}
+                  onControlFocus={onControlFocus}
                   isFocused={isFocused}
                 />
               </div>
@@ -1013,8 +997,7 @@ export function PathsSettingsTab({
                   inputIndex={12}
                   browseIndex={13}
                   onBrowse={() => void browsePlatformExecutable('vice-pet')}
-                  isMouseMode={isMouseMode}
-                  onMouseFocus={onMouseFocus}
+                  onControlFocus={onControlFocus}
                   isFocused={isFocused}
                 />
               </div>
@@ -1031,8 +1014,7 @@ export function PathsSettingsTab({
                   inputIndex={14}
                   browseIndex={15}
                   onBrowse={() => void browsePlatformExecutable('retroarch-pet')}
-                  isMouseMode={isMouseMode}
-                  onMouseFocus={onMouseFocus}
+                  onControlFocus={onControlFocus}
                   isFocused={isFocused}
                 />
                 <PathRow
@@ -1043,8 +1025,7 @@ export function PathsSettingsTab({
                   inputIndex={16}
                   browseIndex={17}
                   onBrowse={() => void browsePlatformCore('retroarch-pet')}
-                  isMouseMode={isMouseMode}
-                  onMouseFocus={onMouseFocus}
+                  onControlFocus={onControlFocus}
                   isFocused={isFocused}
                 />
               </div>
@@ -1067,8 +1048,7 @@ export function PathsSettingsTab({
                   inputIndex={12}
                   browseIndex={13}
                   onBrowse={() => void browsePlatformExecutable('retroarch-atari5200')}
-                  isMouseMode={isMouseMode}
-                  onMouseFocus={onMouseFocus}
+                  onControlFocus={onControlFocus}
                   isFocused={isFocused}
                 />
                 <PathRow
@@ -1079,8 +1059,7 @@ export function PathsSettingsTab({
                   inputIndex={14}
                   browseIndex={15}
                   onBrowse={() => void browsePlatformCore('retroarch-atari5200')}
-                  isMouseMode={isMouseMode}
-                  onMouseFocus={onMouseFocus}
+                  onControlFocus={onControlFocus}
                   isFocused={isFocused}
                 />
               </div>
@@ -1097,8 +1076,7 @@ export function PathsSettingsTab({
                   inputIndex={16}
                   browseIndex={17}
                   onBrowse={() => void browsePlatformExecutable('altirra-atari5200')}
-                  isMouseMode={isMouseMode}
-                  onMouseFocus={onMouseFocus}
+                  onControlFocus={onControlFocus}
                   isFocused={isFocused}
                 />
               </div>
@@ -1121,8 +1099,7 @@ export function PathsSettingsTab({
                   inputIndex={12}
                   browseIndex={13}
                   onBrowse={() => void browsePlatformExecutable('vice-c128')}
-                  isMouseMode={isMouseMode}
-                  onMouseFocus={onMouseFocus}
+                  onControlFocus={onControlFocus}
                   isFocused={isFocused}
                 />
               </div>
@@ -1139,8 +1116,7 @@ export function PathsSettingsTab({
                   inputIndex={14}
                   browseIndex={15}
                   onBrowse={() => void browsePlatformExecutable('retroarch-c128')}
-                  isMouseMode={isMouseMode}
-                  onMouseFocus={onMouseFocus}
+                  onControlFocus={onControlFocus}
                   isFocused={isFocused}
                 />
                 <PathRow
@@ -1151,8 +1127,7 @@ export function PathsSettingsTab({
                   inputIndex={16}
                   browseIndex={17}
                   onBrowse={() => void browsePlatformCore('retroarch-c128')}
-                  isMouseMode={isMouseMode}
-                  onMouseFocus={onMouseFocus}
+                  onControlFocus={onControlFocus}
                   isFocused={isFocused}
                 />
               </div>
@@ -1175,8 +1150,7 @@ export function PathsSettingsTab({
                   inputIndex={12}
                   browseIndex={13}
                   onBrowse={() => void browsePlatformExecutable('retroarch-atari7800')}
-                  isMouseMode={isMouseMode}
-                  onMouseFocus={onMouseFocus}
+                  onControlFocus={onControlFocus}
                   isFocused={isFocused}
                 />
                 <PathRow
@@ -1187,8 +1161,7 @@ export function PathsSettingsTab({
                   inputIndex={14}
                   browseIndex={15}
                   onBrowse={() => void browsePlatformCore('retroarch-atari7800')}
-                  isMouseMode={isMouseMode}
-                  onMouseFocus={onMouseFocus}
+                  onControlFocus={onControlFocus}
                   isFocused={isFocused}
                 />
               </div>
@@ -1221,7 +1194,6 @@ export function PathsSettingsTab({
           <button
             type="button"
             onClick={() => onRequestReimport(platformId)}
-            onMouseEnter={() => isMouseMode && onMouseFocus(REIMPORT_FOCUS_INDEX)}
             className={`focus-idx-${REIMPORT_FOCUS_INDEX} shrink-0 border px-4 py-2 text-xs font-bold uppercase tracking-widest transition ${
               theme.effects.steppedBorders ? 'border-2' : 'rounded-theme'
             } ${
@@ -1235,7 +1207,7 @@ export function PathsSettingsTab({
         </div>
       )}
       <p className="text-[10px] text-theme-text-muted mt-auto pt-2">
-        ✅ {t('settings.browseHelp')}
+        {t('settings.browseHelp')}
       </p>
     </div>
   );

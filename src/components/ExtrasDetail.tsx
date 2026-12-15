@@ -12,6 +12,7 @@ import { VisualExtrasBrowser } from './extras/VisualExtrasBrowser';
 import { isVideoExtra, isAudioExtra } from './extras/ResolvedExtraMedia';
 import type { DetailNavigationHook } from '../hooks/useDetailNavigation';
 import { useTranslation } from '../i18n';
+import { EXTRAS_VIEWER_HEIGHT, EXTRAS_VIEWER_MIN_PX } from './extras/extrasLayout';
 
 interface ExtrasDetailProps {
   game: Game;
@@ -153,16 +154,22 @@ export function ExtrasDetail({
     return () => onRegisterBigscreenNavigation(null);
   }, [enableBigscreenGalleryUX, onRegisterBigscreenNavigation]);
 
-  // Handle auto-scrolling focused elements inside scrollable document/media grids
+  // Keep the controller-focused document or media item in view. Only while that list has
+  // Focus: the lists now sit in the panel's one scroll area, so scrolling on mount would
+  // push the viewer out of sight.
+  const docsHaveFocus = Boolean(nav?.isFocused('extras-docs'));
+  const mediaHaveFocus = Boolean(nav?.isFocused('extras-media'));
   useEffect(() => {
+    if (!docsHaveFocus) return;
     const el = document.getElementById(`doc-item-${focusedDocIndex}`);
     if (el) el.scrollIntoView({ block: 'nearest' });
-  }, [focusedDocIndex]);
+  }, [docsHaveFocus, focusedDocIndex]);
 
   useEffect(() => {
+    if (!mediaHaveFocus) return;
     const el = document.getElementById(`media-item-${focusedMediaIndex}`);
     if (el) el.scrollIntoView({ block: 'nearest' });
-  }, [focusedMediaIndex]);
+  }, [mediaHaveFocus, focusedMediaIndex]);
 
   // Register docs/media gamepad overrides dynamically
   useEffect(() => {
@@ -285,10 +292,12 @@ export function ExtrasDetail({
     return (
       <div
         ref={scrollContainerRef}
-        className="grid h-full min-h-0 min-w-0"
-        // The gallery takes the remaining height but never less than 150px; on very short
-        // windows the panel (not the page) scrolls instead of crushing the preview.
-        style={{ gap: layoutSpec.panelInnerGap, gridTemplateRows: 'minmax(150px,1fr) auto auto' }}
+        data-testid="extras-flow"
+        // One vertical flow at natural height: the Detail layout's extras panel is the only
+        // scroll area. The viewer is sized from that panel (EXTRAS_VIEWER_HEIGHT), the
+        // thumbnails and the document lists show every item.
+        className="flex min-w-0 flex-col"
+        style={{ gap: layoutSpec.panelInnerGap }}
       >
         {launchStatus && (
           <div className="fixed bottom-8 right-8 z-[110] rounded-full border border-blue-500 bg-blue-900/90 px-6 py-3 text-white shadow-2xl backdrop-blur-md animate-in slide-in-from-bottom-4 duration-300">
@@ -297,12 +306,11 @@ export function ExtrasDetail({
         )}
 
         {galleryExtras.length > 0 ? (
-          <div className="min-h-0 overflow-hidden">
+          <div className="min-w-0">
             <VisualExtrasBrowser
               extras={galleryExtras}
               extrasPath={settings.platformSettings[settings.activePlatformId].folders.extrasPath}
-              previewHeight={layoutSpec.extrasPreviewHeight}
-              fillHeight
+              previewHeight={`max(${EXTRAS_VIEWER_MIN_PX}px, ${EXTRAS_VIEWER_HEIGHT})`}
               thumbColumns={layoutSpec.extrasThumbColumns}
               onRegisterNavigation={(navigation) => {
                 visualNavigationRef.current = navigation;
@@ -310,7 +318,7 @@ export function ExtrasDetail({
             />
           </div>
         ) : (
-          <div className="flex min-h-0 items-center justify-center rounded-[18px] border border-white/8 bg-black/20 text-sm text-gray-400">
+          <div className="flex min-h-[150px] items-center justify-center rounded-[18px] border border-white/8 bg-black/20 text-sm text-gray-400">
             {t('extras.noGallery')}
           </div>
         )}
@@ -321,7 +329,7 @@ export function ExtrasDetail({
               <h3 className="text-xs font-bold uppercase tracking-[0.2em] text-white/80">{t('extras.documentsAndManuals')}</h3>
               <div className="h-px flex-1 bg-gradient-to-r from-gray-700/50 to-transparent"></div>
             </div>
-            <div className="grid grid-cols-2 gap-2 max-h-[64px] overflow-y-auto custom-scrollbar p-1" id="extras-docs-container">
+            <div className="grid grid-cols-2 gap-2 p-1" id="extras-docs-container">
               {docsExtras.map((item, index) => {
                 const isFocused = nav && nav.isFocused('extras-docs') && focusedDocIndex === index;
                 return (
@@ -333,12 +341,6 @@ export function ExtrasDetail({
                       if (nav) {
                         setFocusedDocIndex(index);
                         nav.setFocusedZone('extras-docs');
-                      }
-                    }}
-                    onMouseEnter={() => {
-                      if (nav) {
-                        setFocusedDocIndex(index);
-                        nav.hoverZone('extras-docs');
                       }
                     }}
                     className={`flex items-center gap-2.5 rounded-xl border px-2.5 py-1.5 text-left transition-all ${
@@ -367,7 +369,7 @@ export function ExtrasDetail({
               <h3 className="text-xs font-bold uppercase tracking-[0.2em] text-white/80">{t('extras.mediaAssets')}</h3>
               <div className="h-px flex-1 bg-gradient-to-r from-gray-700/50 to-transparent"></div>
             </div>
-            <div className="grid grid-cols-2 gap-2 max-h-[64px] overflow-y-auto custom-scrollbar p-1" id="extras-media-container">
+            <div className="grid grid-cols-2 gap-2 p-1" id="extras-media-container">
               {mediaExtras.map((item, index) => {
                 const isFocused = nav && nav.isFocused('extras-media') && focusedMediaIndex === index;
                 return (
@@ -379,12 +381,6 @@ export function ExtrasDetail({
                       if (nav) {
                         setFocusedMediaIndex(index);
                         nav.setFocusedZone('extras-media');
-                      }
-                    }}
-                    onMouseEnter={() => {
-                      if (nav) {
-                        setFocusedMediaIndex(index);
-                        nav.hoverZone('extras-media');
                       }
                     }}
                     className={`flex items-center gap-2.5 rounded-xl border px-2.5 py-1.5 text-left transition-all ${
@@ -430,6 +426,7 @@ export function ExtrasDetail({
               <VisualExtrasBrowser
                 extras={galleryExtras}
                 extrasPath={settings.platformSettings[settings.activePlatformId].folders.extrasPath}
+                previewHeight={`max(${EXTRAS_VIEWER_MIN_PX}px, ${EXTRAS_VIEWER_HEIGHT})`}
                 onRegisterNavigation={(navigation) => {
                   visualNavigationRef.current = navigation;
                 }}

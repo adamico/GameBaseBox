@@ -1,9 +1,10 @@
-import { act, fireEvent, render, screen } from '@testing-library/react';
-import { useGamepad } from '../hooks/useGamepad';
-import { beforeEach, describe, expect, test, vi } from 'vitest';
+import { fireEvent, render, screen, within } from '@testing-library/react';
+import { beforeAll, beforeEach, describe, expect, test, vi } from 'vitest';
+import { installFakeGamepad, press, runFrame } from '../test/fake-gamepad';
 import { createDefaultPlatformSettingsMap } from '../lib/platform-capabilities';
 import type { Settings } from '../contexts/SettingsContext';
 import { SettingsView } from './SettingsModal';
+import { FOCUS_RING_SHOWN } from './ui/Button';
 import { PlatformReimportProvider } from '../contexts/PlatformReimportContext';
 
 const updateSettings = vi.fn();
@@ -101,16 +102,8 @@ vi.mock('../contexts/SettingsContext', () => ({
   }),
 }));
 
-vi.mock('../hooks/useGamepad', () => ({
-  useGamepad: vi.fn(),
-}));
-
-vi.mock('../hooks/useInputMode', () => ({
-  useInputMode: () => ({
-    isMouseMode: true,
-    onGamepadInput: vi.fn(),
-  }),
-}));
+beforeAll(installFakeGamepad);
+beforeEach(() => runFrame());
 
 vi.mock('../lib/ui-sound-effects', () => ({
   playUiSoundEffect: vi.fn(),
@@ -182,8 +175,6 @@ function makeSettings(
     displayResolution: 'default',
     windowWidth: 1200,
     windowHeight: 800,
-    mouseHoverSelection: true,
-    scrollNavigation: true,
     menuSoundEffects: false,
     c64RasterLines: true,
     themeId: 'arcade-void',
@@ -200,13 +191,30 @@ function makeSettings(
 
 let currentSettings = makeSettings('c64');
 
-function renderSettings() {
-  render(<SettingsView onBack={vi.fn()} />);
+function renderSettings(onBack = vi.fn()) {
+  render(<SettingsView onBack={onBack} />);
+  return onBack;
+}
+
+/** Key presses go to whatever has real focus, as in the app. */
+function pressKey(key: string) {
+  fireEvent.keyDown(document.activeElement ?? document.body, { key });
 }
 
 function openSettingsTab(label: string) {
   renderSettings();
   fireEvent.click(screen.getByText(label));
+}
+
+/** Shows one imported Platform's paths in the Platforms category. */
+function showPlatform(name: string) {
+  if (!screen.queryByRole('list', { name: 'Imported platforms' })) fireEvent.click(screen.getByText('Platforms'));
+  fireEvent.click(screen.getByRole('button', { name }));
+}
+
+function openPlatform(name: string) {
+  renderSettings();
+  showPlatform(name);
 }
 
 describe('SettingsView platform emulator settings', () => {
@@ -215,7 +223,7 @@ describe('SettingsView platform emulator settings', () => {
     renderSettings();
     fireEvent.click(screen.getByRole('button', { name: /Sound set: Original samples/i }));
     expect(screen.getByRole('button', { name: /Sound set: Synthesized retro/i })).toBeTruthy();
-    fireEvent.keyDown(window, { key: 'Escape' });
+    pressKey('Escape');
     expect(updateSettings).toHaveBeenCalledWith(expect.objectContaining({ uiSoundSet: 'synthesized' }));
   });
   beforeEach(() => {
@@ -233,29 +241,82 @@ describe('SettingsView platform emulator settings', () => {
     expect(setTheme).toHaveBeenCalledWith('cyberpunk-crt');
   });
 
-  test('shows one platform paths tab for each imported platform', () => {
-    currentSettings = makeSettings('c64', ['c64', 'atari800']);
-
+  test('shows the focus ring after key input and keeps it when the pointer moves (ADR 0001)', () => {
     renderSettings();
+    const firstCategory = screen.getByRole('button', { name: /Theme & UI/ });
 
-    expect(screen.queryByText('📁 Local Paths')).toBeNull();
-    expect(screen.getByText('C64 Platform Paths')).toBeTruthy();
-    expect(screen.getByText('Atari 800 Platform Paths')).toBeTruthy();
+    pressKey('ArrowDown');
+    pressKey('ArrowUp');
+    expect(firstCategory.className).toContain(FOCUS_RING_SHOWN);
+
+    fireEvent.mouseMove(window, { clientX: 10, clientY: 10 });
+    fireEvent.mouseMove(window, { clientX: 200, clientY: 200 });
+    fireEvent.wheel(window);
+    expect(firstCategory.className).toContain(FOCUS_RING_SHOWN);
   });
 
-  test('hides platform paths tabs for unimported platforms', () => {
-    currentSettings = makeSettings('c64', ['c64']);
+  test('is a Dialog that closes on Esc, the Close button and controller B', () => {
+    const onBack = renderSettings();
+    expect(screen.getByRole('dialog', { name: 'Settings' })).toBeTruthy();
+
+    pressKey('Escape');
+    fireEvent.click(screen.getByRole('button', { name: 'Close' }));
+    press('B');
+    expect(onBack).toHaveBeenCalledTimes(3);
+  });
+
+  test('closes on a click outside', () => {
+    const onBack = renderSettings();
+    fireEvent.mouseDown(screen.getByTestId('dialog-backdrop'));
+    expect(onBack).toHaveBeenCalledTimes(1);
+  });
+
+  test('keeps Tab inside the Dialog', () => {
+    renderSettings();
+    const dialog = screen.getByRole('dialog', { name: 'Settings' });
+    expect(dialog.contains(document.activeElement)).toBe(true);
+    const close = screen.getByRole('button', { name: 'Close' });
+    close.focus();
+    fireEvent.keyDown(close, { key: 'Tab', shiftKey: true });
+    expect(dialog.contains(document.activeElement)).toBe(true);
+  });
+
+  test('has a single Platforms category however many Platforms are imported', () => {
+    currentSettings = makeSettings('c64', ['c64', 'atari800', 'atari2600']);
 
     renderSettings();
 
-    expect(screen.getByText('C64 Platform Paths')).toBeTruthy();
-    expect(screen.queryByText('Atari 800 Platform Paths')).toBeNull();
+    const menu = screen.getByRole('navigation', { name: /categories/i });
+    const platformEntries = within(menu).getAllByRole('button').filter((b) => /platform/i.test(b.textContent ?? ''));
+    expect(platformEntries.map((b) => b.textContent)).toEqual(['Platforms']);
+  });
+
+  test('lists only the imported Platforms in the Platforms category', () => {
+    currentSettings = makeSettings('c64', ['c64', 'atari800']);
+
+    openSettingsTab('Platforms');
+
+    const list = screen.getByRole('list', { name: 'Imported platforms' });
+    expect(within(list).getAllByRole('button').map((b) => b.textContent)).toEqual(['Commodore 64', 'Atari 800']);
+  });
+
+  test('opens on the active Platform and switches to another imported Platform', () => {
+    currentSettings = makeSettings('atari800', ['c64', 'atari800']);
+
+    openSettingsTab('Platforms');
+    expect(screen.getByRole('button', { name: 'Atari 800', pressed: true })).toBeTruthy();
+    expect(screen.getByDisplayValue('E:/Atari/Games')).toBeTruthy();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Commodore 64' }));
+    expect(screen.getByRole('button', { name: 'Commodore 64', pressed: true })).toBeTruthy();
+    expect(screen.getByDisplayValue('D:/GB64/Games')).toBeTruthy();
+    expect(screen.queryByText('Altirra Executable (Altirra64.exe)')).toBeNull();
   });
 
   test('keeps C64 paths editable while Atari 800 is active', () => {
     currentSettings = makeSettings('atari800', ['c64', 'atari800']);
 
-    openSettingsTab('C64 Platform Paths');
+    openPlatform('Commodore 64');
 
     expect(screen.getByDisplayValue('D:/GB64/Games')).toBeTruthy();
     expect(screen.queryByText('Altirra Executable (Altirra64.exe)')).toBeNull();
@@ -264,9 +325,8 @@ describe('SettingsView platform emulator settings', () => {
   test('saves global C64 overrides without replacing per-game choices', () => {
     currentSettings = makeSettings('c64', ['c64']);
     currentSettings.c64Emulation = { global: {}, games: { '2813': { region: 'pal' } } };
-    openSettingsTab('C64 Platform Paths');
+    openPlatform('Commodore 64');
     fireEvent.change(screen.getByLabelText('Region'), { target: { value: 'ntsc' } });
-    fireEvent.click(screen.getByText('Save Configuration'));
     expect(updateSettings).toHaveBeenCalledWith(expect.objectContaining({ c64Emulation: {
       global: { region: 'ntsc' }, games: { '2813': { region: 'pal' } },
     } }));
@@ -274,16 +334,16 @@ describe('SettingsView platform emulator settings', () => {
 
   test('gamepad selection changes a focused C64 override', () => {
     currentSettings = makeSettings('c64', ['c64']);
-    openSettingsTab('C64 Platform Paths');
+    openPlatform('Commodore 64');
     fireEvent.focus(screen.getByLabelText('Region'));
-    act(() => vi.mocked(useGamepad).mock.calls.at(-1)?.[0].onButtonDown?.('A'));
+    press('A');
     expect((screen.getByLabelText('Region') as HTMLSelectElement).value).toBe('pal');
   });
 
   test('shows Atari 800 path controls only from the imported Atari 800 tab', () => {
     currentSettings = makeSettings('c64', ['c64', 'atari800']);
 
-    openSettingsTab('Atari 800 Platform Paths');
+    openPlatform('Atari 800');
 
     expect(screen.getByDisplayValue('E:/Atari/Games')).toBeTruthy();
     expect(screen.getByText('Default Desktop Emulator')).toBeTruthy();
@@ -296,7 +356,7 @@ describe('SettingsView platform emulator settings', () => {
   test('shows Atari 2600 path controls and RetroArch settings from the imported Atari 2600 tab', () => {
     currentSettings = makeSettings('c64', ['c64', 'atari2600']);
 
-    openSettingsTab('Atari 2600 Platform Paths');
+    openPlatform('Atari 2600');
 
     expect(screen.getByDisplayValue('F:/Atari2600/Games')).toBeTruthy();
     expect(screen.getByDisplayValue('F:/Atari2600/Screenshots')).toBeTruthy();
@@ -309,7 +369,7 @@ describe('SettingsView platform emulator settings', () => {
   test('shows BBC Micro folders with RetroArch and BeebEm settings from the imported BBC tab', () => {
     currentSettings = makeSettings('c64', ['c64', 'bbcmicro']);
 
-    openSettingsTab('Acorn BBC Micro Platform Paths');
+    openPlatform('Acorn BBC Micro');
 
     expect(screen.getByDisplayValue('G:/BBC/Games')).toBeTruthy();
     expect(screen.getByDisplayValue('G:/BBC/Screenshots')).toBeTruthy();
@@ -326,7 +386,7 @@ describe('SettingsView platform emulator settings', () => {
   test('shows Amiga folders with RetroArch and UAE settings from the imported Amiga tab', () => {
     currentSettings = makeSettings('c64', ['c64', 'amiga']);
 
-    openSettingsTab('Commodore Amiga Platform Paths');
+    openPlatform('Commodore Amiga');
 
     expect(screen.getByDisplayValue('H:/Amiga/Games')).toBeTruthy();
     expect(screen.getByDisplayValue('H:/Amiga/Screenshots')).toBeTruthy();
@@ -340,10 +400,18 @@ describe('SettingsView platform emulator settings', () => {
     expect(screen.getByText('WinUAE / UAE Executable')).toBeTruthy();
   });
 
+  test('explains the Browse buttons with a Tooltip, not a native title', () => {
+    currentSettings = makeSettings('c64', ['c64']);
+    openPlatform('Commodore 64');
+    const browse = screen.getAllByRole('button', { name: /^Browse/ })[0];
+    expect(browse.hasAttribute('title')).toBe(false);
+    expect(browse.getAttribute('aria-describedby')).toBeTruthy();
+  });
+
   test('does not show scraped media in platform paths', () => {
     currentSettings = makeSettings('c64', ['c64', 'atari800']);
 
-    openSettingsTab('C64 Platform Paths');
+    openPlatform('Commodore 64');
 
     expect(screen.queryByText('Scraped Media Folder')).toBeNull();
     expect(screen.queryByDisplayValue('/media/scraped')).toBeNull();
@@ -354,17 +422,16 @@ describe('SettingsView platform emulator settings', () => {
 
     renderSettings();
 
-    fireEvent.click(screen.getByText('C64 Platform Paths'));
+    showPlatform('Commodore 64');
     fireEvent.change(screen.getByDisplayValue('D:/GB64/Games'), {
       target: { value: 'D:/NewGB64/Games' },
     });
 
-    fireEvent.click(screen.getByText('Atari 800 Platform Paths'));
+    showPlatform('Atari 800');
     fireEvent.change(screen.getByDisplayValue('E:/Atari/Games'), {
       target: { value: 'E:/NewAtari/Games' },
     });
 
-    fireEvent.click(screen.getByText('Save Configuration'));
 
     expect(updateSettings).toHaveBeenCalledWith(expect.objectContaining({
       platformSettings: expect.objectContaining({
@@ -391,10 +458,10 @@ describe('SettingsView platform emulator settings', () => {
     renderSettings();
 
     // Check F-key hints are present on the category labels
-    expect(screen.getByText(/Theme & UI \[F1\]/)).toBeTruthy();
-    expect(screen.getByText(/Display & Video \[F3\]/)).toBeTruthy();
-    expect(screen.getByText(/Media & Gallery \[F5\]/)).toBeTruthy();
-    expect(screen.getByText(/Input & Interaction \[F7\]/)).toBeTruthy();
+    expect(screen.getByRole('button', { name: /Theme & UI/ }).textContent).toContain('F1');
+    expect(screen.getByRole('button', { name: /Display & Video/ }).textContent).toContain('F3');
+    expect(screen.getByRole('button', { name: /Media & Gallery/ }).textContent).toContain('F5');
+    expect(screen.getByRole('button', { name: /Content Filter/ }).textContent).toContain('F7');
   });
 
   test('does not show C64 key hints in other themes', () => {
@@ -404,8 +471,7 @@ describe('SettingsView platform emulator settings', () => {
     renderSettings();
 
     // Check F-key hints are not present
-    expect(screen.queryByText(/Theme & UI \[F1\]/)).toBeNull();
-    expect(screen.getByText(/Theme & UI/)).toBeTruthy();
+    expect(screen.getByRole('button', { name: /Theme & UI/ }).textContent).not.toContain('F1');
   });
 
   test('C64 F-Keys switch tabs when c64 theme is active', () => {
@@ -415,17 +481,17 @@ describe('SettingsView platform emulator settings', () => {
     renderSettings();
 
     // Initially active tab is appearance, press F3 to switch to display tab
-    fireEvent.keyDown(window, { key: 'F3' });
+    pressKey('F3');
 
     // Verify display tab content is shown
     expect(screen.getByText(/Fullscreen Mode/)).toBeTruthy();
 
     // Press F1 to switch back to appearance
-    fireEvent.keyDown(window, { key: 'F1' });
+    pressKey('F1');
     expect(screen.getByText(/Application Theme/)).toBeTruthy();
 
     // Press F5 to switch to media tab
-    fireEvent.keyDown(window, { key: 'F5' });
+    pressKey('F5');
     expect(screen.getByText(/Cycle Multiple Images/)).toBeTruthy();
   });
 
@@ -436,7 +502,7 @@ describe('SettingsView platform emulator settings', () => {
     renderSettings();
 
     // Press F3
-    fireEvent.keyDown(window, { key: 'F3' });
+    pressKey('F3');
 
     // Verify it remains on appearance tab and doesn't show Display tab content
     expect(screen.queryByText(/Fullscreen Mode/)).toBeNull();
@@ -481,7 +547,7 @@ describe('SettingsView platform reimport', () => {
     currentSettings = makeSettings('c64', ['c64']);
     currentSettings.platformSettings.c64.library.sourceMdbPath = 'D:/GB64/GBC_v19.mdb';
 
-    openSettingsTab('C64 Platform Paths');
+    openPlatform('Commodore 64');
     expect(screen.queryByTestId('platform-reimport-card')).toBeNull();
   });
 
@@ -490,7 +556,7 @@ describe('SettingsView platform reimport', () => {
     currentSettings.platformSettings.atari800.library.sourceMdbPath = 'E:/Atari/Atari 800 v12.mdb';
     const requestReimport = renderWithReimport();
 
-    fireEvent.click(screen.getByText('Atari 800 Platform Paths'));
+    showPlatform('Atari 800');
     expect(screen.getByText('E:/Atari/Atari 800 v12.mdb')).toBeTruthy();
     fireEvent.change(screen.getByDisplayValue('E:/Atari/Games'), { target: { value: 'E:/NewAtari/Games' } });
 
@@ -515,21 +581,45 @@ describe('SettingsView platform reimport', () => {
   test('keyboard: Escape cancels the warning without leaving settings; arrows and Enter confirm', () => {
     currentSettings = makeSettings('c64', ['c64']);
     const requestReimport = renderWithReimport();
-    fireEvent.click(screen.getByText('C64 Platform Paths'));
+    showPlatform('Commodore 64');
 
     fireEvent.click(screen.getByText('Reimport MDB…'));
-    fireEvent.keyDown(window, { key: 'Escape' });
+    pressKey('Escape');
     expect(screen.queryByTestId('reimport-confirm-dialog')).toBeNull();
     expect(updateSettings).not.toHaveBeenCalled();
 
     fireEvent.click(screen.getByText('Reimport MDB…'));
-    fireEvent.keyDown(window, { key: 'Enter' });
+    pressKey('Enter');
     expect(requestReimport).not.toHaveBeenCalled();
     expect(screen.queryByTestId('reimport-confirm-dialog')).toBeNull();
 
     fireEvent.click(screen.getByText('Reimport MDB…'));
-    fireEvent.keyDown(window, { key: 'ArrowRight' });
-    fireEvent.keyDown(window, { key: 'Enter' });
+    pressKey('ArrowRight');
+    pressKey('Enter');
     expect(requestReimport).toHaveBeenCalledWith('c64');
+  });
+
+  test('the warning is a Dialog: controller B cancels it and Settings underneath ignores the controller', () => {
+    currentSettings = makeSettings('c64', ['c64']);
+    const onBack = vi.fn();
+    const requestReimport = vi.fn();
+    render(
+      <PlatformReimportProvider value={requestReimport}>
+        <SettingsView onBack={onBack} />
+      </PlatformReimportProvider>,
+    );
+    showPlatform('Commodore 64');
+
+    fireEvent.click(screen.getByText('Reimport MDB…'));
+    expect(screen.getByRole('dialog', { name: 'Reimport Commodore 64?' })).toBeTruthy();
+    press('B');
+    expect(screen.queryByTestId('reimport-confirm-dialog')).toBeNull();
+    expect(onBack).not.toHaveBeenCalled();
+
+    fireEvent.click(screen.getByText('Reimport MDB…'));
+    press('RIGHT');
+    press('A');
+    expect(requestReimport).toHaveBeenCalledWith('c64');
+    expect(onBack).not.toHaveBeenCalled();
   });
 });

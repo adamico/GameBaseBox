@@ -18,13 +18,10 @@ import {
 } from './navigation-math';
 import {
   getLibraryColumnCount,
-  getNextLetterJump,
   moveLibraryFocusHorizontally,
   moveLibraryFocusVertically,
   resolveFocusedGame,
 } from '../lib/library-navigation';
-
-const LETTERS = ['#', ...Array.from({ length: 26 }, (_, index) => String.fromCharCode(65 + index))];
 
 type KeyEventLike = { key: string; shiftKey?: boolean; altKey?: boolean; };
 type SectionJumpDirection = 'up' | 'down' | null;
@@ -39,7 +36,6 @@ export interface UseUnifiedLibraryNavigationProps {
   handleGameSelect: (game: Game | null) => void;
   filters: GameFilters;
   setFilters: Dispatch<SetStateAction<GameFilters>>;
-  setSearchInput: (value: string) => void;
   focusedIndex: number;
   setFocusedIndex: Dispatch<SetStateAction<number>>;
   toggleFocusedFavorite: () => boolean;
@@ -70,9 +66,10 @@ export interface UseUnifiedLibraryNavigationProps {
   usesRailGridNavigation?: boolean;
   onGenreSelect?: () => void;
   onLetterJump?: () => void;
+  /** Windowed Letter jump to the next or previous letter (PageDown/PageUp, RB/LB). */
+  onLetterJumpStep?: (direction: 'forward' | 'backward') => void;
   onNavigationMove?: () => void;
   persistWindowSize?: (size: { width: number; height: number }) => void;
-  scrollNavigation?: boolean;
   recentlyPlayedIds?: string[];
   onFocusSearchInput?: () => void;
   onSelectRandomGame?: () => void;
@@ -87,7 +84,6 @@ export function useUnifiedLibraryNavigation({
   handleGameSelect,
   filters,
   setFilters,
-  setSearchInput,
   focusedIndex,
   setFocusedIndex,
   toggleFocusedFavorite,
@@ -116,9 +112,9 @@ export function useUnifiedLibraryNavigation({
   usesRailGridNavigation = false,
   onGenreSelect,
   onLetterJump,
+  onLetterJumpStep,
   onNavigationMove,
   persistWindowSize,
-  scrollNavigation = true,
   recentlyPlayedIds = [],
   onFocusSearchInput,
   onSelectRandomGame,
@@ -265,16 +261,7 @@ export function useUnifiedLibraryNavigation({
 
       if (event.key === 'PageDown' || event.key === 'PageUp') {
         if ('preventDefault' in event) (event as KeyboardEvent).preventDefault();
-        setFilters((previous) => ({
-          ...previous,
-          letter: getNextLetterJump(
-            previous.letter,
-            event.key === 'PageDown' ? 'forward' : 'backward',
-            LETTERS,
-          ),
-          searchQuery: undefined,
-        }));
-        setSearchInput('');
+        onLetterJumpStep?.(event.key === 'PageDown' ? 'forward' : 'backward');
       }
 
       if (!selectedGame && viewMode !== 'settings') {
@@ -545,9 +532,9 @@ export function useUnifiedLibraryNavigation({
     platformSwitcherEnabled,
     onGenreSelect,
     onLetterJump,
+    onLetterJumpStep,
     onNavigationMove,
     recentlyPlayedIds,
-    setSearchInput,
     jumpToRail,
     focusHeader,
     focusTopMenu,
@@ -592,9 +579,7 @@ export function useUnifiedLibraryNavigation({
         }
 
         if (button === 'RB' || button === 'LB') {
-          const nextLetter = getNextLetterJump(filters.letter, button === 'RB' ? 'forward' : 'backward', LETTERS);
-          setFilters((previous) => ({ ...previous, letter: nextLetter, searchQuery: undefined }));
-          setSearchInput('');
+          onLetterJumpStep?.(button === 'RB' ? 'forward' : 'backward');
         }
 
         if (!selectedGame && viewMode !== 'settings') {
@@ -668,7 +653,8 @@ export function useUnifiedLibraryNavigation({
     },
   });
 
-  // 4. Windowed Wheel and Resize listeners (de-registered in Fullscreen)
+  // 4. Windowed resize listener (de-registered in Fullscreen). The wheel is left to
+  // the browser so it scrolls the panel under the pointer (ADR 0001).
   useEffect(() => {
     if (isFullscreen) return;
 
@@ -688,43 +674,13 @@ export function useUnifiedLibraryNavigation({
       }, 500);
     };
 
-    const handleWheel = (event: WheelEvent) => {
-      if (!scrollNavigation || selectedGame || viewMode === 'settings') return;
-      if (event.target instanceof Element && event.target.closest('[data-library-scroll-container]')) return;
-
-      const columns = getLibraryColumnCount(viewMode);
-      const recentCount = recentlyPlayedIds.length;
-      const maxIndex = games.length - 1;
-
-      if (event.deltaY > 0) {
-        setFocusedIndex((previous) =>
-          moveLibraryFocusVertically(previous, 'DOWN', columns, recentCount, maxIndex),
-        );
-      } else if (event.deltaY < 0) {
-        setFocusedIndex((previous) =>
-          moveLibraryFocusVertically(previous, 'UP', columns, recentCount, maxIndex),
-        );
-      }
-    };
-
     window.addEventListener('resize', handleResize);
-    window.addEventListener('wheel', handleWheel, { passive: true });
 
     return () => {
       window.removeEventListener('resize', handleResize);
-      window.removeEventListener('wheel', handleWheel);
       clearTimeout(timeoutId);
     };
-  }, [
-    isFullscreen,
-    games,
-    persistWindowSize,
-    selectedGame,
-    setFocusedIndex,
-    recentlyPlayedIds.length,
-    scrollNavigation,
-    viewMode,
-  ]);
+  }, [isFullscreen, persistWindowSize]);
 
   return {
     currentFocusedIndex,

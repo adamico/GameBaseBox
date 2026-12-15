@@ -1,7 +1,8 @@
-import { render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { buildFullscreenLayoutMetrics } from '../../hooks/useFullscreenLayoutMetrics';
 import { BigBoxHeader } from './BigBoxHeader';
+import { TOOLTIP_DELAY_MS } from '../ui/Tooltip';
 
 const layout = buildFullscreenLayoutMetrics('comfortable', {
   dpr: 1,
@@ -76,5 +77,29 @@ describe('BigBoxHeader', () => {
     ]) {
       expect(element.classList.contains('text-[var(--theme-primary)]')).toBe(true);
     }
+  });
+
+  it('never moves Focus on hover, and explains its icon-only controls with a Tooltip (ADR 0001)', () => {
+    vi.useFakeTimers();
+    const onSetHeaderFocus = vi.fn();
+    render(
+      <BigBoxHeader activeHeaderItemIndex={0} activeHeaderRow={0} activePlatformId="c64" activeRailIndex={-1} filters={{ genre: 'Action' }} genres={['Action']} hasOverflowSubGenres isFiltered={false} layout={layout} onExit={vi.fn()} onFiltersChange={vi.fn()} onJumpToRail={vi.fn()} onOpenSubGenrePicker={vi.fn()} onPlatformSelect={vi.fn()} onSearchChange={vi.fn()} onSearchFocus={vi.fn()} onSetHeaderFocus={onSetHeaderFocus} onSelectRandomGame={vi.fn()} onShowSettings={vi.fn()} searchInput="" totalGameCount={3} visibleSubGenres={['Platformer']} />,
+    );
+
+    for (const button of screen.getAllByRole('button')) {
+      fireEvent.mouseEnter(button);
+    }
+    fireEvent.mouseEnter(screen.getByTestId('platform-switcher'));
+    expect(onSetHeaderFocus).not.toHaveBeenCalled();
+
+    for (const name of ['Random game', 'Settings', 'Exit application']) {
+      const button = screen.getByRole('button', { name: new RegExp(name, 'i') });
+      expect(button.hasAttribute('title')).toBe(false);
+      fireEvent.pointerEnter(button.parentElement!);
+      act(() => { vi.advanceTimersByTime(TOOLTIP_DELAY_MS); });
+      expect(screen.getByRole('tooltip').textContent).not.toBe('');
+      fireEvent.pointerLeave(button.parentElement!);
+    }
+    vi.useRealTimers();
   });
 });

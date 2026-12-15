@@ -1,10 +1,9 @@
 "use client";
-import { cleanMetadataValue } from '../../../lib/game-display';
 import { PLATFORM_PROFILES } from '../../../lib/platform-capabilities';
 import { MusicianPhoto } from '../../MusicianPhoto';
 import { MusicPlayer } from '../../MusicPlayer';
 import { StatusRow } from '../../StatusRow';
-import { AmigaDownloadBadge, formatVersionLabel, InfoRow, SectionHeading } from '../detailParts';
+import { AmigaDownloadBadge, InfoRow, SectionHeading, SelectedFileMark, SidebarTabs } from '../detailParts';
 import type { DetailViewModel } from '../useUnifiedDetailViewModel';
 
 /** Arcade Void right-hand sidebar: soundtrack, version details and the files/notes/credits tabs. */
@@ -36,6 +35,7 @@ export function ArcadeSidebar({ vm }: { vm: DetailViewModel }) {
     extraAvailability,
     handleDownloadExtra,
     selectVersion,
+    gameFacts,
   } = vm;
     return (
       <aside className="flex flex-col min-h-0 h-full shrink-0" style={{ gap: panelGap, width: `${sidebarWidth}px` }}>
@@ -61,7 +61,7 @@ export function ArcadeSidebar({ vm }: { vm: DetailViewModel }) {
                   </div>
                 </div>
               ) : null}
-              <div onMouseEnter={() => nav.hoverZone('sid')} className={nav.focusCls('sid')}>
+              <div className={nav.focusCls('sid')}>
                 <MusicPlayer platformId={settings.activePlatformId} filename={game.sidFilename} compact={true} />
               </div>
             </div>
@@ -72,10 +72,9 @@ export function ArcadeSidebar({ vm }: { vm: DetailViewModel }) {
           <div className="flex h-full min-h-0 flex-col" style={{ gap: Math.max(10, panelPadding - 2), padding: panelPadding }}>
             <SectionHeading title={t('detail.versionDetails')} />
             <div className="grid gap-1.5 mt-2">
-              <InfoRow label={t('detail.versionBy')} value={cleanMetadataValue(game.versionBy) ?? 'Unknown'} layout={infoDensity} />
-              <InfoRow label="PAL/NTSC" value={cleanMetadataValue(game.vPalNtsc) ?? formatVersionLabel(game)} layout={infoDensity} />
-              <InfoRow label={t('detail.size')} value={cleanMetadataValue(game.vLength) ? `${game.vLength} ${t('detail.blocks')}` : 'Unknown'} layout={infoDensity} />
-              <InfoRow label={t('detail.trainers')} value={cleanMetadataValue(game.vTrainers) ?? '0'} layout={infoDensity} />
+              {gameFacts.filter((fact) => fact.flag === undefined).map((fact) => (
+                <InfoRow key={fact.key} label={fact.label} value={fact.value} layout={infoDensity} />
+              ))}
             </div>
             <div
               className="grid rounded-theme-md border border-theme-primary/20 bg-black/20 mt-3"
@@ -86,63 +85,34 @@ export function ArcadeSidebar({ vm }: { vm: DetailViewModel }) {
                 rowGap: 6,
               }}
             >
-              <StatusRow label={t('detail.loadingScreen')} value={game.vLoadingScreen} />
-              <StatusRow label={t('detail.highScoreSaver')} value={game.vHighScoreSaver} />
-              <StatusRow label={t('detail.includedDocs')} value={game.vIncludedDocs} />
-              <StatusRow label={t('detail.trueDriveEmul')} value={game.vTrueDriveEmu} />
+              {gameFacts.filter((fact) => fact.flag !== undefined).map((fact) => (
+                <StatusRow key={fact.key} label={fact.label} value={fact.flag} />
+              ))}
             </div>
           </div>
         </section>
 
         {/* Tabbed Panel */}
         <section className={panelCls + " flex-1 min-h-[132px] flex flex-col"}>
-          <div className="flex border-b border-theme-outline/20 shrink-0 select-none">
-            <button
-              type="button"
-              onClick={() => {
-                setActiveSidebarTab('files');
-                nav.setFocusedZone('sidebar-tabs');
-              }}
-              onMouseEnter={() => nav.hoverZone('sidebar-tabs')}
-              className={`flex-1 py-3 text-[10px] font-black uppercase tracking-[0.2em] border-r border-theme-outline/20 text-center transition-colors ${
-                activeSidebarTab === 'files'
-                  ? 'bg-theme-primary/10 border-t-2 border-t-theme-primary text-theme-primary'
-                  : 'bg-black/10 text-theme-text-muted hover:bg-black/20 hover:text-theme-text'
-              } ${nav.focusedZone === 'sidebar-tabs' && activeSidebarTab === 'files' ? 'outline-none ring-2 ring-inset ring-theme-tertiary' : ''}`}
-            >
-              {t('detail.files').toUpperCase()}
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                setActiveSidebarTab('notes');
-                nav.setFocusedZone('sidebar-tabs');
-              }}
-              onMouseEnter={() => nav.hoverZone('sidebar-tabs')}
-              className={`flex-1 py-3 text-[10px] font-black uppercase tracking-[0.2em] border-r border-theme-outline/20 text-center transition-colors ${
-                activeSidebarTab === 'notes'
-                  ? 'bg-theme-primary/10 border-t-2 border-t-theme-primary text-theme-primary'
-                  : 'bg-black/10 text-theme-text-muted hover:bg-black/20 hover:text-theme-text'
-              } ${nav.focusedZone === 'sidebar-tabs' && activeSidebarTab === 'notes' ? 'outline-none ring-2 ring-inset ring-theme-tertiary' : ''}`}
-            >
-              {t('detail.notes').toUpperCase()}
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                setActiveSidebarTab('credits');
-                nav.setFocusedZone('sidebar-tabs');
-              }}
-              onMouseEnter={() => nav.hoverZone('sidebar-tabs')}
-              className={`flex-1 py-3 text-[10px] font-black uppercase tracking-[0.2em] text-center transition-colors ${
-                activeSidebarTab === 'credits'
-                  ? 'bg-theme-primary/10 border-t-2 border-t-theme-primary text-theme-primary'
-                  : 'bg-black/10 text-theme-text-muted hover:bg-black/20 hover:text-theme-text'
-              } ${nav.focusedZone === 'sidebar-tabs' && activeSidebarTab === 'credits' ? 'outline-none ring-2 ring-inset ring-theme-tertiary' : ''}`}
-            >
-              {t('detail.credits').toUpperCase()}
-            </button>
-          </div>
+          <SidebarTabs
+            label={t('detail.tabsLabel')}
+            tabs={[
+              { id: 'files', label: t('detail.files').toUpperCase() },
+              { id: 'notes', label: t('detail.notes').toUpperCase() },
+              { id: 'credits', label: t('detail.credits').toUpperCase() },
+            ]}
+            active={activeSidebarTab}
+            focused={nav.isFocused('sidebar-tabs')}
+            onSelect={(tab) => {
+              setActiveSidebarTab(tab);
+              nav.setFocusedZone('sidebar-tabs');
+            }}
+            className="flex border-b border-theme-outline/20 shrink-0 select-none"
+            tabClassName="flex-1 py-3 text-[10px] font-black uppercase tracking-[0.2em] border-r border-theme-outline/20 last:border-r-0 text-center transition-colors"
+            selectedClassName="bg-theme-surface border-t-2 border-t-theme-primary text-theme-text"
+            idleClassName="bg-black/10 text-theme-text-muted hover:bg-black/20 hover:text-theme-text"
+            focusClassName="outline-none ring-2 ring-inset ring-theme-tertiary"
+          />
 
           <div className="flex-1 min-h-0 overflow-y-auto custom-scrollbar p-3">
             {activeSidebarTab === 'files' && (
@@ -158,10 +128,6 @@ export function ArcadeSidebar({ vm }: { vm: DetailViewModel }) {
                         selectVersion(version.id);
                         setFocusedFileIndex(index);
                         nav.setFocusedZone('sidebar-content');
-                      }}
-                      onMouseEnter={() => {
-                        setFocusedFileIndex(index);
-                        nav.hoverZone('sidebar-content');
                       }}
                       className={`w-full p-2.5 rounded-lg border text-left flex justify-between items-center transition-all ${
                         isSelected
@@ -191,9 +157,7 @@ export function ArcadeSidebar({ vm }: { vm: DetailViewModel }) {
                           />
                         )}
                         {isSelected && (
-                          <span className="text-[8px] bg-theme-primary text-[#00363e] px-1 py-0.5 rounded font-black uppercase tracking-wider">
-                            ACT
-                          </span>
+                          <SelectedFileMark label={t('common.active')} className="text-theme-primary" />
                         )}
                       </div>
                     </button>
@@ -205,6 +169,7 @@ export function ArcadeSidebar({ vm }: { vm: DetailViewModel }) {
             {activeSidebarTab === 'notes' && (
               <div
                 ref={sidebarNotesScrollRef}
+                data-testid="detail-info-notes"
                 className="text-theme-text/85 overflow-y-auto custom-scrollbar leading-relaxed h-full"
                 style={{
                   fontSize: `${detailLayout?.notesFontSize ?? 13}px`,

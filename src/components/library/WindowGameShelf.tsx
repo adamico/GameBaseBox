@@ -3,14 +3,14 @@
 import { useEffect, useRef, useState, type RefObject } from 'react';
 import { ImageSlider } from '../ImageSlider';
 import type { Game } from '../../types/game';
+import { Trophy } from 'lucide-react';
+import { Icon } from '../ui/Icon';
 
 type WindowLibrarySection = 'recent' | 'favorites' | 'legendary';
 
 interface WindowGameShelfProps {
   games: Game[];
   isFavorite: (gameId: string) => boolean;
-  isMouseMode: boolean;
-  onFocusChange?: (index: number) => void;
   onSelectGame: (game: Game) => void;
   section: WindowLibrarySection;
   isArcadeVoid?: boolean;
@@ -22,8 +22,6 @@ interface WindowGameShelfProps {
 export function WindowGameShelf({
   games,
   isFavorite,
-  isMouseMode,
-  onFocusChange,
   onSelectGame,
   section,
   isArcadeVoid = false,
@@ -137,10 +135,13 @@ export function WindowGameShelf({
         data-testid="window-shelf-header"
       >
         <h2
-          className="font-black uppercase text-[var(--theme-primary)]"
+          className="flex items-center gap-3 font-black uppercase text-[var(--theme-primary)]"
           style={{ fontSize: '24px', letterSpacing: '0.02em', lineHeight: 1, margin: 0 }}
         >
+          {/* Legendary Classics wear a trophy on each side: icons, not emoji, and not part of the name. */}
+          {section === 'legendary' && <Icon icon={Trophy} size="lg" />}
           {title}
+          {section === 'legendary' && <Icon icon={Trophy} size="lg" />}
         </h2>
         <div
           className="mb-1 h-px flex-1 bg-[var(--theme-primary)] opacity-60"
@@ -184,11 +185,6 @@ export function WindowGameShelf({
             <article
               key={`${title}-${game.id}-${index}`}
               onClick={() => onSelectGame(game)}
-              onMouseEnter={() => {
-                if (isMouseMode) {
-                  onFocusChange?.(index);
-                }
-              }}
               className={`group relative shrink-0 snap-start cursor-pointer overflow-hidden rounded-[var(--theme-radius-xl)] border border-[var(--theme-outline-variant)] bg-[var(--theme-surface)] shadow-lg transition-all duration-300 hover:-translate-y-1 hover:border-[var(--theme-outline)] ${
                 isArcadeVoid ? 'aspect-video' : 'aspect-[1.9] w-[320px]'
               }`}

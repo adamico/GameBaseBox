@@ -84,6 +84,7 @@ export interface ScannedRom {
 
 export interface LaunchRequest {
   c64?: import('../types/c64').C64Layers;
+  vic20?: import('../types/vic20').Vic20Layers;
   platform_id?: string;
   emulator_profile_id?: string;
   emulator_path: string;
@@ -101,13 +102,23 @@ export interface LaunchResult {
 }
 
 export async function getC64LaunchSettings(gameId: string, layers: import('../types/c64').C64Layers): Promise<import('../types/c64').C64Resolved> {
-  if (!isTauri()) throw new Error('Effective database settings are available in the desktop app.');
+  if (!isTauri()) return (await import('./platform-launch')).resolveC64Overrides(layers);
   return invoke('get_c64_launch_settings', { gameId, layers });
 }
 
 export async function checkC64Vice(executablePath: string): Promise<{ version: string; driveSwitches: string; virtualDeviceSwitches: string }> {
   if (!isTauri()) throw new Error('VICE compatibility checks are available in the desktop app.');
   return invoke('check_c64_vice', { executablePath });
+}
+
+export async function getVic20LaunchSettings(gameId: string, layers: import('../types/vic20').Vic20Layers): Promise<import('../types/vic20').Vic20Resolved> {
+  if (!isTauri()) throw new Error('Effective database settings are available in the desktop app.');
+  return invoke('get_vic20_launch_settings', { gameId, layers });
+}
+
+export async function checkVic20Vice(executablePath: string): Promise<{ version: string; driveSwitches: string; virtualDeviceSwitches: string }> {
+  if (!isTauri()) throw new Error('VICE compatibility checks are available in the desktop app.');
+  return invoke('check_vic20_vice', { executablePath });
 }
 
 export interface EmulatorProfileTestRequest {
@@ -806,9 +817,9 @@ export async function openFile(path: string): Promise<void> {
 export type GameSortColumn = 'name' | 'year' | 'publisher' | 'parentGenre';
 export type GameSortDirection = 'asc' | 'desc';
 
+/** The Filter state: what narrows the Library and its Result count. */
 export interface GameFilters {
   searchQuery?: string;
-  letter?: string;
   genre?: string;
   subGenre?: string;
   favoriteIds?: string[];
@@ -816,6 +827,15 @@ export interface GameFilters {
   isClassic?: boolean;
   sortBy?: GameSortColumn;
   sortDirection?: GameSortDirection;
+}
+
+/**
+ * A games query. `letter` narrows a query to games starting with that letter;
+ * BigBox uses it to load one alphabet rail at a time. It is not a Filter: the
+ * windowed Letter jump scrolls the Library instead (see GLOSSARY.md).
+ */
+export interface GameQuery extends GameFilters {
+  letter?: string;
 }
 
 export async function getGenres(platformId: string = 'c64'): Promise<string[]> {
@@ -835,10 +855,11 @@ export async function getSubGenres(genre?: string, platformId: string = 'c64'): 
 
   if (!isTauri()) {
     const games = await getDbGames(5000, 0, { genre }, platformId);
+    const { mockSubGenres } = await import('../data/mockSubGenres');
+    const catalogue = platformId === 'c64' ? mockSubGenres[genre] ?? [] : [];
     return Array.from(
       new Set(
-        games
-          .map((game) => game.subGenre?.trim())
+        [...games.map((game) => game.subGenre?.trim()), ...catalogue]
           .filter((subGenre): subGenre is string => Boolean(subGenre)),
       ),
     ).sort((left, right) => left.localeCompare(right));
@@ -852,7 +873,7 @@ export async function getSubGenres(genre?: string, platformId: string = 'c64'): 
   }
 }
 
-export async function getDbGameCount(filters?: GameFilters, platformId: string = 'c64'): Promise<number> {
+export async function getDbGameCount(filters?: GameQuery, platformId: string = 'c64'): Promise<number> {
   if (!isTauri()) {
     const games = await getDbGames(5000, 0, filters, platformId);
     return games.length;
@@ -898,7 +919,7 @@ export async function getGameExtras(
 export async function getDbGames(
   limit: number = 50,
   offset: number = 0,
-  filters?: GameFilters,
+  filters?: GameQuery,
   platformId: string = 'c64',
 ): Promise<import('../types/game').Game[]> {
   if (!isTauri()) {
@@ -918,6 +939,10 @@ export async function getDbGames(
       }
 
       if (filters?.favoriteIds && filters.favoriteIds.length === 0) {
+        return false;
+      }
+
+      if (filters?.hideAdult && game.isAdult) {
         return false;
       }
 

@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { mockGames } from '../../data/mockGames';
 import { BigBoxAlphabetRail } from './BigBoxAlphabetRail';
@@ -40,7 +40,6 @@ describe('BigBoxAlphabetRail', () => {
         isActive={false}
         isFavorite={() => false}
         layout={mockLayout}
-        onFocus={vi.fn()}
         onSelectGame={vi.fn()}
         rail={searchRail}
       />,
@@ -49,5 +48,16 @@ describe('BigBoxAlphabetRail', () => {
     const railContainer = screen.getByTestId('tile-media').closest('[data-rail-id="search-results"]');
     expect(railContainer?.classList).toContain('opacity-100');
     expect(screen.getByTestId('tile-media').getAttribute('data-enabled')).toBe('true');
+  });
+
+  it('keeps Focus on the focused tile when the pointer hovers another (ADR 0001)', () => {
+    const rail = { id: 'a', title: 'A', games: mockGames.slice(0, 3), type: 'alphabet' as const };
+    render(
+      <BigBoxAlphabetRail focusedIdx={0} isActive isFavorite={() => false} layout={mockLayout} onSelectGame={vi.fn()} rail={rail} />,
+    );
+    const tiles = screen.getAllByTestId('tile-media').map((media) => media.closest('[style]') as HTMLElement);
+    fireEvent.mouseEnter(tiles[2]);
+    expect(tiles[0].style.transform).not.toBe('');
+    expect(tiles[2].style.transform).toBe('');
   });
 });
