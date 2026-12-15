@@ -114,8 +114,36 @@ fn is_root_like(normalized: &str) -> bool {
     rest.trim_matches('/').is_empty()
 }
 
+/// The on-disk form of `path` with symlinks resolved, normalized for comparison; `None`
+/// when it cannot be resolved. A missing file resolves through its parent folder.
+fn canonical_for_comparison(path: &str) -> Option<String> {
+    let unified = path.trim().trim_matches('"').trim_matches('\'');
+    let path = Path::new(unified);
+    let canonical = path.canonicalize().ok().or_else(|| {
+        let parent = path.parent()?.canonicalize().ok()?;
+        Some(parent.join(path.file_name()?))
+    })?;
+    let text = super::files::clean_unc_prefix(canonical.to_string_lossy().to_string());
+    Some(normalize_for_comparison(&text))
+}
+
+/// Adds the symlink-resolved form of every allowed path that resolves to somewhere
+/// else, so a folder configured through a symlink (`/home/me/Data` -> `/mnt/data`) also
+/// allows the canonical paths the backend reports for files inside it.
+fn with_canonical_forms(mut paths: Vec<String>) -> Vec<String> {
+    let canonical: Vec<String> = paths
+        .iter()
+        .filter_map(|path| canonical_for_comparison(path))
+        .collect();
+    paths.extend(canonical);
+    paths.retain(|path| !is_root_like(path));
+    paths.sort();
+    paths.dedup();
+    paths
+}
+
 fn set_allowed_paths(settings: &Value) {
-    let paths = collect_allowed_paths(settings);
+    let paths = with_canonical_forms(collect_allowed_paths(settings));
     if let Ok(mut allowed) = ALLOWED_PATHS.write() {
         *allowed = Some(paths);
     }
@@ -152,7 +180,12 @@ pub(crate) fn ensure_allowed_path(path: &str, what: &str) -> Result<(), String> 
     let Some(allowed) = current_allowed_paths() else {
         return Ok(());
     };
-    if is_within_allowed(path, &allowed) {
+    // The candidate may name the file through a symlink or by its canonical path; the
+    // allow-list holds both forms of each configured path.
+    if is_within_allowed(path, &allowed)
+        || canonical_for_comparison(path)
+            .is_some_and(|canonical| is_within_allowed(&canonical, &allowed))
+    {
         Ok(())
     } else {
         Err(format!(
@@ -224,8 +257,8 @@ pub(crate) struct AllowedPathsGuard(Option<Vec<String>>);
 impl AllowedPathsGuard {
     /// Installs an allow-list for the current test thread.
     pub(crate) fn set(settings: &Value) -> Self {
-        let previous =
-            TEST_ALLOWED_PATHS.with(|cell| cell.replace(Some(collect_allowed_paths(settings))));
+        let paths = with_canonical_forms(collect_allowed_paths(settings));
+        let previous = TEST_ALLOWED_PATHS.with(|cell| cell.replace(Some(paths)));
         Self(previous)
     }
 }
@@ -313,6 +346,74 @@ mod tests {
             error.contains("outside the folders configured in Settings"),
             "{error}"
         );
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn folders_configured_through_a_symlink_allow_their_canonical_paths() {
+        let dir = tempfile::tempdir().unwrap();
+        let real = dir.path().join("real");
+        let screenshots = real.join("Screenshots");
+        std::fs::create_dir_all(&screenshots).unwrap();
+        std::fs::write(screenshots.join("a.png"), b"png").unwrap();
+        std::fs::create_dir_all(dir.path().join("outside")).unwrap();
+        let link = dir.path().join("link");
+        std::os::unix::fs::symlink(&real, &link).unwrap();
+
+        let configured = link.join("Screenshots");
+        let _guard =
+            AllowedPathsGuard::set(&json!({ "screenshotsPath": configured.to_string_lossy() }));
+
+        let canonical_file = screenshots.canonicalize().unwrap().join("a.png");
+        assert!(ensure_allowed_path(&canonical_file.to_string_lossy(), "Media").is_ok());
+        assert!(ensure_allowed_path(&configured.join("a.png").to_string_lossy(), "Media").is_ok());
+        let missing = screenshots.canonicalize().unwrap().join("missing.png");
+        assert!(ensure_allowed_path(&missing.to_string_lossy(), "Media").is_ok());
+
+        let canonical_real = real.canonicalize().unwrap();
+        for outside in [
+            canonical_real.join("other.png"),
+            canonical_real.join("ScreenshotsExtra").join("a.png"),
+            canonical_real
+                .parent()
+                .unwrap()
+                .join("outside")
+                .join("a.png"),
+            link.join("other.png"),
+        ] {
+            assert!(
+                ensure_allowed_path(&outside.to_string_lossy(), "Media").is_err(),
+                "{outside:?}"
+            );
+        }
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn a_symlink_to_the_root_never_becomes_an_allowed_location() {
+        let dir = tempfile::tempdir().unwrap();
+        let link = dir.path().join("root");
+        std::os::unix::fs::symlink("/", &link).unwrap();
+        let paths = with_canonical_forms(collect_allowed_paths(
+            &json!({ "a": link.to_string_lossy() }),
+        ));
+        assert_eq!(
+            paths,
+            vec![normalize_for_comparison(&link.to_string_lossy())]
+        );
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn a_symlink_inside_an_allowed_folder_cannot_reach_outside_it() {
+        let dir = tempfile::tempdir().unwrap();
+        let allowed = dir.path().join("allowed");
+        std::fs::create_dir_all(&allowed).unwrap();
+        std::fs::create_dir_all(dir.path().join("secret")).unwrap();
+        std::os::unix::fs::symlink(dir.path().join("secret"), allowed.join("escape")).unwrap();
+        let _guard = AllowedPathsGuard::set(&json!({ "a": allowed.to_string_lossy() }));
+        let secret = dir.path().canonicalize().unwrap().join("secret").join("x");
+        assert!(ensure_allowed_path(&secret.to_string_lossy(), "Media").is_err());
     }
 
     #[test]
