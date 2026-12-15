@@ -4,6 +4,9 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+### Fixed
+- The Letter jump rail in Windowed mode now starts below the Library header instead of at a fixed offset, so `#` (titles starting with a digit, `[`, `(` or other non-letters) and `A` are no longer hidden when a narrow window wraps the header onto several rows.
+
 ## [0.7.4] - 2026-12-13
 
 ### Added

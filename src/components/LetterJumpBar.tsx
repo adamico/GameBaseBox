@@ -19,7 +19,7 @@ export function LetterJumpBar({ onLetterSelect, activeLetter }: LetterJumpBarPro
   return (
     <nav
       aria-label={t('library.letterJump')}
-      className="letter-jump-bar fixed left-0 top-16 bottom-0 z-40 flex w-8 flex-col items-center justify-start gap-1 overflow-y-auto border-r border-[var(--theme-outline-variant)] bg-[var(--theme-background)] py-4 custom-scrollbar-hidden"
+      className="letter-jump-bar flex w-8 shrink-0 flex-col items-center justify-start gap-1 overflow-y-auto border-r border-[var(--theme-outline-variant)] bg-[var(--theme-background)] py-4 custom-scrollbar-hidden"
     >
       {LETTER_JUMP_LETTERS.map((letter) => (
         <button
