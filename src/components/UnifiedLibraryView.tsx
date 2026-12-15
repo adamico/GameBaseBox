@@ -854,6 +854,7 @@ export function UnifiedLibraryView({
   }
 
   // RENDER WINDOWED LAYOUT
+  const showsLetterJump = theme.layout.alphabetNavType === 'jump-bar' || theme.id === 'c64-edition' || theme.id === 'cyberpunk-crt';
   return (
     <main
       className={`h-full min-h-0 overflow-hidden bg-[var(--theme-background)] text-[var(--theme-text)] flex flex-col font-sans transition-all`}
@@ -892,10 +893,14 @@ export function UnifiedLibraryView({
         librarySize={librarySize}
       />
 
-      <div data-library-scroll-container className="no-scrollbar relative z-10 flex-1 overflow-y-auto overflow-x-hidden pl-8 pr-4">
-        {(theme.layout.alphabetNavType === 'jump-bar' || theme.id === 'c64-edition' || theme.id === 'cyberpunk-crt') && (
+      {/* The rail sits in the layout below the header, not at a fixed offset:
+          a narrow window wraps the header onto several rows. */}
+      <div className="relative z-10 flex min-h-0 flex-1">
+        {showsLetterJump && (
           <LetterJumpBar activeLetter={jumpLetter} onLetterSelect={handleLetterJump} />
         )}
+
+      <div data-library-scroll-container className={`no-scrollbar min-w-0 flex-1 overflow-y-auto overflow-x-hidden pr-4 ${showsLetterJump ? '' : 'pl-8'}`}>
 
         {viewMode === 'grid' ? (
           usesRailGridNavigation ? (
@@ -1011,6 +1016,7 @@ export function UnifiedLibraryView({
             />
           </>
         )}
+      </div>
       </div>
     </main>
   );
