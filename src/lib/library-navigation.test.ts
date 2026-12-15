@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  getLetterJumpLetter,
   getLibraryColumnCount,
   getNextLetterJump,
   moveLibraryFocusHorizontally,
@@ -15,6 +16,20 @@ describe('library-navigation', () => {
     expect(getLibraryColumnCount('grid', 1400)).toBe(6);
     expect(getLibraryColumnCount('grid', 900)).toBe(4);
     expect(getLibraryColumnCount('grid', 500)).toBe(2);
+  });
+
+  it("gives titles that do not start with A–Z the Letter jump's '#'", () => {
+    expect(getLetterJumpLetter('[Compilation] Vol. 1')).toBe('#');
+    expect(getLetterJumpLetter('[Demo] Aeon')).toBe('#');
+    expect(getLetterJumpLetter('(Unreleased) Prototype')).toBe('#');
+    expect(getLetterJumpLetter('1942')).toBe('#');
+    expect(getLetterJumpLetter("'Allo 'Allo")).toBe('#');
+    expect(getLetterJumpLetter('Ölfeld')).toBe('#');
+  });
+
+  it('gives titles that start with a letter that letter, in either case', () => {
+    expect(getLetterJumpLetter('Archon')).toBe('A');
+    expect(getLetterJumpLetter('  boulder Dash')).toBe('B');
   });
 
   it('cycles letter jumps in both directions', () => {
