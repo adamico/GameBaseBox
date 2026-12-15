@@ -1,5 +1,6 @@
 use tauri::Manager;
 use tauri_plugin_dialog::DialogExt;
+#[cfg(not(target_os = "linux"))]
 use tauri_plugin_shell::ShellExt;
 
 fn retroarch_core_file_extensions() -> &'static [&'static str] {
@@ -249,6 +250,81 @@ where
     opener(path)
 }
 
+/// The system opener commands to try, in order, for `path` on Linux (the `open`
+/// crate's list: `xdg-open`, `gio open`, ...), each passed through `clean` so it
+/// can be given the cleaned AppImage environment.
+#[cfg(target_os = "linux")]
+fn linux_opener_commands(
+    path: &str,
+    clean: impl Fn(&mut std::process::Command),
+) -> Vec<std::process::Command> {
+    let mut commands = open::commands(path);
+    for command in &mut commands {
+        clean(command);
+    }
+    commands
+}
+
+/// Starts the first opener command that `start` manages to start and returns
+/// it. When none starts, reports the last error.
+#[cfg(target_os = "linux")]
+fn start_first_opener(
+    commands: Vec<std::process::Command>,
+    mut start: impl FnMut(&mut std::process::Command) -> std::io::Result<()>,
+) -> Result<std::process::Command, String> {
+    let mut last_error = "No system opener command is available".to_string();
+    for mut command in commands {
+        match start(&mut command) {
+            Ok(()) => return Ok(command),
+            Err(error) => last_error = error.to_string(),
+        }
+    }
+    Err(last_error)
+}
+
+/// Starts an opener without waiting for the viewer: output is discarded, it
+/// gets its own process group, and a background thread reaps it when it exits.
+#[cfg(target_os = "linux")]
+fn start_detached(command: &mut std::process::Command) -> std::io::Result<()> {
+    use std::os::unix::process::CommandExt;
+    use std::process::Stdio;
+
+    let mut child = command
+        .stdin(Stdio::null())
+        .stdout(Stdio::null())
+        .stderr(Stdio::null())
+        .process_group(0)
+        .spawn()?;
+    std::thread::spawn(move || child.wait());
+    Ok(())
+}
+
+/// Opens `path` with the system default application. On Linux the opener
+/// commands get the cleaned AppImage environment, so the opener chain and the
+/// viewer do not load the AppImage's bundled libraries.
+fn open_with_system_default(app: &tauri::AppHandle, path: &str) -> Result<(), String> {
+    #[cfg(target_os = "linux")]
+    {
+        let _ = app;
+        // Plan the cleaned environment once and log it only for the opener
+        // that actually starts, not for every candidate.
+        let changes = crate::child_env::changes();
+        let started = start_first_opener(
+            linux_opener_commands(path, |command| changes.apply_to(command)),
+            start_detached,
+        )?;
+        changes.log_for(&started);
+        Ok(())
+    }
+    #[cfg(not(target_os = "linux"))]
+    {
+        #[allow(deprecated)]
+        app.shell()
+            .open(path, None)
+            .map_err(|error| error.to_string())
+    }
+}
+
 #[tauri::command]
 pub async fn open_path_with_system_default(
     app: tauri::AppHandle,
@@ -261,10 +337,7 @@ pub async fn open_path_with_system_default(
     // We validate before spawning so that a crafted MDB import cannot inject a URL
     // that the OS default handler would silently hand to the browser.
     open_validated_path(&path, |validated_path| {
-        #[allow(deprecated)]
-        app.shell()
-            .open(validated_path, None)
-            .map_err(|error| error.to_string())
+        open_with_system_default(&app, validated_path)
     })
 }
 
@@ -394,5 +467,96 @@ mod tests {
 
         assert!(result.is_err());
         assert!(!opener_called);
+    }
+
+    // -------------------------------------------------------------------------
+    // Linux system opener
+    // -------------------------------------------------------------------------
+
+    #[cfg(target_os = "linux")]
+    mod linux_opener {
+        use super::super::*;
+        use crate::child_env;
+        use crate::child_env::test_support::{env_overrides, overrides};
+        use std::process::Command;
+
+        fn program_and_args(command: &Command) -> Vec<String> {
+            std::iter::once(command.get_program())
+                .chain(command.get_args())
+                .map(|part| part.to_string_lossy().into_owned())
+                .collect()
+        }
+
+        #[test]
+        fn the_opener_commands_are_the_system_openers_each_with_the_cleaned_environment() {
+            let path = "/home/user/gb64/Extras/Manuals/Zak McKracken.pdf";
+            let appimage_env = [
+                ("PATH", "/tmp/.mount_GBBoxAbCdEf/usr/bin/:/usr/bin"),
+                ("LD_LIBRARY_PATH", "/tmp/.mount_GBBoxAbCdEf/usr/lib/:"),
+                ("GTK_THEME", "Adwaita:dark"),
+            ];
+            let commands = linux_opener_commands(path, |command| {
+                child_env::plan(appimage_env, Some("/tmp/.mount_GBBoxAbCdEf")).apply_to(command)
+            });
+
+            let launchers: Vec<Vec<String>> = commands.iter().map(program_and_args).collect();
+            // The opener list from the `open` crate (wslview comes first only under WSL).
+            let tail = &launchers[launchers.len() - 4..];
+            assert_eq!(
+                tail,
+                [
+                    vec!["xdg-open", path],
+                    vec!["gio", "open", path],
+                    vec!["gnome-open", path],
+                    vec!["kde-open", path],
+                ]
+            );
+            let cleaned = overrides(&[
+                ("PATH", Some("/usr/bin")),
+                ("LD_LIBRARY_PATH", None),
+                ("GTK_THEME", None),
+            ]);
+            for command in &commands {
+                assert_eq!(env_overrides(command), cleaned, "{command:?}");
+            }
+        }
+
+        // Never started: the tests pass a fake `start`.
+        #[allow(clippy::disallowed_methods)]
+        fn launchers(programs: &[&str]) -> Vec<Command> {
+            programs.iter().map(Command::new).collect()
+        }
+
+        #[test]
+        fn the_first_opener_that_starts_is_used_returned_and_later_ones_are_not_tried() {
+            let mut tried = Vec::new();
+            let result =
+                start_first_opener(launchers(&["xdg-open", "gio", "gnome-open"]), |command| {
+                    let program = command.get_program().to_string_lossy().into_owned();
+                    tried.push(program.clone());
+                    if program == "xdg-open" {
+                        Err(std::io::Error::from(std::io::ErrorKind::NotFound))
+                    } else {
+                        Ok(())
+                    }
+                });
+            let started = result.map(|command| command.get_program().to_owned());
+            assert_eq!(started, Ok("gio".into()));
+            assert_eq!(tried, ["xdg-open", "gio"]);
+        }
+
+        #[test]
+        fn when_no_opener_starts_the_last_error_is_reported() {
+            let result = start_first_opener(launchers(&["xdg-open", "kde-open"]), |command| {
+                Err(std::io::Error::new(
+                    std::io::ErrorKind::NotFound,
+                    format!("{} not found", command.get_program().to_string_lossy()),
+                ))
+            });
+            assert_eq!(
+                result.map(|command| command.get_program().to_owned()),
+                Err("kde-open not found".to_string())
+            );
+        }
     }
 }

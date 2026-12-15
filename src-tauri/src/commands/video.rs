@@ -1,7 +1,6 @@
 use serde::{Deserialize, Serialize};
 use std::io::Write;
 use std::path::{Component, Path, PathBuf};
-use std::process::Command;
 use std::time::{Duration, Instant};
 use tauri::Emitter;
 
@@ -328,7 +327,7 @@ pub async fn convert_extra_video(
             std::fs::remove_file(&plan.temporary)
                 .map_err(|error| format!("Could not remove an incomplete conversion: {error}"))?;
         }
-        let output = Command::new("ffmpeg")
+        let output = crate::child_env::command("ffmpeg")
             .args(&plan.arguments)
             .output()
             .map_err(|error| {

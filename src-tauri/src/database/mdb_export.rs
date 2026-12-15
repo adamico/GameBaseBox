@@ -3,7 +3,7 @@ use std::ffi::OsString;
 use std::fs::{self, File, OpenOptions};
 use std::io::{BufReader, BufWriter, Write};
 use std::path::{Path, PathBuf};
-use std::process::{Command, Stdio};
+use std::process::Stdio;
 
 #[derive(Debug)]
 struct MdbTools {
@@ -92,7 +92,7 @@ impl CommandRunner for ProcessRunner {
         args: &[OsString],
         destination: Option<&Path>,
     ) -> Result<CommandOutput, String> {
-        let mut command = Command::new(program);
+        let mut command = crate::child_env::command(program);
         // GUI launches may inherit the C locale; mdb-export converts table-name
         // arguments through the process locale before looking them up.
         let locale = if cfg!(target_os = "macos") {

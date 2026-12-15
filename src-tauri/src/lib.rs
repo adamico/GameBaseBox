@@ -1,5 +1,6 @@
 use tauri::Emitter;
 
+pub mod child_env;
 pub mod commands;
 pub mod database;
 pub mod models;

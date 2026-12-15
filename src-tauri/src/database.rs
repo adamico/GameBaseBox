@@ -865,6 +865,8 @@ fn export_mdb_to_csv(
         ));
     }
 
+    // Windows only: there is no AppImage environment to clean.
+    #[allow(clippy::disallowed_methods)]
     let output = Command::new(&powershell_path)
         .arg("-ExecutionPolicy")
         .arg("Bypass")

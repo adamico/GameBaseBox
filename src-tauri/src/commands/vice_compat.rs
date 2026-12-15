@@ -2,7 +2,7 @@ use std::collections::BTreeSet;
 use std::collections::HashMap;
 use std::io::Read;
 use std::path::{Path, PathBuf};
-use std::process::{Command, Stdio};
+use std::process::Stdio;
 use std::sync::{Mutex, OnceLock};
 use std::time::{Duration, Instant, SystemTime};
 
@@ -122,7 +122,7 @@ pub(super) fn probe(executable: &Path, option: &str) -> Result<String, String> {
     let result = (|| {
         let output = std::fs::File::create(&stdout_path).map_err(|e| e.to_string())?;
         let errors = std::fs::File::create(&stderr_path).map_err(|e| e.to_string())?;
-        let mut command = Command::new(executable);
+        let mut command = crate::child_env::command(executable);
         command
             .arg(option)
             .stdin(Stdio::null())

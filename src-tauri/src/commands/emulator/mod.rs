@@ -63,8 +63,6 @@ use super::launch_archive::{with_extraction_session, DEFAULT_EXTRACTION_LIMITS};
 
 use std::path::{Path, PathBuf};
 
-use std::process::Command;
-
 use std::time::{SystemTime, UNIX_EPOCH};
 
 pub(super) fn create_launch_temp_dir() -> Result<PathBuf, String> {
@@ -266,7 +264,7 @@ fn launch_emulator_blocking(request: LaunchRequest) -> Result<LaunchResult, Stri
         println!("[GameBaseBox Launch] Switches: {:?}", plan.args);
     }
 
-    let mut cmd = Command::new(&plan.emulator);
+    let mut cmd = crate::child_env::command(&plan.emulator);
 
     if let Some(parent) = plan.emulator.parent() {
         cmd.current_dir(parent);
