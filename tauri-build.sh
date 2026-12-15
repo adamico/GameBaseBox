@@ -81,7 +81,10 @@ case "$OS" in
 esac
 
 echo "[GBBox] Building production release..."
-npm run build && npx tauri build "$@"
+# Separate commands, not `a && b`: set -e ignores a failure on the left of &&,
+# which let a failed frontend build still report "Build complete".
+npm run build
+npx tauri build "$@"
 
 echo "[GBBox] Build complete! Release bundles are located in:"
 echo "        src-tauri/target/release/bundle/"
