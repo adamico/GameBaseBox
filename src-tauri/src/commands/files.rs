@@ -18,7 +18,7 @@ pub struct MediaDownloadProgress {
     pub error: Option<String>,
 }
 
-fn clean_unc_prefix(path_str: String) -> String {
+pub(crate) fn clean_unc_prefix(path_str: String) -> String {
     #[cfg(windows)]
     {
         if let Some(unc) = path_str.strip_prefix(r"\\?\UNC\") {

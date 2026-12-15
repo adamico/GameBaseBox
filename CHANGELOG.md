@@ -6,6 +6,7 @@ All notable changes to this project will be documented in this file.
 
 ### Fixed
 - Linux AppImage: MDB import, emulators (VICE, RetroArch etc.) and the VICE option check, ffmpeg, and opening Extras with the default app no longer crash from the AppImage's bundled libraries (`undefined symbol: g_free_sized`); every started program gets the user's own environment and starts in the folder GBBox was started from instead of inside the AppImage, so wrapper scripts and `GAMEBASEBOX_MDBTOOLS_DIR` are no longer needed.
+- Screenshots and other media now display when a configured folder is reached through a symlink (for example `~/Data` -> `/mnt/data`); the Settings allow-list also accepts the symlink-resolved form of each configured path and candidate.
 - The Letter jump rail in Windowed mode now starts below the Library header instead of at a fixed offset, so `#` (titles starting with a digit, `[`, `(` or other non-letters) and `A` are no longer hidden when a narrow window wraps the header onto several rows.
 
 ## [0.7.4] - 2026-12-13
