@@ -4,6 +4,9 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+### Fixed
+- Screenshots and other media now display when a configured folder is reached through a symlink (for example `~/Data` -> `/mnt/data`); the Settings allow-list also accepts the symlink-resolved form of each configured path and candidate.
+
 ## [0.7.4] - 2026-12-13
 
 ### Added
