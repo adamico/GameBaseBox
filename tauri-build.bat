@@ -15,4 +15,5 @@ if not exist "node_modules\" (
 
 echo [GBBox] Using Rust: && rustc --version && cargo --version
 echo [GBBox] Building production release...
-npm run build && npx tauri build
+:: tauri build runs the frontend build itself (beforeBuildCommand in src-tauri\tauri.conf.json).
+npx tauri build
